@@ -69,7 +69,8 @@ flowchart LR
 | Engineering department | a code assistant | builds and changes the system, never runs it |
 
 The cast, with personalities and the parameters that make their behaviour show up in the data, is in
-[`org/characters.md`](org/characters.md). Vision, principles and roadmap are in [`org/maintenance-strategy.md`](org/maintenance-strategy.md).
+[`org/characters.md`](org/characters.md). Vision, principles and roadmap are in [`org/maintenance-strategy.md`](org/maintenance-strategy.md). The tiered meeting
+structure, built on TPM, is in [`org/meetings.md`](org/meetings.md).
 
 ## Roadmap
 

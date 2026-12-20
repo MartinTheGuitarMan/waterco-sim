@@ -59,6 +59,17 @@ def _names():
     return {r["asset_id"]: r["name"] for r in assets.build()}
 
 
+def cause_type_of_text(text):
+    """Fault type a free-text cause points to, by keyword; None if it points to none of them."""
+    t = text.lower()
+    for ftype, keys in (("bearing", ("bearing",)), ("seal", ("seal",)), ("winding", ("winding", "motor")),
+                        ("blockage", ("strainer", "block", "clog"))):
+        hits = [k for k in keys if k in t]
+        if hits and not (ftype == "seal" and "bearing" in t):
+            return ftype
+    return None
+
+
 def _cause_of(text):
     for t in TYPES:
         if text in (KNOW[t]["cause"], KNOW[t]["tcause"]):
@@ -156,6 +167,8 @@ def write_entry(event, author, cast, rng, names, copilot=None, accept_all=False,
     side["logged_h"] = event["work_h"] + delay
     if copilot is not None:
         sug, invented = copilot.propose(e, event["type"])
+        if invented is None:  # a model's proposal: wrongness is judged here, on the truth side, never by the helper
+            invented = "cause" in sug and cause_type_of_text(sug["cause"]) != event["type"]
         if sug:
             side["offered"] = True
             side["cause_proposed"] = "cause" in sug

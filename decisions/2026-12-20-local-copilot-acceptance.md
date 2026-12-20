@@ -16,3 +16,8 @@ TLDR: Setting the checks for a Copilot backed by a small local model first, beca
   6. **Ledger:** every model call books a `local:` line with its token counts and 0 USD.
   7. **Model down:** a transport that raises or times out gives the rules Copilot's answers, the log still completes, and the fallback count shows it.
 - **Real run (a report, not a unit test):** one simulated year, seed 2, on the night host with the real `gemma3:4b`, compared with the log as written, the rules Copilot at creativity 0.0 and 0.3 (`accept_all` so the effect of the proposals shows). Reported: share of calls valid, completeness, share of causes right and wrong, spares cost against the truth, time per call. There is no pass threshold for "good" because it is a comparison; it counts as run if at least 90% of the calls give a valid answer, otherwise the report says the model is unusable at this size. Whatever comes out is reported as is.
+
+## Amendment 1 (2026-12-20, before the code was run)
+- **Premise wrong:** check 2 said the true type's words never appear in the prompt. The prompt lists the spare-part vocabulary ("bearing set", "seal kit", "motor") and the entry may hold terse cause words the technician wrote, so the words can appear.
+- **Replaced by:** the true type is never an input. The prompt is byte-identical for any `kind` other than "pm", checked with two different true types on the same entry.
+- **Also settled:** on a PM the rules Copilot answers without a model call, since there is nothing to infer; and after 3 failed calls in a row the model is treated as down for the rest of the run (counted as `circuit_open`) so a dead server does not cost a timeout per entry.

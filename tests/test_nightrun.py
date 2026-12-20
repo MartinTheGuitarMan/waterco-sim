@@ -1,0 +1,115 @@
+import os
+import time
+from pathlib import Path
+
+import numpy as np
+import pytest
+
+from wpc import grapevine, historian, nightrun, worklog
+
+ROOT = Path(__file__).resolve().parent.parent
+OK = lambda: 0.9
+
+
+def night(out, n, **kw):
+    return nightrun.run_night(ROOT, out, f"n{n}", free=kw.pop("free", OK), **kw)
+
+
+def files(out):
+    return {str(p.relative_to(out)): p.read_bytes() for p in sorted(Path(out).rglob("*")) if p.is_file() and p.name not in ("lock",)}
+
+
+def test_continuity_equals_a_direct_run(tmp_path):
+    a, b = tmp_path / "a", tmp_path / "b"
+    for n in range(3):
+        assert night(a, n)["ran"]
+    st = nightrun.load_state(b)
+    st["week"] = 2
+    b.mkdir()
+    nightrun.save_state(b, st)
+    assert night(b, 9)["ran"]
+    fa, fb = files(a), files(b)
+    for sub in ("weekly", "grapevine", "kpi"):
+        ka = sorted(k for k in fa if k.startswith(f"reports/{sub}/"))
+        kb = sorted(k for k in fb if k.startswith(f"reports/{sub}/"))
+        assert len(kb) >= 1 and fa[ka[-1]] == fb[kb[-1]], sub
+    assert fa["status.md"] == fb["status.md"]
+
+
+def test_idempotent(tmp_path):
+    assert night(tmp_path, 1)["ran"]
+    before = files(tmp_path)
+    r = night(tmp_path, 1)
+    assert not r["ran"] and "already" in r["reason"]
+    assert files(tmp_path) == before and nightrun.load_state(tmp_path)["week"] == 1
+
+
+def test_atomic_on_failure_then_retry(tmp_path, monkeypatch):
+    real = grapevine.write_week
+    monkeypatch.setattr(grapevine, "write_week", lambda *a, **k: (_ for _ in ()).throw(RuntimeError("planted")))
+    with pytest.raises(RuntimeError):
+        night(tmp_path, 1)
+    assert nightrun.load_state(tmp_path)["week"] == 0
+    assert not (tmp_path / "reports").exists() and not (tmp_path / "status.md").exists()
+    assert not list(tmp_path.glob(".tmp-*"))
+    monkeypatch.setattr(grapevine, "write_week", real)
+    assert night(tmp_path, 2)["ran"] and nightrun.load_state(tmp_path)["week"] == 1
+
+
+def test_memory_gate(tmp_path):
+    r = night(tmp_path, 1, free=lambda: 0.2)
+    assert not r["ran"] and "memory" in r["reason"] and nightrun.load_state(tmp_path)["week"] == 0
+    assert not (tmp_path / "reports").exists()
+
+
+def test_lock(tmp_path):
+    with nightrun.lock(tmp_path):
+        with pytest.raises(nightrun.Locked):
+            night(tmp_path, 1)
+    (tmp_path / "lock").write_text("999999")  # a process that is not running
+    assert night(tmp_path, 1)["ran"]
+    assert not (tmp_path / "lock").exists()
+
+
+def test_historian_points_are_exactly_the_week(tmp_path):
+    got = []
+    r1 = night(tmp_path, 1, writer=lambda b: got.append(list(b)))
+    first = [l for b in got for l in b]
+    got.clear()
+    r2 = night(tmp_path, 2, writer=lambda b: got.append(list(b)))
+    second = [l for b in got for l in b]
+    assert r1["points"] > 0 and r2["points"] > 0
+    ts = lambda ls: {int(l.rsplit(" ", 1)[1]) for l in ls}
+    assert max(ts(first)) < min(ts(second))
+    assert len(first) == len(set(first)) and not set(first) & set(second)
+    n_fields = sum(len(l.split(" ")[1].split(",")) for l in first)
+    assert n_fields == r1["points"]
+    assert len(ts(first)) == 168 * 12
+
+
+def test_reminders_get_stronger_and_ack_resets(tmp_path):
+    texts = []
+    for n in range(5):
+        night(tmp_path, n)
+        texts.append(sorted((tmp_path / "reports" / "weekly").glob("*.md"))[-1].read_text())
+    t3 = [next((l for l in t.splitlines() if "Tier 3" in l), None) for t in texts]
+    assert t3[0] is None and t3[1] is None
+    assert t3[2] and t3[3] and t3[4] and len({t3[2], t3[3], t3[4]}) == 3
+    nightrun.ack(tmp_path, "tier3")
+    st = nightrun.load_state(tmp_path)
+    assert st["skipped3"] == 0 and st["last_t3"] == st["week"]
+    night(tmp_path, 5)
+    assert "Tier 3" not in sorted((tmp_path / "reports" / "weekly").glob("*.md"))[-1].read_text()
+
+
+def test_speed(tmp_path):
+    t0 = time.time()
+    for n in range(10):
+        night(tmp_path, n)
+    assert time.time() - t0 < 60
+
+
+def test_standalone_source():
+    src = Path(nightrun.__file__).read_text().lower() + Path(historian.__file__).read_text().lower()
+    for word in ("minion", "henchmen", "anthropic", "openai", "import mcp"):
+        assert word not in src

@@ -1,0 +1,153 @@
+"""One night is one sim work week. Standalone launcher: state, lock, memory gate, atomic outputs.
+
+Acceptance: decisions/2026-12-20-night-launcher-acceptance.md.
+Each night re-runs the seeded year up to the end of the week, so history is continuous with no saved half-sim.
+"""
+import argparse
+import json
+import os
+import shutil
+import subprocess
+import sys
+from datetime import date, datetime, timedelta
+from pathlib import Path
+
+from . import grapevine, historian, kpi, report, status, world, worklog
+
+SEED = 11
+START = datetime(2027, 1, 4)
+MIN_FREE = 0.40
+
+
+class Locked(Exception):
+    pass
+
+
+def free_fraction():
+    """Share of memory that is free or easily reclaimed, from vm_stat (macOS)."""
+    out = subprocess.run(["vm_stat"], capture_output=True, text=True).stdout
+    page = int(out.split("page size of ")[1].split(" ")[0])
+    get = lambda k: int(out.split(k + ":")[1].split("\n")[0].strip().rstrip("."))
+    free = get("Pages free") + get("Pages inactive") + get("Pages speculative")
+    total = int(subprocess.run(["sysctl", "-n", "hw.memsize"], capture_output=True, text=True).stdout)
+    return free * page / total
+
+
+def _alive(pid):
+    try:
+        os.kill(pid, 0)
+        return True
+    except OSError:
+        return False
+
+
+class lock:
+    def __init__(self, out):
+        self.path = Path(out) / "lock"
+
+    def __enter__(self):
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        if self.path.exists():
+            try:
+                pid = int(self.path.read_text())
+            except ValueError:
+                pid = -1
+            if pid > 0 and _alive(pid):
+                raise Locked(f"another night run holds the lock (pid {pid})")
+            self.path.unlink()
+        self.path.write_text(str(os.getpid()))
+        return self
+
+    def __exit__(self, *a):
+        self.path.unlink(missing_ok=True)
+
+
+def load_state(out, seed=SEED):
+    p = Path(out) / "state.json"
+    if p.exists():
+        return json.loads(p.read_text())
+    return dict(seed=seed, week=0, last_t3=0, last_t4=0, skipped3=0, skipped4=0, done=[])
+
+
+def save_state(out, st):
+    p = Path(out) / "state.json"
+    tmp = p.with_suffix(".tmp")
+    tmp.write_text(json.dumps(st, indent=1))
+    os.replace(tmp, p)
+
+
+def ack(out, which):
+    """The owner held a tier 3 or tier 4 meeting: reset its reminder."""
+    with lock(out):
+        st = load_state(out)
+        st[f"last_t{which[-1]}"] = st["week"]
+        st[f"skipped{which[-1]}"] = 0
+        save_state(out, st)
+
+
+def run_night(root, out, night_id, free=free_fraction, writer=None, min_free=MIN_FREE, cast=None, chapter=1):
+    root, out = Path(root), Path(out)
+    with lock(out):
+        st = load_state(out)
+        if night_id in st["done"]:
+            return dict(ran=False, reason="already ran this night", week=st["week"])
+        f = free()
+        if f < min_free:
+            return dict(ran=False, reason=f"free memory {f:.0%} is under {min_free:.0%}", week=st["week"])
+        w, seed = st["week"], st["seed"]
+        cast = cast or worklog.load_cast(root / "org" / "characters.md")
+        res = world.run(seed=seed, start=START, hours=168 * (w + 1), step_min=5)
+        rows, sides = worklog.build_log(res, cast, seed)
+        tmp = out / f".tmp-{w}"
+        shutil.rmtree(tmp, ignore_errors=True)
+        try:
+            path, facts = report.write_weekly(res, rows, sides, w, tmp / "reports" / "weekly", root, chapter,
+                                              st["last_t3"], st["last_t4"], st["skipped3"], st["skipped4"])
+            gv, _ = grapevine.write_week(res, sides, cast, w, seed, tmp / "reports" / "grapevine")
+            k = kpi.compute(res, rows, sides, 168.0 * w, 168.0 * (w + 1))
+            kp = tmp / "reports" / "kpi" / (path.stem + ".md")
+            kp.parent.mkdir(parents=True, exist_ok=True)
+            kp.write_text(f"# KPIs, sim week {w + 1}\n\n" + kpi.table(k) + "\n")
+            (tmp / "status.md").write_text(status.render(root, w + 1) + "\n")
+            points = historian.write_week(res, w, writer) if writer else 0
+        except BaseException:
+            shutil.rmtree(tmp, ignore_errors=True)
+            raise
+        for src in sorted(tmp.rglob("*")):
+            if src.is_file():
+                dest = out / src.relative_to(tmp)
+                dest.parent.mkdir(parents=True, exist_ok=True)
+                os.replace(src, dest)
+        shutil.rmtree(tmp, ignore_errors=True)
+        text = (out / "reports" / "weekly" / path.name).read_text()
+        st["skipped3"] = st["skipped3"] + 1 if "Tier 3" in text else 0
+        st["skipped4"] = st["skipped4"] + 1 if "Tier 4" in text else 0
+        st["week"] = w + 1
+        st["done"] = (st["done"] + [night_id])[-60:]
+        save_state(out, st)
+        return dict(ran=True, week=w, report=str(out / "reports" / "weekly" / path.name), points=points)
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--root", default=".")
+    ap.add_argument("--out", required=True)
+    ap.add_argument("--creds")
+    ap.add_argument("--night", default=date.today().isoformat())
+    ap.add_argument("--ack", choices=["tier3", "tier4"])
+    a = ap.parse_args(argv)
+    if a.ack:
+        ack(a.out, a.ack)
+        print("acknowledged", a.ack)
+        return 0
+    writer = None
+    if a.creds:
+        c = dict(l.strip().split("=", 1) for l in open(a.creds) if "=" in l)
+        writer = historian.influx_writer(c)
+    r = run_night(a.root, a.out, a.night, writer=writer)
+    print(json.dumps(r))
+    return 0 if r["ran"] or "already" in r["reason"] or "memory" in r["reason"] else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

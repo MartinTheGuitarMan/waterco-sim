@@ -72,3 +72,6 @@ a pump that sounds off, a repair not yet logged, a rumour from the night shift.
 - Tier 1 and 2 minutes: `reports/meetings/YYYY-WW-tier1.md`, `reports/meetings/YYYY-WW-tier2.md` (sim week).
 - Tier 3 and 4 agendas: `inbox/`; outcomes: `decisions/`.
 - The weekly report links the week's minutes.
+
+## Amendments
+None yet. Format: `YYYY-MM-DD — what changed — why — link to decision`.

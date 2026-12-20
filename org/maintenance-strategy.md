@@ -1,6 +1,7 @@
 # WaterCo Maintenance — Vision, Mission, Principles, Roadmap
 
-Owner: Maintenance Manager. Draft 2026-12-20 — edit freely; changes go through `decisions/`.
+Owner: Maintenance Manager. Draft 2026-12-20. Changes go through `decisions/` and are recorded in the Amendments section at the end;
+vision, principles and roadmap are not rewritten in place.
 
 ## Vision
 Every asset tells us how it's doing before it fails.
@@ -57,3 +58,6 @@ A simple 1–5 self-assessment per dimension, set at the end of each chapter and
 measurement instrument (Bokrantz, 2019), which measures the four dimensions with questionnaire items; this score is a simplification,
 not the validated instrument.
 Chapter 1 starting point: Data 1 · Human capital 2 · Internal integration 1 · External integration 1.
+
+## Amendments
+None yet. Format: `YYYY-MM-DD — what changed — why — link to decision`.

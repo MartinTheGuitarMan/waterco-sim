@@ -165,6 +165,24 @@ Who decides what
   (per character: what they noticed, heard or did not log, drawn from ground truth + character sheet; some ahead of the data, some wrong).
   Nothing is decided there. The grapevine holds ground truth, so studies, agents and detection arms must not read it unless pre-registered.
 
+## Living docs — the docs evolve with the company
+- **Docs are part of done.** A change to how WaterCo works is not merged until the docs it affects are updated. Checked like tests.
+- **Generated status block in the README**, between markers (e.g. `<!-- status:start -->` / `<!-- status:end -->`), updated by the night
+  run: current chapter, sim week, maturity per dimension, latest decisions, open `inbox/` items. Nothing outside the markers is touched.
+- **Strategy changes by amendment.** `org/maintenance-strategy.md` (and `org/meetings.md`) get a dated Amendments section linking the
+  decision; vision, principles and roadmap are not rewritten in place. Same discipline as the pre-registration.
+- **Company chronicle:** `docs/chronicle.md`, one short entry per sim month or chapter: what happened, what broke, what was learned.
+- **Nightly doc lint:** dead links, missing files, status that contradicts the sim (e.g. README says chapter 1, sim is in chapter 2).
+  Flagged in the morning report, never fixed silently.
+- Principle: generated parts are owned by the sim, hand-written parts by people, and nothing in between goes stale unnoticed.
+
+## Suggested CLAUDE.md amendments (dated, with a link to `decisions/2026-12-20-chapter-rules.md`)
+- Cloud escalation allowed, local first (replaces "offline, local models only, no cloud" for the smart maintenance chapter).
+- Night run allowed; skylink-station is completed, so its night window no longer applies.
+- The day host may be used for compute after asking the owner first.
+- New rule: **docs live with the company** — docs are part of done; generated blocks only between markers; strategy changes by
+  dated amendment; nightly doc lint flags drift in the morning report.
+
 ## Decisions on the CLAUDE.md conflicts (owner, 2026-12-20)
 1. **Cloud escalation: allowed.** Local first; escalate to cloud models when the escalation criteria are met. CLAUDE.md's "offline, local models only, no cloud" gets amended for this chapter.
 2. **Night run: allowed.** skylink-station is completed, so its night window no longer applies. CLAUDE.md's "daytime, outside Skylink's night window" gets amended.

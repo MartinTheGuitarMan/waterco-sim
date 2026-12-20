@@ -58,6 +58,16 @@ The morning (weekly) report carries a header line when a meeting with the manage
   "Annika is asking again"). The plant keeps running on defaults meanwhile; nothing waits for the manager.
 - Intervals are config values. A phone push can be added later if the report is not enough.
 
+## The coffee machine — informal channel
+The manager can call any character for an informal chat ("coffee with Leif"), played in chat. Characters say what never reaches a report:
+a pump that sounds off, a repair not yet logged, a rumour from the night shift.
+- **Grounded, not improvised.** Each night the sim writes `reports/grapevine/YYYY-WW.md`: per character, what they noticed, heard or did
+  not log that week, drawn from the simulator's ground truth and the character's sheet. Some of it is ahead of the data; some is wrong,
+  as rumours are. A character only knows what their grapevine entry says.
+- **Nothing is decided at the coffee machine.** Anything that matters goes to tier 1, tier 3 or `decisions/`.
+- **Kept out of the studies.** The grapevine contains ground truth. Detection arms, agents and analyses must not read it unless a
+  pre-registered arm says so (e.g. a study on the value of informal knowledge).
+
 ## Records
 - Tier 1 and 2 minutes: `reports/meetings/YYYY-WW-tier1.md`, `reports/meetings/YYYY-WW-tier2.md` (sim week).
 - Tier 3 and 4 agendas: `inbox/`; outcomes: `decisions/`.

@@ -66,3 +66,17 @@ def test_real_readme_differs_only_between_markers(tmp_path):
     a, b = before.index(status.START), before.index(status.END)
     assert new[:a + len(status.START)] == before[:a + len(status.START)]
     assert new[new.index(status.END):] == before[b:]
+
+
+def test_built_so_far_lists_the_check_reports(tmp_path):
+    tree(tmp_path, GOOD)
+    (tmp_path / "reports").mkdir()
+    (tmp_path / "reports" / "a-check.md").write_text("# Alpha check, step 1 (2026-12-20)\ntext\n")
+    t = status.update_readme(tmp_path, None)
+    assert "[Alpha check, step 1](reports/a-check.md)" in t
+    (tmp_path / "reports" / "b-check.md").write_text("# Beta check\n")
+    assert "[Beta check](reports/b-check.md)" in status.update_readme(tmp_path, None)
+    (tmp_path / "reports" / "b-check.md").unlink()
+    t = status.update_readme(tmp_path, None)
+    assert "Beta" not in t and "Alpha" in t
+    assert report.lint_docs(tmp_path, 1) == []

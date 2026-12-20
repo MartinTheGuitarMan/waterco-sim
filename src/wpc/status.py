@@ -19,19 +19,31 @@ def open_items(root):
     return sorted(p.name for p in d.glob("*.md")) if d.is_dir() else []
 
 
+def built(root):
+    """One entry per reports/*-check.md, titled by its first heading. A report only exists after its checks ran."""
+    out = []
+    for p in sorted((Path(root) / "reports").glob("*-check.md")):
+        first = p.read_text().splitlines()[0].lstrip("# ").strip() if p.read_text().strip() else p.stem
+        out.append(f"[{first.split(' (')[0]}](reports/{p.name})")
+    return out
+
+
 def render(root, sim_week=None):
     root = Path(root)
     m = json.loads((root / "org" / "maturity.json").read_text())
     sim = "simulation not started yet" if sim_week is None else f"sim week {sim_week}"
     mat = " · ".join(f"{d} {m[d]}" for d in DIMS)
-    lines = [f"**Status:** chapter {m['chapter']} ({m['chapter_name']}) · {sim} · maturity: {mat}.", ""]
+    paras = [f"**Status:** chapter {m['chapter']} ({m['chapter_name']}) · {sim} · maturity: {mat}."]
     dec = latest_decisions(root)
     if dec:
-        lines.append("Latest decisions: " + "; ".join(f"[{p.stem[11:].replace('-', ' ')}](decisions/{p.name})" for p in dec) + ".")
+        paras.append("Latest decisions: " + "; ".join(f"[{p.stem[11:].replace('-', ' ')}](decisions/{p.name})" for p in dec) + ".")
+    b = built(root)
+    if b:
+        paras.append("Built and checked so far: " + "; ".join(b) + ".")
     items = open_items(root)
-    lines.append(f"Open for the owner: {len(items)} item{'s' if len(items) != 1 else ''} in `inbox/`.")
-    lines += ["", "*This block is updated by the night run.*"]
-    return "\n".join(lines)
+    paras.append(f"Open for the owner: {len(items)} item{'s' if len(items) != 1 else ''} in `inbox/`.")
+    paras.append("*This block is updated by the night run.*")
+    return "\n\n".join(paras)
 
 
 def update_readme(root, sim_week=None, write=True):

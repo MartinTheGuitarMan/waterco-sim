@@ -49,6 +49,15 @@ The pillars show up in the roles and chapters:
 - **Output:** decisions in `decisions/`; changes to goals or budget.
 - **Runs:** in chat, with management played by the chat assistant.
 
+## Reminders — the manager is not expected to remember
+The morning (weekly) report carries a header line when a meeting with the manager is due:
+- **Tier 3 due** when the engineers' agenda in `inbox/` has an item above the on-call mandate, or about two sim weeks have passed
+  since the last tier 3. Line: "Tier 3 due. Agenda in `inbox/`."
+- **Tier 4 due** when about four sim weeks have passed since the last tier 4. Line: "Tier 4 due. Agenda in `inbox/`."
+- If the meeting is skipped, the line gets a little more insistent each night, in character ("Sara has added two items",
+  "Annika is asking again"). The plant keeps running on defaults meanwhile; nothing waits for the manager.
+- Intervals are config values. A phone push can be added later if the report is not enough.
+
 ## Records
 - Tier 1 and 2 minutes: `reports/meetings/YYYY-WW-tier1.md`, `reports/meetings/YYYY-WW-tier2.md` (sim week).
 - Tier 3 and 4 agendas: `inbox/`; outcomes: `decisions/`.

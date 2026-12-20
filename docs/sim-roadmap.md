@@ -43,6 +43,15 @@ Beyond that, the line between how the sim evolves and how the company evolves is
 - **[sim]** **More informal channels.** Beyond the coffee machine: the lunch room, the corner by the loading dock, the after-work beer where the
   CFO says something he should not. Each with its own audience and reliability.
 
+## When the machinery breaks
+- **[sim]** **Sim incidents become company events.** Failures in the sim layer are not hidden; where plausible they show up in the story:
+  the local model playing Copilot writes nonsense (Maria catches it), the night host reboots (a power cut in the server room), the
+  historian crashes (holes in the morning report, Jocke grumbles about IT), a local agent misreads an alarm (first line got it wrong,
+  debrief at tier 1), the night run does not start (the night shift never turned up).
+- **Log both versions.** The technical incident goes in `JOURNAL.md` as what actually happened; the in-world version goes in
+  `docs/chronicle.md`, marked *(sim incident)*. Nobody should mistake a crashed historian for a designed experiment, and studies never
+  count a sim incident as a result.
+
 ## Company growth
 - **[sim] [company]** **More plants**, when demand justifies it. Sister plants with the same pump models in different conditions; benchmarking across sites.
 - **[sim]** **Another industry**, once WaterCo's smart maintenance journey has run long enough.

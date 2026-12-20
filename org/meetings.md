@@ -39,7 +39,7 @@ The pillars show up in the roles and chapters:
 - **Who:** both engineers and the maintenance manager.
 - **Agenda:** KPIs and trends; improvement proposals (focused improvement); escalations; anything above the on-call mandate; decisions needed.
 - **Output:** decisions in `decisions/`; changes for engineering to build.
-- **Runs:** in chat, with the engineers voiced by the chat assistant. If no meeting is called, the engineers carry on within their mandate.
+- **Runs:** in chat, with the engineers voiced by the consultancy (chat assistant). If no meeting is called, the engineers carry on within their mandate.
 
 ## Tier 4 — Maintenance manager and company management
 - **When:** about once a sim month (every 4–5 nights), when the manager calls it.
@@ -47,7 +47,7 @@ The pillars show up in the roles and chapters:
 - **Agenda:** KPIs against the company frame (delivery, quality, energy, cost); Smart Maintenance maturity per dimension; budget and
   investment requests; cross-functional issues (planned stops vs production peaks).
 - **Output:** decisions in `decisions/`; changes to goals or budget.
-- **Runs:** in chat, with management played by the chat assistant.
+- **Runs:** in chat, with management played by the consultancy (chat assistant).
 
 ## Reminders — the manager is not expected to remember
 The morning (weekly) report carries a header line when a meeting with the manager is due:

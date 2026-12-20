@@ -35,7 +35,9 @@ Present: Sara Lindqvist, Johan "Jocke" Bergström, Mikael Norén (production), H
    **document the BS7 SCADA integration, including the known workarounds, reviewed by someone else before it counts as done.**
 3. **Leif and Amir** — condition check and maintenance programme review for booster pumps at stations with a single standby
    (BS2, BS3, BS5, BS6); return to tier 3 with a coordinated recommendation.
-4. **Open (raised by Leif):** knowledge capture before his retirement. For a later tier 3.
+4. **Maintenance Manager and Leif** — a morning in the pump hall at BS4: Leif shows how pump 2 sounds when it is not quite right.
+   Start of the knowledge capture before his retirement: on the floor, not on a form. Scheduled for next sim week; what comes out of
+   it goes to a later tier 3.
 
 ## For engineering
 Fill the `criticality` column in `org/assets.csv` from this decision through the register's generator (the committed file must equal a

@@ -82,7 +82,7 @@ def render_decisions(decs, start):
                      + (" Messaged the owner, just so you know." if d.get("fyi") else "") for d in decs)
 
 
-def render(f, start, rem, lint, decisions=None):
+def render(f, start, rem, lint, decisions=None, spend_line=None):
     iso = lambda h: (start + timedelta(hours=h)).isoformat(timespec="minutes")
     L = [f"# Shift report, sim week {f['week'] + 1}", "",
          f"{iso(f['lo'])[:10]} to {iso(f['hi'] - 1)[:10]}", ""]
@@ -103,6 +103,7 @@ def render(f, start, rem, lint, decisions=None):
     if not f["logged"]:
         L.append("- none")
     L += ["", "## On-call decisions", render_decisions(decisions or [], start)]
+    L += ["", "## Cloud spend", "- " + (spend_line or "none recorded")]
     L += ["", "## Doc lint"] + ([f"- {x}" for x in lint] or ["- no drift found"])
     return "\n".join(L) + "\n"
 
@@ -133,11 +134,11 @@ def verify(text, f):
 
 
 def write_weekly(res, rows, sides, week, outdir, root, chapter=1, last_t3=0, last_t4=0, skipped3=0, skipped4=0, cfg=CFG,
-                 decisions=None, extra_inbox=None):
+                 decisions=None, extra_inbox=None, spend_line=None):
     f = facts(res, rows, sides, week)
     above = inbox_above_mandate(Path(root) / "inbox") or (extra_inbox is not None and inbox_above_mandate(extra_inbox))
     mine = [d for d in (decisions or []) if f["lo"] <= d["hour"] < f["hi"]]
-    text = render(f, res.start, reminders(week, last_t3, last_t4, above, skipped3, skipped4, cfg), lint_docs(root, chapter), mine)
+    text = render(f, res.start, reminders(week, last_t3, last_t4, above, skipped3, skipped4, cfg), lint_docs(root, chapter), mine, spend_line)
     start = res.start + timedelta(hours=f["lo"])
     iso = start.isocalendar()
     path = Path(outdir) / f"{iso[0]}-W{iso[1]:02d}.md"

@@ -12,7 +12,7 @@ import sys
 from datetime import date, datetime, timedelta
 from pathlib import Path
 
-from . import grapevine, historian, kpi, oncall, report, status, world, worklog
+from . import spend, grapevine, historian, kpi, oncall, report, status, world, worklog
 
 SEED = 11
 START = datetime(2027, 1, 4)
@@ -124,7 +124,8 @@ def run_night(root, out, night_id, free=free_fraction, writer=None, min_free=MIN
         try:
             path, facts = report.write_weekly(res, rows, sides, w, tmp / "reports" / "weekly", root, chapter,
                                               st["last_t3"], st["last_t4"], st["skipped3"], st["skipped4"],
-                                              decisions=oc.decisions, extra_inbox=tmp_in(out, tmp, w, oc))
+                                              decisions=oc.decisions, extra_inbox=tmp_in(out, tmp, w, oc),
+                                              spend_line=spend.Ledger(Path(out) / "spend.jsonl").summary(datetime.now()))
             gv, _ = grapevine.write_week(res, sides, cast, w, seed, tmp / "reports" / "grapevine")
             k = kpi.compute(res, rows, sides, 168.0 * w, 168.0 * (w + 1))
             kp = tmp / "reports" / "kpi" / (path.stem + ".md")

@@ -134,3 +134,15 @@ def test_oncall_in_the_night_run(tmp_path):
     assert not (tmp_path / "_open_inbox").exists() and not list(tmp_path.glob(".tmp-*"))
     nightrun.ack(tmp_path, "tier3")
     assert not list((tmp_path / "inbox").glob("*.md")) and list((tmp_path / "inbox" / "handled").glob("*.md"))
+
+
+def test_spend_in_the_report(tmp_path):
+    from datetime import datetime
+    from wpc import spend
+    spend.Ledger(tmp_path / "spend.jsonl").record("claude-haiku-5-5", 1000, 1000, "t", datetime.now())
+    assert night(tmp_path, 1)["ran"]
+    text = sorted((tmp_path / "reports" / "weekly").glob("*.md"))[-1].read_text()
+    assert "## Cloud spend" in text and "of 20.00 USD used" in text and "0 calls fell back" in text
+    (tmp_path / "spend.jsonl").write_text("garbage\n")
+    assert night(tmp_path, 2)["ran"]
+    assert "unreadable" in sorted((tmp_path / "reports" / "weekly").glob("*.md"))[-1].read_text()

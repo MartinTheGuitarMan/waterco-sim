@@ -1,0 +1,217 @@
+"""WaterCo chapter 1 maintenance log and a simulated Copilot. Standalone, seeded, invented text.
+
+Acceptance: decisions/2026-12-20-maintenance-log-acceptance.md. The cast (log quality, delay, AI trust)
+is read from org/characters.md, the same sheet Chat uses in meetings.
+"""
+import math
+import random
+import re
+from datetime import timedelta
+from pathlib import Path
+
+from . import assets
+
+ORG = Path(__file__).resolve().parent.parent.parent / "org"
+FIELDS = ["entry_id", "asset_id", "symptom", "cause", "fix", "time", "spares"]
+CONTENT = ["symptom", "cause", "fix", "spares"]
+
+# what is really true for each kind of job: detailed symptom, terse symptom, cause, terse cause, fix, spares
+KNOW = {
+    "bearing": dict(sym="high vibration and a grinding noise at the drive end", tsym="noisy", cause="worn drive-end bearing",
+                    tcause="bearing", fix="replaced the drive-end bearing and re-aligned the coupling", spares="bearing set"),
+    "seal": dict(sym="water leaking at the shaft seal, warm casing", tsym="leaking", cause="worn mechanical seal",
+                 tcause="seal", fix="replaced the mechanical seal and checked the shaft sleeve", spares="seal kit"),
+    "winding": dict(sym="tripped on motor overcurrent, high current draw", tsym="tripped", cause="motor winding fault",
+                    tcause="motor", fix="megger test failed, motor swapped for the workshop spare", spares="motor"),
+    "blockage": dict(sym="low flow and high differential pressure", tsym="low flow", cause="blocked suction strainer",
+                     tcause="blocked", fix="cleaned the suction strainer and flushed the line", spares="none"),
+    "pm": dict(sym="", tsym="", cause="", tcause="", fix="routine PM: inspected, lubricated, checked alignment and vibration",
+               spares="grease"),
+}
+TYPES = ["bearing", "seal", "winding", "blockage"]
+WRONG = {  # plausible but wrong causes an over-creative helper might propose
+    "bearing": ["cavitation", "impeller damage", "loose coupling bolts"],
+    "seal": ["worn bearing", "pipe vibration", "over-pressure"],
+    "winding": ["failed contactor", "supply voltage dip", "worn bearing"],
+    "blockage": ["worn impeller", "air in the suction line", "faulty level sensor"],
+}
+MECH = ["Leif", "Amir", "Pelle", "Linda"]
+ELEC = ["Maria", "Viktor", "Pelle", "Linda"]
+
+
+def load_cast(path=None):
+    """Read each person's Sim: line from the cast file. Key = nickname in quotes, else first name."""
+    path = Path(path) if path else ORG / "characters.md"
+    cast, key = {}, None
+    for line in path.read_text().splitlines():
+        m = re.match(r"^### (.+?) — ", line)
+        if m:
+            name = m.group(1)
+            q = re.search(r'"([^"]+)"', name)
+            key = q.group(1) if q else name.split()[0]
+        elif key and line.startswith("- Sim:"):
+            cast[key] = {k: float(v) for k, v in re.findall(r"(\w+) ([0-9.]+)", line)}
+            key = None
+    return cast
+
+
+def _names():
+    return {r["asset_id"]: r["name"] for r in assets.build()}
+
+
+def _cause_of(text):
+    for t in TYPES:
+        if text in (KNOW[t]["cause"], KNOW[t]["tcause"]):
+            return t
+    return None
+
+
+def human_entry(event, author, cast, rng, names):
+    """What this person writes for a job. Quality sets how much is filled in and how accurate it is."""
+    q = cast[author]["log_quality"]
+    kind = event["type"]
+    k = KNOW[kind]
+    detailed = q >= 0.6
+    cause_type = kind
+    if kind != "pm" and rng.random() > 0.6 + 0.4 * q:  # a wrong call in the log, less often for careful people
+        cause_type = rng.choice([t for t in TYPES if t != kind])
+    ck = KNOW[cause_type]
+    e = {"asset_id": event["asset_id"], "symptom": "", "cause": "", "fix": "", "spares": ""}
+    if kind == "pm":
+        e["fix"] = k["fix"] if detailed else "PM done"
+        e["spares"] = k["spares"] if rng.random() < 0.2 + 0.8 * q else ""
+        return e, cause_type
+    if rng.random() < 0.4 + 0.6 * q:
+        e["symptom"] = (k["sym"] + f" on {names[event['asset_id']].lower()}") if detailed else k["tsym"]
+    if rng.random() < 0.2 + 0.8 * q:
+        e["cause"] = ck["cause"] if detailed else ck["tcause"]
+    e["fix"] = (ck["fix"] if detailed else ("fixed" if rng.random() < 1 - q else ck["tcause"] + " replaced"))
+    if rng.random() < 0.2 + 0.8 * q:
+        e["spares"] = ck["spares"]
+    return e, cause_type
+
+
+class Copilot:
+    """A seeded stand-in for the log helper: fills missing or terse fields, tidies wording, nudges on spares.
+    With probability `creativity` the cause it proposes is invented (plausible, wrong)."""
+
+    def __init__(self, creativity=0.0, seed=0):
+        self.creativity, self.rng = creativity, random.Random(seed)
+
+    def propose(self, entry, event_kind):
+        out, invented = {}, False
+        if event_kind == "pm":
+            if entry["fix"] == "PM done":
+                out["fix"] = KNOW["pm"]["fix"]
+            if not entry["spares"]:
+                out["spares"] = KNOW["pm"]["spares"]
+            return out, invented
+        guess = _cause_of(entry["cause"]) or next((t for t in TYPES if entry["symptom"] and (
+            entry["symptom"] == KNOW[t]["tsym"] or entry["symptom"].startswith(KNOW[t]["sym"]))), None)
+        if not entry["cause"] or entry["cause"] == KNOW.get(guess or "", {}).get("tcause"):
+            if self.rng.random() < self.creativity:
+                base = guess or self.rng.choice(TYPES)
+                out["cause"] = self.rng.choice(WRONG[base])
+                invented = True
+            else:
+                g = guess or "bearing"
+                out["cause"] = KNOW[g]["cause"]
+            if "cause" in out and not invented:
+                guess = guess or "bearing"
+        if not entry["symptom"]:
+            out["symptom"] = KNOW[guess or "bearing"]["tsym"]
+        if entry["fix"] in ("fixed", "") or entry["fix"].endswith(" replaced"):
+            out["fix"] = KNOW[guess or "bearing"]["fix"] if not invented else entry["fix"]
+        if not entry["spares"]:
+            out["spares"] = KNOW[guess or "bearing"]["spares"]
+        return out, invented
+
+
+def make_events(res, seed):
+    """Sim faults that were repaired inside the run, plus calendar PMs every 90 days per rotating asset."""
+    hours = res.t[-1] if res.t else 0
+    ev = [dict(type=e["type"], asset_id=e["asset_id"], onset_h=e["onset_h"], work_h=e["repair_h"], idx=i)
+          for i, e in enumerate(res.truth) if e["repair_h"] is not None and e["repair_h"] <= hours]
+    ids = sorted({a for a, _ in res.series if a != "WC1"})
+    for n, a in enumerate(ids):
+        d = (n * 7) % 90
+        while d * 24 + 10 <= hours:
+            ev.append(dict(type="pm", asset_id=a, onset_h=d * 24 + 10, work_h=d * 24 + 10, idx=-1))
+            d += 90
+    return sorted(ev, key=lambda e: (e["work_h"], e["asset_id"]))
+
+
+def author_for(event, rng):
+    pool = ELEC if event["type"] == "winding" or event["asset_id"].split("-")[-1][:3] in ("DOS", "BLW") else MECH
+    return rng.choice(pool)
+
+
+def write_entry(event, author, cast, rng, names, copilot=None, accept_all=False, entry_no=0, start=None):
+    e, cause_type = human_entry(event, author, cast, rng, names)
+    side = dict(author=author, kind="pm" if event["type"] == "pm" else "corrective", event_idx=event["idx"],
+                true_cause=event["type"], work_h=event["work_h"], onset_h=event["onset_h"], offered=False, accepted=False,
+                invented=False, cause_proposed=False)
+    ld = cast[author]["log_delay"]
+    delay = -math.log(max(rng.random(), 1e-9)) * ld * 60.0
+    side["logged_h"] = event["work_h"] + delay
+    if copilot is not None:
+        sug, invented = copilot.propose(e, event["type"])
+        if sug:
+            side["offered"] = True
+            side["cause_proposed"] = "cause" in sug
+            side["invented"] = invented and "cause" in sug
+            if accept_all or rng.random() < cast[author]["ai_trust"]:
+                e.update(sug)
+                side["accepted"] = True
+    c = _cause_of(e["cause"]) if e["cause"] else None
+    side["cause_filled"] = bool(e["cause"])
+    side["cause_true"] = None if event["type"] == "pm" or not e["cause"] else (c == event["type"])
+    if side["accepted"] and side["invented"]:
+        side["cause_true"] = False
+    when = (start + timedelta(hours=side["logged_h"])).isoformat(timespec="minutes") if start else f"{side['logged_h']:.2f}h"
+    row = {"entry_id": f"WO-{entry_no:05d}", **{k: e[k] for k in ("asset_id", "symptom", "cause", "fix")}, "time": when,
+           "spares": e["spares"]}
+    side["entry_id"] = row["entry_id"]
+    return row, side
+
+
+def build_log(res, cast, seed, copilot=None, accept_all=False):
+    rng = random.Random(seed * 7919 + 1)
+    names = _names()
+    rows, sides = [], []
+    for n, ev in enumerate(make_events(res, seed), 1):
+        row, side = write_entry(ev, author_for(ev, rng), cast, rng, names, copilot, accept_all, n, res.start)
+        row["_onset_h"] = ev["onset_h"]
+        rows.append(row)
+        sides.append(side)
+    return rows, sides
+
+
+def completeness(rows):
+    return sum(1 for r in rows for k in CONTENT if r[k]) / max(1, len(rows) * len(CONTENT))
+
+
+def validate_log(rows, dropdown):
+    """Problems in a log; empty means sound."""
+    bad, ok_ids = [], set(dropdown)
+    for i, r in enumerate(rows):
+        extra = set(r) - set(FIELDS) - {"_onset_h"}
+        if extra:
+            bad.append(f"row {i}: extra fields {sorted(extra)}")
+        if r.get("asset_id") not in ok_ids:
+            bad.append(f"row {i}: asset id {r.get('asset_id')!r} not in the dropdown")
+        if not any(r.get(k) for k in CONTENT):
+            bad.append(f"row {i}: all content fields empty")
+    return bad
+
+
+def validate_timing(sides):
+    """Work must come after the fault began (a routine PM may start on its own date) and logging after the work."""
+    bad = []
+    for s in sides:
+        strict = s["kind"] == "corrective"
+        if (s["work_h"] <= s["onset_h"]) if strict else (s["work_h"] < s["onset_h"]):
+            bad.append(f"{s['entry_id']}: work time is not after the fault began")
+        if s["logged_h"] < s["work_h"]:
+            bad.append(f"{s['entry_id']}: logged before the work was done")
+    return bad

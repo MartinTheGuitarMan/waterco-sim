@@ -154,7 +154,7 @@ def run(seed=1, start=datetime(2027, 1, 4), hours=168, step_min=5, faults=True,
                 repair = t + dur + delay if reactive_repair else math.inf
                 p.fault = {"type": name, "onset": t, "dur": dur, "repair": repair}
                 res.truth.append({"asset_id": p.asset_id, "type": name, "onset_h": round(t, 2),
-                                  "fail_h": round(t + dur, 2) if cfg["trips"] else None,
+                                  "fail_h": round(t + dur, 2) if cfg["trips"] else None, "dur_h": round(dur, 2),
                                   "repair_h": None if repair == math.inf else round(repair, 2)})
 
         dem = demand(ts) * (1 + 0.02 * noise.standard_normal())

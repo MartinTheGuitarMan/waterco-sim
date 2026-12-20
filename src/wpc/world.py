@@ -1,0 +1,257 @@
+"""WaterCo plant core v1: demand, pumps, storage, wear, seeded faults, a historian-shaped output.
+
+Standalone: no model code, no network. Invented numbers. See decisions/2026-12-20-sim-core-acceptance.md.
+Time is a parameter: run(start, hours, step_min). Pacing against the wall clock belongs to the launcher.
+"""
+import csv
+import math
+import random
+from dataclasses import dataclass
+from datetime import datetime, timedelta
+
+import numpy as np
+
+from . import assets
+
+MEAN_DEMAND = 1000.0   # m3/h
+PEAK_CAP = 1500.0      # m3/h
+HL_Q = 500.0           # high-lift pump, nominal m3/h
+RW_Q = 800.0           # raw water pump, nominal m3/h
+VMAX = 24000.0         # storage across reservoirs and tower, m3
+SETPOINT = 0.60
+SHARES = [0.17, 0.12, 0.10, 0.16, 0.11, 0.12, 0.22]  # booster station shares of demand
+
+# per pump and year; trips = pump unavailable when the fault has fully developed
+FAULTS = {
+    "bearing": dict(rate=1.00, days=(10, 40), trips=True),
+    "seal": dict(rate=1.50, days=(5, 20), trips=False),
+    "winding": dict(rate=0.25, days=(20, 60), trips=True),
+    "blockage": dict(rate=1.50, days=(2, 10), trips=False),
+}
+BASE = {  # current A, vibration mm/s, temperature C at full load
+    "raw water pump": (95, 2.2, 55), "high-lift pump": (140, 2.6, 60), "booster pump": (45, 2.0, 52),
+    "dosing pump": (6, 1.2, 40), "backwash pump": (60, 2.0, 50), "blower": (80, 3.0, 62),
+}
+
+
+def _daily(h):
+    return 0.70 + 0.35 * math.exp(-((h - 8) / 2.0) ** 2) + 0.30 * math.exp(-((h - 19) / 2.2) ** 2)
+
+
+_DAILY_MEAN = sum(_daily(i / 12) for i in range(288)) / 288
+
+
+def demand(ts):
+    """Deterministic demand curve, m3/h: daily double peak times a seasonal swing (July highest)."""
+    doy = ts.timetuple().tm_yday
+    seasonal = 1 + 0.10 * math.cos(2 * math.pi * (doy - 196) / 365)
+    return MEAN_DEMAND * seasonal * _daily(ts.hour + ts.minute / 60) / _DAILY_MEAN
+
+
+@dataclass
+class Pump:
+    asset_id: str
+    kind: str
+    duty: str
+    rng: random.Random
+    hours: float = 0.0
+    running: bool = False
+    fault: dict = None
+    next_onset: float = 0.0
+
+    def sev(self, t, name=None):
+        f = self.fault
+        if not f or (name and f["type"] != name):
+            return 0.0
+        return min(1.0, max(0.0, (t - f["onset"]) / f["dur"]))
+
+    def tripped(self, t):
+        f = self.fault
+        return bool(f and FAULTS[f["type"]]["trips"] and t >= f["onset"] + f["dur"])
+
+    def capmult(self, t):
+        return 1 - 0.30 * self.sev(t, "blockage") - 0.08 * self.sev(t, "seal") - 0.10 * self.sev(t, "bearing")
+
+
+class Result:
+    def __init__(self, start, step_min, record_every):
+        self.start, self.step_min, self.record_every = start, step_min, record_every
+        self.t, self.series, self.truth = [], {}, []
+        self.shortfall_m3 = 0.0
+        self.demand_m3 = 0.0
+        self.short_steps = 0
+        self.steps = 0
+
+    def put(self, key, value):
+        self.series.setdefault(key, []).append(float(value))
+
+    def arrays(self):
+        return {k: np.array(v) for k, v in self.series.items()}
+
+    def kpis(self):
+        return {"delivered_fraction": 1 - self.shortfall_m3 / max(self.demand_m3, 1e-9),
+                "short_steps": self.short_steps, "steps": self.steps}
+
+    def rows(self):
+        for i, t in enumerate(self.t):
+            ts = self.start + timedelta(hours=t)
+            for (asset, tag), vals in self.series.items():
+                yield ts.isoformat(timespec="minutes"), asset, tag, f"{vals[i]:.4g}"
+
+    def to_csv(self, path):
+        with open(path, "w", newline="") as f:
+            w = csv.writer(f, lineterminator="\n")
+            w.writerow(["ts", "asset_id", "tag", "value"])
+            w.writerows(self.rows())
+
+
+def _pumps(seed):
+    pumps = []
+    for i, r in enumerate(assets.build()):
+        if r["level"] == "asset" and r["rotating"] == "yes":
+            pumps.append(Pump(r["asset_id"], r["asset_type"], r["duty"], random.Random(seed * 10007 + i)))
+    return pumps
+
+
+def run(seed=1, start=datetime(2027, 1, 4), hours=168, step_min=5, faults=True,
+        reactive_repair=True, forced=None, record_every=1, fault_assets=None):
+    """Simulate. forced = {asset_id: (from_hour, to_hour)} holds a pump tripped (for tests and drills).
+    fault_assets = a set of asset ids: only these can get faults (a clean experiment on one pump)."""
+    forced = forced or {}
+    dt = step_min / 60.0
+    res = Result(start, step_min, record_every)
+    noise = np.random.default_rng(seed)
+    pumps = _pumps(seed)
+    by_type = {}
+    for p in pumps:
+        by_type.setdefault(p.kind, []).append(p)
+    total_rate = sum(f["rate"] for f in FAULTS.values()) / 8760.0
+    for p in pumps:
+        can = faults and (fault_assets is None or p.asset_id in fault_assets)
+        p.next_onset = p.rng.expovariate(total_rate) if can else math.inf
+    stations = {}
+    for p in by_type["booster pump"]:
+        stations.setdefault(p.asset_id.split("-")[2], []).append(p)
+    V = SETPOINT * VMAX
+    n_steps = int(round(hours / dt))
+
+    def out(p, t):
+        a, b = forced.get(p.asset_id, (None, None))
+        return (a is not None and a <= t < b) or p.tripped(t)
+
+    for k in range(n_steps):
+        t = k * dt
+        ts = start + timedelta(hours=t)
+        for p in pumps:
+            if p.fault and t >= p.fault["repair"]:
+                p.fault = None
+                p.next_onset = t + p.rng.expovariate(total_rate) if p.next_onset != math.inf else math.inf
+            if p.fault is None and t >= p.next_onset:
+                name = p.rng.choices(list(FAULTS), [f["rate"] for f in FAULTS.values()])[0]
+                cfg = FAULTS[name]
+                dur = p.rng.uniform(*cfg["days"]) * 24
+                delay = p.rng.uniform(4, 48)
+                repair = t + dur + delay if reactive_repair else math.inf
+                p.fault = {"type": name, "onset": t, "dur": dur, "repair": repair}
+                res.truth.append({"asset_id": p.asset_id, "type": name, "onset_h": round(t, 2),
+                                  "fail_h": round(t + dur, 2) if cfg["trips"] else None,
+                                  "repair_h": None if repair == math.inf else round(repair, 2)})
+
+        dem = demand(ts) * (1 + 0.02 * noise.standard_normal())
+        target = max(0.0, dem + (SETPOINT * VMAX - V) / 6.0)
+
+        def dispatch(group, want, nominal):
+            avail = [p for p in group if not out(p, t)]
+            avail.sort(key=lambda p: (not p.running, p.hours))
+            flows, left = {}, want
+            for p in avail:
+                q = min(nominal * p.capmult(t), left) if left > 1 else 0.0
+                flows[p.asset_id] = q
+                left -= q
+            return flows
+
+        raw = dispatch(by_type["raw water pump"], target / 0.98, RW_Q)
+        hl = dispatch(by_type["high-lift pump"], target, HL_Q)
+        raw_total = sum(raw.values())
+        hl_total = sum(hl.values())
+        delivered = min(hl_total, raw_total * 0.98)
+        scale = delivered / hl_total if hl_total > 0 else 0.0
+        V += (delivered - dem) * dt
+        short = 0.0
+        if V < 0:
+            short = -V / dt
+            V = 0.0
+        V = min(V, VMAX)
+        res.shortfall_m3 += short * dt
+        res.demand_m3 += dem * dt
+        res.short_steps += 1 if short > 1 else 0
+        res.steps += 1
+
+        loads = {}
+        for p in by_type["raw water pump"]:
+            loads[p.asset_id] = raw.get(p.asset_id, 0) / RW_Q
+        for p in by_type["high-lift pump"]:
+            loads[p.asset_id] = hl.get(p.asset_id, 0) * scale / HL_Q
+        for sid, group in stations.items():
+            share = SHARES[int(sid[2:]) - 1]
+            n_duty = sum(1 for p in group if p.duty == "duty")
+            avail = sorted([p for p in group if not out(p, t)], key=lambda p: (not p.running, p.hours))
+            for j, p in enumerate(avail):
+                loads[p.asset_id] = 0.6 * (dem * share / 1000.0) if j < n_duty else 0.0
+        h = ts.hour + ts.minute / 60
+        backwash = (h % 12) < 0.34
+        for p in pumps:
+            if p.kind == "dosing pump":
+                loads[p.asset_id] = 0.5 if not out(p, t) else 0.0
+            elif p.kind in ("backwash pump", "blower"):
+                loads[p.asset_id] = 0.8 if backwash and not out(p, t) else 0.0
+
+        for p in pumps:
+            load = min(1.0, max(0.0, loads.get(p.asset_id, 0.0)))
+            p.running = load > 0.02
+            if p.running:
+                p.hours += dt
+        if k % record_every == 0:
+            res.t.append(t)
+            for p in pumps:
+                load = min(1.0, max(0.0, loads.get(p.asset_id, 0.0)))
+                i0, v0, t0 = BASE[p.kind]
+                n = 1 + 0.03 * noise.standard_normal()
+                if p.running:
+                    cur = i0 * (0.55 + 0.45 * load) * (1 + 0.35 * p.sev(t, "winding")) * n
+                    vib = v0 * (1 + 0.4 * load) * (1 + 4 * p.sev(t, "bearing") ** 2 + 0.8 * p.sev(t, "blockage")) * n
+                    tmp = 20 + (t0 - 20) * (0.4 + 0.6 * load) + 30 * p.sev(t, "seal") + 2 * noise.standard_normal()
+                else:
+                    cur, vib, tmp = 0.0, 0.1 * abs(n), 22 + 2 * noise.standard_normal()
+                res.put((p.asset_id, "current_a"), cur)
+                res.put((p.asset_id, "vib_rms_mm_s"), vib)
+                res.put((p.asset_id, "temp_c"), tmp)
+                res.put((p.asset_id, "running"), 1.0 if p.running else 0.0)
+                if p.kind in ("raw water pump", "high-lift pump"):
+                    q = (raw if p.kind == "raw water pump" else hl).get(p.asset_id, 0.0)
+                    res.put((p.asset_id, "flow_m3h"), q * (scale if p.kind == "high-lift pump" else 1.0))
+            res.put(("WC1", "demand_m3h"), dem)
+            res.put(("WC1", "delivered_m3h"), delivered)
+            res.put(("WC1", "storage_pct"), 100 * V / VMAX)
+    return res
+
+
+def check_run(res):
+    """Return problems found in a run; empty means the output is well formed."""
+    bad = []
+    t = np.array(res.t)
+    if len(t) > 1:
+        d = np.diff(t)
+        if not np.allclose(d, d[0], atol=1e-6):
+            bad.append("time gap or irregular step")
+    for key, v in res.series.items():
+        a = np.array(v)
+        if len(a) != len(t):
+            bad.append(f"{key}: length differs from time")
+        if not np.all(np.isfinite(a)):
+            bad.append(f"{key}: NaN or inf")
+        if key[1] in ("flow_m3h", "delivered_m3h", "demand_m3h", "current_a") and np.any(a < 0):
+            bad.append(f"{key}: negative value")
+        if key[1] == "storage_pct" and (np.any(a < 0) or np.any(a > 100)):
+            bad.append(f"{key}: outside 0 to 100 %")
+    return bad

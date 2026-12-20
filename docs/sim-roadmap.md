@@ -4,7 +4,11 @@ What the simulator and its cast should learn to do, as opposed to what the compa
 Ideas here are not commitments; each becomes a backlog item, and anything that touches a study gets its own pre-registration.
 
 ## How the two roadmaps relate
-The line between how the sim evolves and how the company evolves is not always crisp, and does not need to be.
+**The company owns levers; the sim owns states.** Levers are what someone in WaterCo can decide: budgets, processes, tools, the on-call
+rota. States are what nobody can set: wear, morale, floor credibility, trust in AI, fatigue. The company can only influence states
+indirectly and observe them through proxies. The truth lives in the sim; the company sees its shadows.
+
+Beyond that, the line between how the sim evolves and how the company evolves is not always crisp, and does not need to be.
 - **The company pulls the sim.** A company chapter cannot start until the sim can represent it. Each chapter in
   `org/maintenance-strategy.md` lists its sim prerequisites; the matching items here are tagged **[for ch. N]**.
 - **The sim has its own track.** Realism and mechanics nobody in the company has decided on (better physics, the grapevine, floor
@@ -23,11 +27,15 @@ The line between how the sim evolves and how the company evolves is not always c
 - **[for ch. 6]** Agents that propose work and plans; escalation-rate tracking; trust as a measured quantity.
 
 ## Human side
-- **[sim] [for ch. 3]** **Floor credibility.** A per-person value (the maintenance manager included) that decides how much techs and operators tell them.
+- **[sim] [for ch. 3]** **Floor credibility.** A state, not a lever: it can only be earned. A per-person value (the maintenance manager included) that decides how much techs and operators tell them.
   Goes up with time on the floor, hands-on help and kept promises; goes down with slides, spotless overalls and work orders that vanish.
   Some start with credit (an engineer with years at a paper mill), some have to earn it (startup founders in new safety shoes).
   Steers the grapevine: who hears about pump 3 on Tuesday, and who hears nothing until they have been under it themselves.
   A measurable, story-level proxy for the human capital dimension.
+- **[sim]** **Morale.** A per-person state (0–1), never visible to the company. Driven by workload, night callouts, recognition,
+  tools that help or hinder, decisions that are explained or not, and how changes are introduced. Shows up only through proxies:
+  sick days, log quality and delay, response time to callouts, tone at the coffee machine, willingness to try new things, and in the
+  end resignations. The maintenance manager has to read it from the signals.
 - **[sim]** **More informal channels.** Beyond the coffee machine: the lunch room, the corner by the loading dock, the after-work beer where the
   CFO says something he should not. Each with its own audience and reliability.
 

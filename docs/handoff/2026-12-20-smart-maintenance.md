@@ -14,8 +14,8 @@ Ground rules
 | Who | Role |
 |---|---|
 | Owner | Maintenance Manager — strategy, goals, final gate on decisions |
-| Chat assistant | Management + everyone outside maintenance (CEO, CFO, production manager, quality lab, procurement, IT/OT, vendors, CBM firm, AI startup, board) + storyteller |
-| Code assistant | Engineering dept — builds sim, data, dashboards, tooling |
+| Chat assistant (the consultancy) | Helps the owner with the company side: meetings, decisions, characters, strategy, posts. Plays management and everyone outside maintenance (CEO, CFO, production manager, quality lab, procurement, IT/OT, vendors, CBM firm, AI startup, board) when needed |
+| Code assistant (the simulation engineering department) | Builds and changes the simulation: sim, data, dashboards, tooling |
 | Agents | Specialists (vibration analyst, reliability eng., data eng.) |
 | Local agents / minions | Operators and first-line techs at the edge |
 
@@ -138,7 +138,7 @@ Rhythms (when the owner feels like it, not scheduled):
 
 Who decides what
 - Owner: strategy, priorities, anything that costs money or stops production.
-- Chat assistant: what the world outside maintenance does (demand, budget, vendors, incidents).
+- Consultancy (chat assistant): advises the owner on the company side, and plays what the world outside maintenance does (demand, budget, vendors, incidents).
 - Code: how things are built, within the owner's decisions.
 - Agents: routine within set limits; escalate when out of depth.
 

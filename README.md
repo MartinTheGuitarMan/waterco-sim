@@ -69,9 +69,10 @@ flowchart LR
 | Maintenance manager | the repo owner | strategy, goals, priorities, final gate on anything costly or irreversible |
 | Maintenance engineers (2), techs (6) | software agents with character sheets | improvement work, corrective and preventive maintenance |
 | Operators | local small models | rounds, observations, basic maintenance, first-line triage |
-| Management, quality lab, procurement, IT/OT | a chat assistant, in meetings | budgets, production pressure, compliance, "where's the value?" |
-| Vendors, a CBM firm, an AI startup | a chat assistant, and you | external integration |
-| Engineering department | a code assistant | builds and changes the system, never runs it |
+| Management, quality lab, procurement, IT/OT | the consultancy (a chat assistant), in meetings | budgets, production pressure, compliance, "where's the value?" |
+| Vendors, a CBM firm, an AI startup | the consultancy, and you | external integration |
+| Simulation engineering department | a code assistant | builds and changes the system, never runs it |
+| Consultancy | a chat assistant | helps the manager with the company side (meetings, decisions, characters, strategy) and plays the cast when needed |
 
 The cast, with personalities and the parameters that make their behaviour show up in the data, is in
 [`org/characters.md`](org/characters.md). Vision, principles and roadmap are in [`org/maintenance-strategy.md`](org/maintenance-strategy.md). The tiered meeting

@@ -1,7 +1,21 @@
 #!/bin/sh
-# One night of WaterCo on the night host (one sim work week). Started by launchd at 22:00; safe to run by hand.
+# One night of WaterCo on the night host (one sim work week). Started by launchd at 23:30; safe to run by hand.
 # Outputs and state go to ~/waterco-data/company, the historian credentials are read from ~/waterco-data/creds-company.
+# If the memory gate skips the night, try again every hour until WATERCO_STOP_HOUR (07:00 local time).
 cd "$(dirname "$0")/.." || exit 1
 export PATH=/opt/homebrew/bin:$PATH
 OUT=${WATERCO_OUT:-$HOME/waterco-data/company}
-exec nice -n 15 .venv/bin/python -m wpc.nightrun --root . --out "$OUT" --creds "$HOME/waterco-data/creds-company" >> "$HOME/waterco-data/night.log" 2>&1
+LOG=${WATERCO_LOG:-$HOME/waterco-data/night.log}
+PY=${WATERCO_PY:-"nice -n 15 .venv/bin/python -m wpc.nightrun --root . --out $OUT --creds $HOME/waterco-data/creds-company"}
+WAIT=${WATERCO_RETRY_SECS:-3600}
+STOP=${WATERCO_STOP_HOUR:-7}
+# still inside the night window: evening (from 12:00) or before the stop hour
+inside() { h=${WATERCO_HOUR:-$(date +%-H)}; [ "$h" -ge 12 ] || [ "$h" -lt "$STOP" ]; }
+while :; do
+  res=$($PY 2>&1); rc=$?
+  printf '%s\n' "$res" >> "$LOG"
+  case "$res" in *'"reason": "memory'*) ;; *) exit $rc ;; esac
+  inside || exit 0
+  sleep "$WAIT"
+  inside || exit 0
+done

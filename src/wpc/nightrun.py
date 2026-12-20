@@ -105,7 +105,8 @@ def tmp_in(out, tmp, week, oc):
     return merged
 
 
-def run_night(root, out, night_id, free=free_fraction, writer=None, min_free=MIN_FREE, cast=None, chapter=1):
+def run_night(root, out, night_id, free=free_fraction, writer=None, min_free=MIN_FREE, cast=None, chapter=1,
+              copilot_factory=None):
     root, out = Path(root), Path(out)
     with lock(out):
         st = load_state(out)
@@ -130,7 +131,16 @@ def run_night(root, out, night_id, free=free_fraction, writer=None, min_free=MIN
             k = kpi.compute(res, rows, sides, 168.0 * w, 168.0 * (w + 1))
             kp = tmp / "reports" / "kpi" / (path.stem + ".md")
             kp.parent.mkdir(parents=True, exist_ok=True)
-            kp.write_text(f"# KPIs, sim week {w + 1}\n\n" + kpi.table(k) + "\n")
+            body = f"# KPIs, sim week {w + 1}\n\n" + kpi.table(k) + "\n"
+            if copilot_factory is not None:
+                cp = copilot_factory(out)
+                rows2, sides2 = worklog.build_log(res, cast, seed, copilot=cp, accept_all=True)
+                k2 = kpi.compute(res, rows2, sides2, 168.0 * w, 168.0 * (w + 1))
+                s2 = cp.stats
+                body = (f"# KPIs, sim week {w + 1}\n\n## Log as written\n\n" + kpi.table(k) + "\n\n## With the local Copilot\n\n"
+                        + kpi.table(k2) + f"\n\nCopilot counters (whole run so far): {s2['valid']} valid answers, {s2['rejected']} rejected, "
+                        f"{s2['fallback']} answered by the rules Copilot instead, {s2['down']} failed calls, {s2['cached']} from the cache.\n")
+            kp.write_text(body)
             (tmp / "status.md").write_text(status.render(root, w + 1) + "\n")
             points = historian.write_week(res, w, writer) if writer else 0
         except BaseException:
@@ -152,12 +162,19 @@ def run_night(root, out, night_id, free=free_fraction, writer=None, min_free=MIN
         return dict(ran=True, week=w, report=str(out / "reports" / "weekly" / path.name), points=points)
 
 
+def local_copilot(out):
+    """The local-model Copilot with its ledger and answer cache beside the night run's outputs."""
+    from . import copilot_local
+    return copilot_local.LocalCopilot(spend.Ledger(Path(out) / "spend.jsonl"), Path(out) / "copilot-cache.jsonl", seed=SEED)
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("--root", default=".")
     ap.add_argument("--out", required=True)
     ap.add_argument("--creds")
     ap.add_argument("--night", default=date.today().isoformat())
+    ap.add_argument("--no-copilot", action="store_true")
     ap.add_argument("--ack", choices=["tier3", "tier4"])
     a = ap.parse_args(argv)
     if a.ack:
@@ -168,7 +185,7 @@ def main(argv=None):
     if a.creds:
         c = dict(l.strip().split("=", 1) for l in open(a.creds) if "=" in l)
         writer = historian.influx_writer(c)
-    r = run_night(a.root, a.out, a.night, writer=writer)
+    r = run_night(a.root, a.out, a.night, writer=writer, copilot_factory=None if a.no_copilot else local_copilot)
     print(json.dumps(r))
     return 0 if r["ran"] or "already" in r["reason"] or "memory" in r["reason"] else 1
 

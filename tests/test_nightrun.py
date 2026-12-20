@@ -146,3 +146,63 @@ def test_spend_in_the_report(tmp_path):
     (tmp_path / "spend.jsonl").write_text("garbage\n")
     assert night(tmp_path, 2)["ran"]
     assert "unreadable" in sorted((tmp_path / "reports" / "weekly").glob("*.md"))[-1].read_text()
+
+
+def fake_factory(transport, calls=None):
+    from wpc import copilot_local, spend
+
+    def make(out):
+        return copilot_local.LocalCopilot(spend.Ledger(Path(out) / "spend.jsonl"), Path(out) / "copilot-cache.jsonl", transport, seed=nightrun.SEED)
+    return make
+
+
+GOODJ = '{"symptom": "noisy", "cause": "worn bearing", "fix": "swapped it", "spares": "bearing set"}'
+
+
+def at_week(out, w):
+    out.mkdir(parents=True, exist_ok=True)
+    st = nightrun.load_state(out)
+    st["week"] = w
+    nightrun.save_state(out, st)
+
+
+def test_copilot_second_arm(tmp_path):
+    a, b = tmp_path / "a", tmp_path / "b"
+    at_week(a, 20)
+    at_week(b, 20)
+    assert night(a, 1)["ran"]
+    n = []
+    assert night(b, 1, copilot_factory=fake_factory(lambda p: (n.append(1), GOODJ, 50, 10)[1:]))["ran"]
+    ka = sorted((a / "reports" / "kpi").glob("*.md"))[0].read_text()
+    kb = sorted((b / "reports" / "kpi").glob("*.md"))[0].read_text()
+    assert "## Log as written" in kb and "## With the local Copilot" in kb and "Copilot counters" in kb
+    assert ka.split("\n", 2)[2].strip() in kb  # the first arm equals the run without the factory
+    for p in (b / "spend.jsonl").read_text().splitlines():
+        e = __import__("json").loads(p)
+        assert e["model"] == "local:gemma3-4b" and e["usd"] == 0
+    cache = (b / "copilot-cache.jsonl").read_text().splitlines()
+    assert all(set(__import__("json").loads(c)) == {"key", "text"} for c in cache)
+
+
+def test_copilot_cache_survives_a_fresh_output_folder(tmp_path):
+    import shutil
+    a, b = tmp_path / "a", tmp_path / "b"
+    n = []
+    t = lambda p: (n.append(1), GOODJ, 5, 5)[1:]
+    at_week(a, 20)
+    assert night(a, 1, copilot_factory=fake_factory(t))["ran"]
+    first = len(n)
+    at_week(b, 20)
+    assert first > 0
+    shutil.copy(a / "copilot-cache.jsonl", b / "copilot-cache.jsonl")
+    assert night(b, 1, copilot_factory=fake_factory(t))["ran"]
+    assert len(n) == first
+
+
+def test_copilot_down_still_gives_a_night(tmp_path):
+    def boom(p):
+        raise TimeoutError("down")
+    at_week(tmp_path, 20)
+    assert night(tmp_path, 1, copilot_factory=fake_factory(boom))["ran"]
+    k = sorted((tmp_path / "reports" / "kpi").glob("*.md"))[0].read_text()
+    assert "## With the local Copilot" in k and "failed calls" in k and not list(tmp_path.glob(".tmp-*"))

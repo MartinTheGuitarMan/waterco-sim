@@ -43,6 +43,18 @@ Beyond that, the line between how the sim evolves and how the company evolves is
 - **[sim]** **More informal channels.** Beyond the coffee machine: the lunch room, the corner by the loading dock, the after-work beer where the
   CFO says something he should not. Each with its own audience and reliability.
 
+## The world outside
+- **[sim] [for ch. 2]** **Weather as structured randomness.** Drive demand, raw water temperature and turbidity, storms and cold from
+  open historical weather data (e.g. SMHI open data; check the licence and attribute). Real correlations for free: heatwaves → demand
+  peaks and warm raw water; storms → power cuts at stations and telemetry loss; cold snaps → frozen stations and burst pipes; heavy
+  rain → turbidity and coagulant dosing.
+- **Weather seeds.** A historical year is a scenario: "replay summer 2018" as the July test. Download once and commit (or cache with a
+  checksum) so the night run stays offline and the same year gives the same weather.
+- **A region, not a place.** Weather from "somewhere in western Sweden" is fine; a named town plus a plant like WaterCo's starts to
+  look like a real installation.
+- **[sim]** **Other real-world rhythms.** Public holidays and school breaks; big televised football finals (half-time flush: a sharp,
+  synchronised demand spike and a pressure dip in the network).
+
 ## When the machinery breaks
 - **[sim]** **Sim incidents become company events.** Failures in the sim layer are not hidden; where plausible they show up in the story:
   the local model playing Copilot writes nonsense (Maria catches it), the night host reboots (a power cut in the server room), the

@@ -23,4 +23,5 @@ cloud, no internet). Never compute on the day host.
 - **Start level-only.** Pump on/off states, current, setpoints or flow meters are later arms, each with its own amendment.
 - **The public setup is general**: machines by role, no personal paths, names or emails, no secrets (`.env` is ignored).
 - Never push without the owner's go. Public on GitHub (MartinTheGuitarMan/waterco-sim, renamed from water-plant-co on 2026-12-20, MIT) since 2026-11-22: everything committed is public, so keep it generic and invented.
+- **Docs live with the company** (chapter 1, 2026-12-20, from `docs/handoff/2026-12-20-smart-maintenance.md`): a change to how WaterCo works is not done until the docs it touches are updated; generated parts (the README status block) sit between markers and belong to the sim; strategy and meeting docs change by dated amendment, not in place; doc drift is flagged, never fixed silently.
 - `JOURNAL.md`: one entry per step (why, result, read honestly, decision). `BACKLOG.md`: ranked ideas, five at a time.

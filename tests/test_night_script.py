@@ -38,5 +38,5 @@ def test_error_passes_through(tmp_path):
 
 
 def test_no_endless_loop_past_the_stop_hour(tmp_path):
-    assert run(tmp_path, [MEM], hour="6") == (1, 0)  # 06:00 is outside the window: one call, then stop
+    assert run(tmp_path, [MEM], hour="8") == (1, 0)  # 08:00 is outside the window: one call, then stop
     assert run(tmp_path / "x", [MEM, MEM, RAN], hour="3") == (3, 0) if (tmp_path / "x").mkdir() is None else None  # 03:00 is inside

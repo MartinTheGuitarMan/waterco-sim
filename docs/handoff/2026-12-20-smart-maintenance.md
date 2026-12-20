@@ -159,6 +159,11 @@ Who decides what
 - Tier 3 (when the owner calls it): engineering + owner — in chat; agenda kept ready in `inbox/`; outcomes to `decisions/`.
 - Tier 4 (about once a sim month): owner + company management — in chat; outcomes to `decisions/`.
 - Foundation: TPM pillars for *how*, Smart Maintenance dimensions for *what*.
+- Reminders: the morning report shows "Tier 3 due" (item above mandate in `inbox/`, or ~2 sim weeks since last) and "Tier 4 due"
+  (~4 sim weeks since last), getting more insistent in character each night it is skipped. Intervals in config.
+- Coffee machine: the owner can chat informally with any character in chat. Grounded by a nightly `reports/grapevine/YYYY-WW.md`
+  (per character: what they noticed, heard or did not log, drawn from ground truth + character sheet; some ahead of the data, some wrong).
+  Nothing is decided there. The grapevine holds ground truth, so studies, agents and detection arms must not read it unless pre-registered.
 
 ## Decisions on the CLAUDE.md conflicts (owner, 2026-12-20)
 1. **Cloud escalation: allowed.** Local first; escalate to cloud models when the escalation criteria are met. CLAUDE.md's "offline, local models only, no cloud" gets amended for this chapter.

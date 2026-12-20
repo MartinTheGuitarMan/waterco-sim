@@ -1,6 +1,6 @@
 # 2026-12-20: Sim core v1, what "done" means (set before the code)
 
-- **Who:** Claude Code, from the handoff (`docs/chapter-1-handoff.md`); the owner approved the step ("Night run only, go on with step 2").
+- **Who:** Claude Code, from the handoff (`docs/handoff/2026-12-20-smart-maintenance.md`); the owner approved the step ("Night run only, go on with step 2").
 - **Scope:** `src/wpc/world.py`, a standalone plant core: demand (daily and seasonal), raw water and high-lift pumps feeding reservoir storage, booster stations by duty/standby, dosing and backwash assets, wear with seeded faults, per-asset condition features (current, vibration rms, temperature), a truth log, a historian-shaped output (long CSV). No import of ai-henchmen or any model code. A study-1 module (`wpc.sim`) is not touched.
 - **Clock:** a parameter (start time, hours, step minutes). The night run is 168 sim hours; the pacing against the real clock belongs to the launcher, not the core.
 - **Acceptance checks (in `tests/test_world.py`, all must pass):**

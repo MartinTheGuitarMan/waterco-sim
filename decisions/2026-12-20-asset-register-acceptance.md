@@ -1,6 +1,6 @@
 # 2026-12-20: Asset register, what "done" means (set before the code)
 
-- **Who:** Claude Code, from the handoff (`docs/chapter-1-handoff.md`, "The plant"); the owner approved the step ("Start on the asset register").
+- **Who:** Claude Code, from the handoff (`docs/handoff/2026-12-20-smart-maintenance.md`, "The plant"); the owner approved the step ("Start on the asset register").
 - **Scope:** one generated register, `org/assets.csv`, and the dropdown list for the maintenance log, `org/asset-dropdown.txt`. Hierarchy: site, area (plant or network), unit (line, station, reservoir), asset. Invented data only.
 - **Acceptance checks (all must pass, in `tests/test_assets.py`):**
   1. One site. The plant has 2 treatment lines.

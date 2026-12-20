@@ -195,6 +195,6 @@ follows, before any locked seed is run.
 **Not changed.** No pass-rule threshold, verdict wording, hypothesis, seed or the demand check. No locked seed was run or read.
 
 ### 2026-12-20: chapter 1 opens; study rules stay (scope note, no threshold touched)
-**Change.** WaterCo is reopened as a simulated company (`docs/chapter-1-handoff.md`). Studies 1 and 1b keep their criteria, seeds and verdicts. Chapter work may use cloud models as an escalation and a sim running continuously on the night host; this does not apply to any run that counts toward study 1 or 1b, which stay offline as run.
+**Change.** WaterCo is reopened as a simulated company (`docs/handoff/2026-12-20-smart-maintenance.md`). Studies 1 and 1b keep their criteria, seeds and verdicts. Chapter work may use cloud models as an escalation and a sim running continuously on the night host; this does not apply to any run that counts toward study 1 or 1b, which stay offline as run.
 **Reason.** The owner and Claude chat decided on 2026-12-20 that WaterCo is the arena for the model and condition-monitoring experiments.
 **Not changed.** No threshold, pass rule, verdict wording, hypothesis or seed. Every new experiment in the company gets its own pre-registered criteria in its own commit before code.

@@ -10,9 +10,9 @@ Sim parameters per person (0–1 unless stated):
 
 ---
 
-## Maintenance — you
+## Maintenance Manager
 
-**The owner** — Maintenance Manager. Strategy, goals, final gate.
+Played by the repo owner. Strategy, goals, final gate.
 
 ---
 
@@ -113,6 +113,7 @@ Sim parameters per person (0–1 unless stated):
 | Thomas Wikström | Production Manager | The July peak delivered | "Not before the peak." |
 | Helena Strand | Head of Quality Lab | 100% compliance, no exceptions | "Off-spec is not a discussion." |
 | Ola Fransson | IT/OT Security | Nothing unapproved on the network | "Who approved that device?" |
+| Henrik Ståhl | IT Platform Engineer | The inference stack stays fastest-available; benchmarks before opinions | "Ran the bench last night. We're switching engines." |
 | Karin Dahl | Procurement | Framework agreements, process | "Is that supplier onboarded?" |
 
 External

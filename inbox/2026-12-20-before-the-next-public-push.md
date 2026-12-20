@@ -1,6 +1,5 @@
-# Waiting for the owner: check before the next public push
+# Waiting for the owner: before generated data or cloud runs
 
-1. **Company names.** "Lagerlyssnarna AB" and "Turbid Labs" (in `org/characters.md`) must be checked against real companies; rename if either exists.
+1. **Company names.** Checked by web search on 2026-12-20, no match found for "Lagerlyssnarna AB" or "Turbid Labs" (the search is US-only, so not proof); pushed as is. Rename if either turns out to exist.
 2. **Data licence.** The code is MIT. The handoff says data CC BY; decide before any generated dataset is published.
-3. **The owner as a character.** In the public copies the maintenance manager is "the owner", not a name.
-4. **Model rule.** `CLAUDE.md` now allows cloud models for chapter work (amendment 2026-12-20); studies 1 and 1b stay offline as run.
+3. **The owner as a character.** The maintenance manager is "the owner", not a name.

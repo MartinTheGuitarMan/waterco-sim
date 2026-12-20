@@ -153,9 +153,11 @@ Who decides what
 5. Shift report generator.
 6. MTTR / MTBF / total maintenance cost calculation from the log.
 
-## Open questions — conflicts with the current CLAUDE.md (owner decides before code)
-1. **Offline / local-only vs cloud escalation.** CLAUDE.md says offline, local models only, no cloud. This chapter allows cloud escalation (Haiku/Sonnet/Opus) with local first. Amend CLAUDE.md, or keep this chapter offline?
-2. **Schedule.** CLAUDE.md runs compute in daytime on the night host, outside the skylink-station night window. skylink-station's night jobs are removed, so this chapter proposes a night run (one sim week per night). Amend?
-3. **Day host.** CLAUDE.md: never compute on the day host. This chapter suggests the day host may add model capacity. Keep the rule or relax it?
-4. **Pre-registration.** This is a new study/chapter: its criteria, metrics and seeds should go into `docs/success-criteria.md` (new section or amendment) before code.
+## Decisions on the CLAUDE.md conflicts (owner, 2026-12-20)
+1. **Cloud escalation: allowed.** Local first; escalate to cloud models when the escalation criteria are met. CLAUDE.md's "offline, local models only, no cloud" gets amended for this chapter.
+2. **Night run: allowed.** skylink-station is completed, so its night window no longer applies. CLAUDE.md's "daytime, outside Skylink's night window" gets amended.
+3. **Day host: may be used, but ask the owner first.** Each use of the day host for compute needs the owner's go.
+
+Still open
+4. **Pre-registration.** This chapter's criteria, metrics and seeds go into `docs/success-criteria.md` (new section or amendment) before code.
 5. **Name.** The story company is now "WaterCo"; repo and docs say Water Plant Co. Rename in docs, or keep both?

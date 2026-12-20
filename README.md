@@ -9,7 +9,7 @@ from, and Excel as master data.
 
 The repository is two things at once:
 
-- **A living company.** The plant runs every night, one simulated work week per night. Maintenance staff and operators are software agents
+- **A living company.** The plant is designed to run every night, one simulated work week per night (planned: the simulator core exists, the historian and the night launcher are being built). Maintenance staff and operators are software agents
   with personalities, management and outside parties are played in conversation, and the maintenance manager (the repo owner) sets the goals
   and makes the calls. Every decision is a file in [`decisions/`](decisions/).
 - **A research bench.** Questions about the company are answered as pre-registered studies with simulated ground truth, healthy twins and

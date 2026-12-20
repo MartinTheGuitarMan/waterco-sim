@@ -96,5 +96,7 @@ def test_the_guard():
     with pytest.raises(PermissionError):
         grapevine.read_grapevine("whatever.md")
     for f in SRC.glob("*.py"):
-        if f.name != "grapevine.py":
+        if f.name not in ("grapevine.py", "nightrun.py"):
             assert "grapevine" not in f.read_text().lower(), f.name
+    night = (SRC / "nightrun.py").read_text()
+    assert "read_grapevine" not in night and "truth.json" not in night and "read_text" not in night.split("grapevine.write_week")[1].split("\n")[0]

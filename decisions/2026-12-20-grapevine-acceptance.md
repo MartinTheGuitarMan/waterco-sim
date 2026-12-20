@@ -12,3 +12,8 @@
   6. Every line in the markdown has exactly one label in the truth file, and the counts agree.
   7. `read_grapevine` without a pre-registered arm raises; no other module under `src/wpc` mentions the grapevine.
 - **Not in scope:** the chat voice, a nightly scheduler, dialogue.
+
+## Amendment, same day, when the launcher was added
+- **What happened:** check 7 said no other module under `src/wpc` may mention the grapevine. The nightly launcher (`nightrun.py`) calls the generator to write the weekly files, so the full suite failed on that check.
+- **Change:** the launcher is the one allowed caller, as a writer only. The check now says: no module other than `grapevine.py` and `nightrun.py` mentions it, and `nightrun.py` never calls `read_grapevine` and never reads a grapevine or truth file. The rule it protects is unchanged: detection arms, agents and analyses do not read ground truth.
+- **Not changed:** checks 1 to 6.

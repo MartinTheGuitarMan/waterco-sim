@@ -1,0 +1,135 @@
+"""WaterCo weekly shift report: what the plant did and what people logged. Standalone.
+
+Acceptance: decisions/2026-12-20-shift-report-acceptance.md. It shows only what the staff could see:
+supply, pump trips, log entries, reminders, doc lint. Never when a fault began, never untripped unlogged faults.
+"""
+import re
+from datetime import timedelta
+from pathlib import Path
+
+import numpy as np
+
+CFG = {"t3_weeks": 2, "t4_weeks": 4}
+T3 = ["Tier 3 due. Agenda in `inbox/`.",
+      "Tier 3 is still due. Sara has added two items to the agenda.",
+      "Tier 3 is overdue. Sara and Jocke both ask for ten minutes this week.",
+      "Tier 3 is overdue and Sara has raised it three times. The plant runs on defaults meanwhile."]
+T4 = ["Tier 4 due. Agenda in `inbox/`.",
+      "Tier 4 is still due. Annika is asking again.",
+      "Tier 4 is overdue. Annika has put the review in the board calendar.",
+      "Tier 4 is overdue and the board has noticed. The plant runs on defaults meanwhile."]
+
+
+def facts(res, rows, sides, week):
+    """Everything the report states, as numbers, for one sim week (0-based)."""
+    lo, hi = 168.0 * week, 168.0 * (week + 1)
+    t = np.array(res.t)
+    m = (t >= lo) & (t < hi)
+    a = res.arrays()
+    dem, short = a[("WC1", "demand_m3h")][m], a[("WC1", "shortfall_m3h")][m]
+    stor = a[("WC1", "storage_pct")][m]
+    trips = [dict(asset_id=e["asset_id"], hour=e["fail_h"]) for e in res.truth
+             if e["fail_h"] is not None and lo <= e["fail_h"] < hi]
+    still = [dict(asset_id=e["asset_id"], since=e["fail_h"]) for e in res.truth
+             if e["fail_h"] is not None and e["fail_h"] < lo and (e["repair_h"] is None or e["repair_h"] >= lo)]
+    logged = [(r, s) for r, s in zip(rows, sides) if lo <= s["logged_h"] < hi]
+    return dict(week=week, lo=lo, hi=hi, steps=int(m.sum()), short_steps=int((short > 1).sum()),
+                delivered=float(1 - short.sum() / max(dem.sum(), 1e-9)), min_storage=float(stor.min()) if m.any() else 0.0,
+                trips=sorted(trips, key=lambda x: x["hour"]), still=still, logged=logged)
+
+
+def reminders(week, last_t3, last_t4, inbox_above, skipped3=0, skipped4=0, cfg=CFG):
+    out = []
+    if inbox_above or week - last_t3 >= cfg["t3_weeks"]:
+        out.append(T3[min(skipped3, len(T3) - 1)])
+    if week - last_t4 >= cfg["t4_weeks"]:
+        out.append(T4[min(skipped4, len(T4) - 1)])
+    return out
+
+
+def inbox_above_mandate(inbox_dir):
+    d = Path(inbox_dir)
+    return d.is_dir() and any(re.search(r"^Above mandate: yes\s*$", f.read_text(), re.M) for f in d.glob("*.md"))
+
+
+def lint_docs(root, chapter):
+    """Report drift; never edits a file."""
+    root, bad = Path(root), []
+    files = [root / "README.md"] + sorted((root / "docs").rglob("*.md")) + sorted((root / "org").rglob("*.md"))
+    for f in files:
+        if not f.is_file():
+            continue
+        text = f.read_text()
+        for target in re.findall(r"\]\(([^)\s#]+)(?:#[^)]*)?\)", text):
+            if re.match(r"^[a-z]+:", target):
+                continue
+            if not (f.parent / target).exists():
+                bad.append(f"{f.relative_to(root)}: dead link {target}")
+    readme = root / "README.md"
+    if readme.is_file():
+        m = re.search(r"<!-- status:start -->(.*?)<!-- status:end -->", readme.read_text(), re.S)
+        c = re.search(r"chapter (\d+)", m.group(1)) if m else None
+        if c and int(c.group(1)) != chapter:
+            bad.append(f"README.md: status block says chapter {c.group(1)}, the sim is in chapter {chapter}")
+    return bad
+
+
+def render(f, start, rem, lint):
+    iso = lambda h: (start + timedelta(hours=h)).isoformat(timespec="minutes")
+    L = [f"# Shift report, sim week {f['week'] + 1}", "",
+         f"{iso(f['lo'])[:10]} to {iso(f['hi'] - 1)[:10]}", ""]
+    if rem:
+        L += [f"> {x}" for x in rem] + [""]
+    L += ["## Supply",
+          f"- Delivered share of demand: {100 * f['delivered']:.2f} %",
+          f"- Lowest storage level: {f['min_storage']:.1f} %",
+          f"- Steps short of demand: {f['short_steps']} of {f['steps']}", "", "## Pumps out of service"]
+    L += [f"- {x['asset_id']}: tripped {iso(x['hour'])}" for x in f["trips"]]
+    L += [f"- {x['asset_id']}: still out of service since {iso(x['since'])}" for x in f["still"]]
+    if not f["trips"] and not f["still"]:
+        L.append("- none")
+    L += ["", f"## Maintenance log, entries written this week: {len(f['logged'])}"]
+    for r, s in f["logged"]:
+        parts = [r[k] for k in ("symptom", "cause", "fix", "spares") if r[k]]
+        L.append(f"- {r['entry_id']} {r['asset_id']} ({s['author']}, {r['time']}): " + "; ".join(parts))
+    if not f["logged"]:
+        L.append("- none")
+    L += ["", "## Doc lint"] + ([f"- {x}" for x in lint] or ["- no drift found"])
+    return "\n".join(L) + "\n"
+
+
+def parse(text):
+    """Read the numbers back out of a report, to check them against the run."""
+    g = lambda pat: re.search(pat, text).groups()
+    d = float(g(r"Delivered share of demand: ([0-9.]+) %")[0]) / 100
+    lo = float(g(r"Lowest storage level: ([0-9.]+) %")[0])
+    sh, st = map(int, g(r"Steps short of demand: (\d+) of (\d+)"))
+    n = int(g(r"entries written this week: (\d+)")[0])
+    listed = len(re.findall(r"^- WO-\d+ ", text, re.M))
+    return dict(delivered=d, min_storage=lo, short_steps=sh, steps=st, entries=n, listed=listed)
+
+
+def verify(text, f):
+    """Return problems where the text disagrees with the run."""
+    p, bad = parse(text), []
+    if abs(p["delivered"] - f["delivered"]) > 0.00006:
+        bad.append("delivered share differs from the run")
+    if abs(p["min_storage"] - f["min_storage"]) > 0.06:
+        bad.append("lowest storage differs from the run")
+    if (p["short_steps"], p["steps"]) != (f["short_steps"], f["steps"]):
+        bad.append("step counts differ from the run")
+    if p["entries"] != len(f["logged"]) or p["listed"] != len(f["logged"]):
+        bad.append("log entry count differs from the log")
+    return bad
+
+
+def write_weekly(res, rows, sides, week, outdir, root, chapter=1, last_t3=0, last_t4=0, skipped3=0, skipped4=0, cfg=CFG):
+    f = facts(res, rows, sides, week)
+    above = inbox_above_mandate(Path(root) / "inbox")
+    text = render(f, res.start, reminders(week, last_t3, last_t4, above, skipped3, skipped4, cfg), lint_docs(root, chapter))
+    start = res.start + timedelta(hours=f["lo"])
+    iso = start.isocalendar()
+    path = Path(outdir) / f"{iso[0]}-W{iso[1]:02d}.md"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(text)
+    return path, f

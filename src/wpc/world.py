@@ -233,6 +233,7 @@ def run(seed=1, start=datetime(2027, 1, 4), hours=168, step_min=5, faults=True,
             res.put(("WC1", "demand_m3h"), dem)
             res.put(("WC1", "delivered_m3h"), delivered)
             res.put(("WC1", "storage_pct"), 100 * V / VMAX)
+            res.put(("WC1", "shortfall_m3h"), short)
     return res
 
 

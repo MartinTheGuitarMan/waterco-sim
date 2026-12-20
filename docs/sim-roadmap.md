@@ -1,0 +1,52 @@
+# Simulation roadmap
+
+What the simulator and its cast should learn to do, as opposed to what the company plans (`org/maintenance-strategy.md`).
+Ideas here are not commitments; each becomes a backlog item, and anything that touches a study gets its own pre-registration.
+
+## How the two roadmaps relate
+**The company owns levers; the sim owns states.** Levers are what someone in WaterCo can decide: budgets, processes, tools, the on-call
+rota. States are what nobody can set: wear, morale, floor credibility, trust in AI, fatigue. The company can only influence states
+indirectly and observe them through proxies. The truth lives in the sim; the company sees its shadows.
+
+Beyond that, the line between how the sim evolves and how the company evolves is not always crisp, and does not need to be.
+- **The company pulls the sim.** A company chapter cannot start until the sim can represent it. Each chapter in
+  `org/maintenance-strategy.md` lists its sim prerequisites; the matching items here are tagged **[for ch. N]**.
+- **The sim has its own track.** Realism and mechanics nobody in the company has decided on (better physics, the grapevine, floor
+  credibility) are tagged **[sim]**.
+- **Some items are both.** They carry both tags. Next to build: whatever the next company chapter pulls. Pure [sim] items when there is room.
+
+## Sim prerequisites by chapter
+- **[for ch. 1]** Plant core, demand, wear and faults; maintenance log with messiness; simulated Copilot helper; MTTR/MTBF/cost; shift
+  and weekly reports; on-call engineer; tier 1–2 minutes.
+- **[for ch. 2]** Production target and delivery accounting; specific energy (kWh/m³) from pump physics; losses per asset; log with
+  better structure as an option.
+- **[for ch. 3]** Condition signals per failure mode (vibration summary features, temperature, process); criticality data; partner and
+  vendor actors; raw waveforms on demand.
+- **[for ch. 4]** Asset register as master data; naming drift and ownership; data quality metrics.
+- **[for ch. 5]** Forecasts against ground truth; a digital-twin view; joint maintenance–production planning.
+- **[for ch. 6]** Agents that propose work and plans; escalation-rate tracking; trust as a measured quantity.
+
+## Human side
+- **[sim] [for ch. 3]** **Floor credibility.** A state, not a lever: it can only be earned. A per-person value (the maintenance manager included) that decides how much techs and operators tell them.
+  Goes up with time on the floor, hands-on help and kept promises; goes down with slides, spotless overalls and work orders that vanish.
+  Some start with credit (an engineer with years at a paper mill), some have to earn it (startup founders in new safety shoes).
+  Steers the grapevine: who hears about pump 3 on Tuesday, and who hears nothing until they have been under it themselves.
+  A measurable, story-level proxy for the human capital dimension.
+- **[sim]** **Morale.** A per-person state (0–1), never visible to the company. Driven by workload, night callouts, recognition,
+  tools that help or hinder, decisions that are explained or not, and how changes are introduced. Shows up only through proxies:
+  sick days, log quality and delay, response time to callouts, tone at the coffee machine, willingness to try new things, and in the
+  end resignations. The maintenance manager has to read it from the signals.
+- **[sim]** **Promises.** A promise made and kept gives a small boost to morale and floor credibility; a promise made and broken gives
+  a bigger hit than never promising, and it lingers. Example: cake promised for fixing a long-running problem, then forgotten.
+- **[sim]** **Recognition levers have context.** Cake after a real success lifts morale (most for those who did the work); cake instead
+  of fixing the broken tool lowers it; cake every Friday fades into the norm; recognition by name often lasts longer than cake.
+- **[sim]** **More informal channels.** Beyond the coffee machine: the lunch room, the corner by the loading dock, the after-work beer where the
+  CFO says something he should not. Each with its own audience and reliability.
+
+## Company growth
+- **[sim] [company]** **More plants**, when demand justifies it. Sister plants with the same pump models in different conditions; benchmarking across sites.
+- **[sim]** **Another industry**, once WaterCo's smart maintenance journey has run long enough.
+
+## Platform
+- **[sim]** **Phone push for tier 3/4 reminders**, if the morning report is not enough.
+- **[sim]** **Inference engine watch**, a periodic check that the local inference stack is still the best available.

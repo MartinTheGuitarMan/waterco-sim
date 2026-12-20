@@ -161,7 +161,7 @@ See [`CONTRIBUTING.md`](CONTRIBUTING.md).
 - `decisions/`: one file per decision. If it is not there, it has not been decided.
 - `inbox/`: decisions waiting for the maintenance manager.
 - `reports/`: weekly reports, KPIs, study verdicts.
-- `docs/`: handoffs, design notes, pre-registrations (`success-criteria*.md`), the daily loop.
+- `docs/`: handoffs, the chronicle, the simulation roadmap, design notes, pre-registrations (`success-criteria*.md`), the daily loop.
 - `JOURNAL.md`, `BACKLOG.md`: what was tried and found; what is next.
 - `src/wpc/`, `tests/`: code. `make test` runs the tests.
 

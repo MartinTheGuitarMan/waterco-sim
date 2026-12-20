@@ -43,6 +43,7 @@ Smart Maintenance (Bokrantz et al., 2020) is an organisational design, not a tec
 
 ## Roadmap — chapters with gates, not dates
 Each chapter starts when the previous gate is passed. **Every chapter must move at least one dimension, and none may fall behind.**
+A chapter also needs the simulator to represent it: its sim prerequisites are listed in `docs/sim-roadmap.md` (tagged [for ch. N]).
 
 | # | Chapter | Main moves | Gate |
 |---|---|---|---|

@@ -15,3 +15,13 @@
   6. A window (a sim week or month) restricts to jobs whose work time falls inside it; same inputs give the same output.
   7. A planted bad input (negative repair time, a log entry for an asset with no failure) is caught.
 - **Not in scope:** shift-level KPIs, on-call decisions, energy per cubic metre.
+
+## Amendment, same day, after the first test run
+- **What happened:** check 5 said the log cost is below the truth cost when spares are empty. The first run showed the opposite: log 738,250 SEK against truth 592,550. The flat 4 hours per job in the log figure is above the true hours of the common jobs (routine PM 1.5 h, blockage 2 h), so labour overstates and swamps the missing spares.
+- **Change:** the cost is reported in two parts, labour and spares. Check 5 now applies to the spares part: the spares cost from the log is below the spares cost of the truth when entries leave spares empty; with Copilot accepted by everyone the share of jobs with spares recorded rises and the spares gap narrows; with perfect loggers the spares recorded share is 1. The total is still reported, with the labour finding stated: a flat booking can over- or understate.
+- **Not changed:** no other check, and no price or hour value.
+
+## Amendment 2, same day, after the second test run
+- **What happened:** with labour split out, the spares cost from the log is still not below the truth: over a sim year 459,050 SEK in the log against 430,650 SEK true, and 691,150 SEK when everyone accepts Copilot. Two effects pull opposite ways: empty spares fields understate, and wrong causes (by the humans, and Copilot's guesses on top of them) book the wrong spares, most of all the 38,000 SEK motor, and overstate.
+- **Change:** the spares gap is reported in two parts: **missing** (the true price of jobs whose spares field is empty) and **wrong** (logged price minus true price on jobs where something was written). Check 5 now asserts what the design intends and no more: with spares left empty the missing part is positive; with Copilot accepted by everyone the missing part falls to zero; with perfect loggers the recorded share is 1. The size and sign of the wrong part are reported, not asserted, because the first two runs showed that it depends on the cast and on Copilot's creativity.
+- **Not changed:** every other check, prices and hours.

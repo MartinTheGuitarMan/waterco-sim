@@ -75,6 +75,17 @@ Beyond that, the line between how the sim evolves and how the company evolves is
   so a rewind can never be used to peek at a study's answer.
 - The training-simulator use: replay the July peak until you get it right, then compare the timelines in a debrief.
 
+## Other people's WaterCo
+- **[sim]** **Run your own WaterCo.** Forks as parallel universes: anyone can run their own instance as maintenance manager.
+- **Same seed, different managers.** Shared seeds put everyone in the same plant, the same July peak and the same failing pump;
+  comparing timelines shows how differently maintenance managers decide. Valuable for practitioners, and as research data.
+- **Scenario packs.** Named, seeded starting points to share: "Summer 2018", "Leif retires", "Budget cut 10 %".
+- **Results back to the mother repo.** Chronicle, KPIs and maturity scores via pull request or discussion, with the seed and the
+  decisions taken. Not a leaderboard of who won; a record of who chose what, and what happened.
+- **What it takes:** one command to start on an ordinary laptop; a rules-only mode with no local models for people without the
+  hardware; any pace (real time, one week per night, or faster); clear docs; the clean-room rules apply to every fork.
+- Locked study seeds are never part of a public scenario pack.
+
 ## Company growth
 - **[sim] [company]** **More plants**, when demand justifies it. Sister plants with the same pump models in different conditions; benchmarking across sites.
 - **[sim]** **Another industry**, once WaterCo's smart maintenance journey has run long enough.

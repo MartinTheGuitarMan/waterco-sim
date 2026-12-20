@@ -1,0 +1,62 @@
+asset_id,parent_id,level,site,area,unit,asset_type,name,duty,criticality,rotating,installed
+WC1,,site,WC1,,,site,"WaterCo, main site",n/a,C,no,
+WC1-PL,WC1,area,WC1,plant,,area,Treatment plant,n/a,C,no,
+WC1-NW,WC1,area,WC1,network,,area,Distribution network,n/a,C,no,
+WC1-PL-IN,WC1-PL,unit,WC1,plant,intake,unit,Raw water intake,n/a,C,no,
+WC1-PL-IN-RWP01,WC1-PL-IN,asset,WC1,plant,intake,raw water pump,Raw water pump 1,duty,A,yes,2013
+WC1-PL-IN-RWP02,WC1-PL-IN,asset,WC1,plant,intake,raw water pump,Raw water pump 2,duty,A,yes,1996
+WC1-PL-IN-RWP03,WC1-PL-IN,asset,WC1,plant,intake,raw water pump,Raw water pump 3,standby,A,yes,2011
+WC1-PL-L1,WC1-PL,unit,WC1,plant,line 1,unit,Treatment line 1,n/a,C,no,
+WC1-PL-L1-BWP01,WC1-PL-L1,asset,WC1,plant,line 1,backwash pump,Line 1 backwash pump,duty,B,yes,1997
+WC1-PL-L1-BLW01,WC1-PL-L1,asset,WC1,plant,line 1,blower,Line 1 backwash blower,duty,B,yes,2003
+WC1-PL-L1-DOS01,WC1-PL-L1,asset,WC1,plant,line 1,dosing pump,Line 1 coagulant dosing pump,duty,B,yes,2006
+WC1-PL-L1-DOS02,WC1-PL-L1,asset,WC1,plant,line 1,dosing pump,Line 1 hypochlorite dosing pump,duty,A,yes,2011
+WC1-PL-L1-DOS03,WC1-PL-L1,asset,WC1,plant,line 1,dosing pump,Line 1 pH correction dosing pump,duty,B,yes,2003
+WC1-PL-L2,WC1-PL,unit,WC1,plant,line 2,unit,Treatment line 2,n/a,C,no,
+WC1-PL-L2-BWP01,WC1-PL-L2,asset,WC1,plant,line 2,backwash pump,Line 2 backwash pump,duty,B,yes,2001
+WC1-PL-L2-BLW01,WC1-PL-L2,asset,WC1,plant,line 2,blower,Line 2 backwash blower,duty,B,yes,2012
+WC1-PL-L2-DOS01,WC1-PL-L2,asset,WC1,plant,line 2,dosing pump,Line 2 coagulant dosing pump,duty,B,yes,2005
+WC1-PL-L2-DOS02,WC1-PL-L2,asset,WC1,plant,line 2,dosing pump,Line 2 hypochlorite dosing pump,duty,A,yes,2013
+WC1-PL-L2-DOS03,WC1-PL-L2,asset,WC1,plant,line 2,dosing pump,Line 2 pH correction dosing pump,duty,B,yes,2022
+WC1-PL-HL,WC1-PL,unit,WC1,plant,high-lift,unit,High-lift pump hall,n/a,C,no,
+WC1-PL-HL-HLP01,WC1-PL-HL,asset,WC1,plant,high-lift,high-lift pump,High-lift pump 1,duty,A,yes,1994
+WC1-PL-HL-HLP02,WC1-PL-HL,asset,WC1,plant,high-lift,high-lift pump,High-lift pump 2,duty,A,yes,2013
+WC1-PL-HL-HLP03,WC1-PL-HL,asset,WC1,plant,high-lift,high-lift pump,High-lift pump 3,duty,A,yes,1999
+WC1-PL-HL-HLP04,WC1-PL-HL,asset,WC1,plant,high-lift,high-lift pump,High-lift pump 4,standby,A,yes,2011
+WC1-NW-BS1,WC1-NW,unit,WC1,network,booster station 1,unit,Booster station 1,n/a,C,no,
+WC1-NW-BS1-BP01,WC1-NW-BS1,asset,WC1,network,booster station 1,booster pump,Station 1 booster pump 1,duty,B,yes,1994
+WC1-NW-BS1-BP02,WC1-NW-BS1,asset,WC1,network,booster station 1,booster pump,Station 1 booster pump 2,duty,B,yes,2017
+WC1-NW-BS1-BP03,WC1-NW-BS1,asset,WC1,network,booster station 1,booster pump,Station 1 booster pump 3,standby,B,yes,2003
+WC1-NW-BS1-RTU01,WC1-NW-BS1,asset,WC1,network,booster station 1,telemetry unit,Station 1 telemetry unit (4G/radio),n/a,B,no,2001
+WC1-NW-BS2,WC1-NW,unit,WC1,network,booster station 2,unit,Booster station 2,n/a,C,no,
+WC1-NW-BS2-BP01,WC1-NW-BS2,asset,WC1,network,booster station 2,booster pump,Station 2 booster pump 1,duty,B,yes,1999
+WC1-NW-BS2-BP02,WC1-NW-BS2,asset,WC1,network,booster station 2,booster pump,Station 2 booster pump 2,standby,B,yes,2017
+WC1-NW-BS2-RTU01,WC1-NW-BS2,asset,WC1,network,booster station 2,telemetry unit,Station 2 telemetry unit (4G/radio),n/a,B,no,2009
+WC1-NW-BS3,WC1-NW,unit,WC1,network,booster station 3,unit,Booster station 3,n/a,C,no,
+WC1-NW-BS3-BP01,WC1-NW-BS3,asset,WC1,network,booster station 3,booster pump,Station 3 booster pump 1,duty,B,yes,2011
+WC1-NW-BS3-BP02,WC1-NW-BS3,asset,WC1,network,booster station 3,booster pump,Station 3 booster pump 2,standby,B,yes,2019
+WC1-NW-BS3-RTU01,WC1-NW-BS3,asset,WC1,network,booster station 3,telemetry unit,Station 3 telemetry unit (4G/radio),n/a,B,no,2002
+WC1-NW-BS4,WC1-NW,unit,WC1,network,booster station 4,unit,Booster station 4,n/a,C,no,
+WC1-NW-BS4-BP01,WC1-NW-BS4,asset,WC1,network,booster station 4,booster pump,Station 4 booster pump 1,duty,B,yes,2001
+WC1-NW-BS4-BP02,WC1-NW-BS4,asset,WC1,network,booster station 4,booster pump,Station 4 booster pump 2,duty,B,yes,1999
+WC1-NW-BS4-BP03,WC1-NW-BS4,asset,WC1,network,booster station 4,booster pump,Station 4 booster pump 3,standby,B,yes,2009
+WC1-NW-BS4-RTU01,WC1-NW-BS4,asset,WC1,network,booster station 4,telemetry unit,Station 4 telemetry unit (4G/radio),n/a,B,no,1996
+WC1-NW-BS5,WC1-NW,unit,WC1,network,booster station 5,unit,Booster station 5,n/a,C,no,
+WC1-NW-BS5-BP01,WC1-NW-BS5,asset,WC1,network,booster station 5,booster pump,Station 5 booster pump 1,duty,B,yes,2001
+WC1-NW-BS5-BP02,WC1-NW-BS5,asset,WC1,network,booster station 5,booster pump,Station 5 booster pump 2,standby,B,yes,1997
+WC1-NW-BS5-RTU01,WC1-NW-BS5,asset,WC1,network,booster station 5,telemetry unit,Station 5 telemetry unit (4G/radio),n/a,B,no,2017
+WC1-NW-BS6,WC1-NW,unit,WC1,network,booster station 6,unit,Booster station 6,n/a,C,no,
+WC1-NW-BS6-BP01,WC1-NW-BS6,asset,WC1,network,booster station 6,booster pump,Station 6 booster pump 1,duty,B,yes,2011
+WC1-NW-BS6-BP02,WC1-NW-BS6,asset,WC1,network,booster station 6,booster pump,Station 6 booster pump 2,standby,B,yes,2022
+WC1-NW-BS6-RTU01,WC1-NW-BS6,asset,WC1,network,booster station 6,telemetry unit,Station 6 telemetry unit (4G/radio),n/a,B,no,2001
+WC1-NW-BS7,WC1-NW,unit,WC1,network,booster station 7,unit,Booster station 7,n/a,C,no,
+WC1-NW-BS7-BP01,WC1-NW-BS7,asset,WC1,network,booster station 7,booster pump,Station 7 booster pump 1,duty,B,yes,2001
+WC1-NW-BS7-BP02,WC1-NW-BS7,asset,WC1,network,booster station 7,booster pump,Station 7 booster pump 2,duty,B,yes,2019
+WC1-NW-BS7-BP03,WC1-NW-BS7,asset,WC1,network,booster station 7,booster pump,Station 7 booster pump 3,standby,B,yes,1998
+WC1-NW-BS7-RTU01,WC1-NW-BS7,asset,WC1,network,booster station 7,telemetry unit,Station 7 telemetry unit (4G/radio),n/a,B,no,1994
+WC1-NW-R1,WC1-NW,unit,WC1,network,reservoir 1,unit,Reservoir 1,n/a,C,no,
+WC1-NW-R1-LT01,WC1-NW-R1,asset,WC1,network,reservoir 1,level transmitter,Reservoir 1 level transmitter,n/a,B,no,1995
+WC1-NW-R2,WC1-NW,unit,WC1,network,reservoir 2,unit,Reservoir 2,n/a,C,no,
+WC1-NW-R2-LT01,WC1-NW-R2,asset,WC1,network,reservoir 2,level transmitter,Reservoir 2 level transmitter,n/a,B,no,2002
+WC1-NW-R3,WC1-NW,unit,WC1,network,water tower 3,unit,Water tower 3,n/a,C,no,
+WC1-NW-R3-LT01,WC1-NW-R3,asset,WC1,network,water tower 3,level transmitter,Water tower 3 level transmitter,n/a,B,no,2009

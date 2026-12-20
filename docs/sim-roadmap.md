@@ -36,6 +36,10 @@ Beyond that, the line between how the sim evolves and how the company evolves is
   tools that help or hinder, decisions that are explained or not, and how changes are introduced. Shows up only through proxies:
   sick days, log quality and delay, response time to callouts, tone at the coffee machine, willingness to try new things, and in the
   end resignations. The maintenance manager has to read it from the signals.
+- **[sim]** **Promises.** A promise made and kept gives a small boost to morale and floor credibility; a promise made and broken gives
+  a bigger hit than never promising, and it lingers. Example: cake promised for fixing a long-running problem, then forgotten.
+- **[sim]** **Recognition levers have context.** Cake after a real success lifts morale (most for those who did the work); cake instead
+  of fixing the broken tool lowers it; cake every Friday fades into the norm; recognition by name often lasts longer than cake.
 - **[sim]** **More informal channels.** Beyond the coffee machine: the lunch room, the corner by the loading dock, the after-work beer where the
   CFO says something he should not. Each with its own audience and reliability.
 

@@ -1,0 +1,7 @@
+scope,class,source
+dosing pump,A,decisions/2026-12-20-criticality.md
+telemetry unit,A,decisions/2026-12-20-criticality.md
+raw water pump,B,decisions/2026-12-20-criticality.md
+high-lift pump,B,decisions/2026-12-20-criticality.md
+backwash pump,C,decisions/2026-12-20-criticality.md
+blower,C,decisions/2026-12-20-criticality.md

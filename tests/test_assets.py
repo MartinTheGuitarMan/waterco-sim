@@ -1,3 +1,4 @@
+import pytest
 import copy
 from pathlib import Path
 
@@ -64,3 +65,47 @@ def test_criticality_follows_the_ruling():
             assert r["asset_type"] in ("booster pump", "level transmitter") and r["criticality"] == "", r["asset_id"]
     by = {r["asset_id"]: r for r in rows}
     assert [by[a]["installed"] for a in ("WC1-PL-HL-HLP01", "WC1-PL-HL-HLP03", "WC1-NW-BS7-RTU01")] == ["1994", "1999", "1994"]
+
+
+def _table(tmp_path, rows):
+    p = tmp_path / "c.csv"
+    p.write_text("scope,class,source\n" + "".join(f"{s},{c},{src}\n" for s, c, src in rows))
+    return p
+
+
+SEED_ROWS = [(l.split(",")[0], l.split(",")[1], l.split(",")[2]) for l in
+             (assets.CRITICALITY_FILE.read_text().strip().splitlines()[1:])]
+
+
+def test_table_gives_the_committed_register():
+    import csv, io
+    rows = assets.build()
+    committed = list(csv.DictReader(open(assets.CRITICALITY_FILE.parent / "assets.csv", newline="")))
+    assert [(r["asset_id"], r["criticality"]) for r in rows] == [(r["asset_id"], r["criticality"]) for r in committed]
+
+
+def test_specificity(tmp_path):
+    t = _table(tmp_path, SEED_ROWS + [("booster pump", "C", "x"), ("booster pump@BS1", "B", "x"), ("WC1-NW-BS1-BP02", "A", "x")])
+    got = {r["asset_id"]: r["criticality"] for r in assets.build(t) if r["asset_type"] == "booster pump"}
+    assert got["WC1-NW-BS1-BP02"] == "A" and got["WC1-NW-BS1-BP01"] == "B" and got["WC1-NW-BS2-BP01"] == "C"
+
+
+def test_chats_case(tmp_path):
+    t = _table(tmp_path, SEED_ROWS + [("booster pump@BS1", "B", "x"), ("level transmitter", "A", "x")])
+    base = {r["asset_id"] for r in assets.build() if not r["criticality"]}
+    rows = assets.build(t)
+    newly = {r["asset_id"] for r in rows if r["criticality"]} - {r["asset_id"] for r in assets.build() if r["criticality"]}
+    assert newly == {a for a in base if a.startswith("WC1-NW-BS1-BP") or a.endswith("-LT01")} and len(newly) == 6
+
+
+@pytest.mark.parametrize("rows,msg", [([("blower", "D", "x")], "class must be"), ([("blower", "A", "")], "source is empty"),
+                                      ([("blower", "A", "x"), ("blower", "B", "x")], "duplicate"),
+                                      ([("blowr", "A", "x")], "matches no asset")])
+def test_mistakes_are_caught(tmp_path, rows, msg):
+    with pytest.raises(ValueError, match=msg):
+        assets.build(_table(tmp_path, rows))
+
+
+def test_open_list():
+    o = assets.unclassified(assets.build())
+    assert len(o) == 20 and sum("-BP" in a for a in o) == 17 and sum(a.endswith("-LT01") for a in o) == 3

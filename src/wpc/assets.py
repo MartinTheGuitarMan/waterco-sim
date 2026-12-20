@@ -12,12 +12,11 @@ SEED = 20261220
 FIELDS = ["asset_id", "parent_id", "level", "site", "area", "unit", "asset_type",
           "name", "duty", "criticality", "rotating", "installed"]
 STATION_PUMPS = [3, 2, 2, 3, 2, 2, 3]  # seven unmanned booster stations
-# criticality per asset type, from decisions/2026-12-20-criticality.md; types it does not cover stay blank
-CRITICALITY = {"dosing pump": "A", "telemetry unit": "A", "raw water pump": "B", "high-lift pump": "B",
-               "backwash pump": "C", "blower": "C"}
+CRITICALITY_FILE = Path(__file__).resolve().parent.parent.parent / "org" / "criticality.csv"
 
 
-def build():
+
+def build(table=None):
     rng = random.Random(SEED)
     rows = []
 
@@ -64,10 +63,57 @@ def build():
         u = f"WC1-NW-R{r}"
         add(u, "WC1-NW", "unit", "network", f"{kind} {r}", "unit", f"{kind.capitalize()} {r}")
         add(f"{u}-LT01", u, "asset", "network", f"{kind} {r}", "level transmitter", f"{kind.capitalize()} {r} level transmitter", "n/a", "", False)
-    for r in rows:
-        if r["level"] == "asset":
-            r["criticality"] = CRITICALITY.get(r["asset_type"], "")
+    classify(rows, table if table is not None else CRITICALITY_FILE)
     return rows
+
+
+def load_criticality(path):
+    """Rows of the criticality table; mistakes raise an error that names the row."""
+    import csv
+    out, seen = [], set()
+    with open(path, newline="") as f:
+        for n, r in enumerate(csv.DictReader(f), 2):
+            scope, cls, src = (r.get("scope") or "").strip(), (r.get("class") or "").strip(), (r.get("source") or "").strip()
+            if cls not in ("A", "B", "C"):
+                raise ValueError(f"{Path(path).name} row {n} ({scope!r}): class must be A, B or C, got {cls!r}")
+            if not src:
+                raise ValueError(f"{Path(path).name} row {n} ({scope!r}): source is empty")
+            if scope in seen:
+                raise ValueError(f"{Path(path).name} row {n} ({scope!r}): duplicate scope")
+            seen.add(scope)
+            out.append((scope, cls, src))
+    return out
+
+
+def _unit_code(asset_id):
+    parts = asset_id.split("-")
+    return parts[2] if len(parts) > 2 else ""
+
+
+def classify(rows, table):
+    """Fill the criticality column from the table: asset id beats type@unit beats type."""
+    rules = load_criticality(table) if not isinstance(table, list) else table
+    assets_ = [r for r in rows if r["level"] == "asset"]
+    for scope, cls, _ in rules:
+        hit = [r for r in assets_ if scope == r["asset_id"] or scope == r["asset_type"]
+               or scope == f"{r['asset_type']}@{_unit_code(r['asset_id'])}"]
+        if not hit:
+            raise ValueError(f"criticality scope {scope!r} matches no asset")
+    for r in assets_:
+        best, rank = "", -1
+        for scope, cls, _ in rules:
+            k = 2 if scope == r["asset_id"] else 1 if scope == f"{r['asset_type']}@{_unit_code(r['asset_id'])}" else 0 if scope == r["asset_type"] else -1
+            if k > rank:
+                best, rank = cls, k
+        r["criticality"] = best
+    for r in rows:
+        if r["level"] != "asset":
+            r["criticality"] = ""
+
+
+def unclassified(rows):
+    """Asset ids that still have no criticality class."""
+    return [r["asset_id"] for r in rows if r["level"] == "asset" and not r["criticality"]]
 
 
 def validate(rows):

@@ -16,6 +16,7 @@
 5. ~~**Verdict**~~ done 2026-11-07: "not shown" (`reports/verdict-study1.md`). Original: the pass rule on the locked seeds, `reports/verdict-study1.md`, the answer in the README (definition of done).
 
 ## Later (outside study 1; never blocks done)
+- **Simulation roadmap**: human-side mechanics (floor credibility, more informal channels), growth and platform ideas in `docs/sim-roadmap.md`.
 - **Later arms**, one amendment each: pump on/off known; motor current; a small model for odd runs.
 - **Study 2: the fleet, cross-plant learning through the big brain.** Many sites of the same pump models; head office (Claude)
   reads every site's daily pump-run summaries, distils what one site learned into rules and examples for all; sibling pumps as the

@@ -153,6 +153,13 @@ Who decides what
 5. Shift report generator.
 6. MTTR / MTBF / total maintenance cost calculation from the log.
 
+## Meeting cadence (see `org/meetings.md`)
+- Tier 1 (daily, sim time): operators + techs + duty engineer — agents; minutes to `reports/meetings/`.
+- Tier 2 (weekly, sim time): techs + engineers — agents; next week's plan + agenda for tier 3.
+- Tier 3 (when the owner calls it): engineering + owner — in chat; agenda kept ready in `inbox/`; outcomes to `decisions/`.
+- Tier 4 (about once a sim month): owner + company management — in chat; outcomes to `decisions/`.
+- Foundation: TPM pillars for *how*, Smart Maintenance dimensions for *what*.
+
 ## Decisions on the CLAUDE.md conflicts (owner, 2026-12-20)
 1. **Cloud escalation: allowed.** Local first; escalate to cloud models when the escalation criteria are met. CLAUDE.md's "offline, local models only, no cloud" gets amended for this chapter.
 2. **Night run: allowed.** skylink-station is completed, so its night window no longer applies. CLAUDE.md's "daytime, outside Skylink's night window" gets amended.

@@ -3,19 +3,38 @@
 What the simulator and its cast should learn to do, as opposed to what the company plans (`org/maintenance-strategy.md`).
 Ideas here are not commitments; each becomes a backlog item, and anything that touches a study gets its own pre-registration.
 
+## How the two roadmaps relate
+The line between how the sim evolves and how the company evolves is not always crisp, and does not need to be.
+- **The company pulls the sim.** A company chapter cannot start until the sim can represent it. Each chapter in
+  `org/maintenance-strategy.md` lists its sim prerequisites; the matching items here are tagged **[for ch. N]**.
+- **The sim has its own track.** Realism and mechanics nobody in the company has decided on (better physics, the grapevine, floor
+  credibility) are tagged **[sim]**.
+- **Some items are both.** They carry both tags. Next to build: whatever the next company chapter pulls. Pure [sim] items when there is room.
+
+## Sim prerequisites by chapter
+- **[for ch. 1]** Plant core, demand, wear and faults; maintenance log with messiness; simulated Copilot helper; MTTR/MTBF/cost; shift
+  and weekly reports; on-call engineer; tier 1–2 minutes.
+- **[for ch. 2]** Production target and delivery accounting; specific energy (kWh/m³) from pump physics; losses per asset; log with
+  better structure as an option.
+- **[for ch. 3]** Condition signals per failure mode (vibration summary features, temperature, process); criticality data; partner and
+  vendor actors; raw waveforms on demand.
+- **[for ch. 4]** Asset register as master data; naming drift and ownership; data quality metrics.
+- **[for ch. 5]** Forecasts against ground truth; a digital-twin view; joint maintenance–production planning.
+- **[for ch. 6]** Agents that propose work and plans; escalation-rate tracking; trust as a measured quantity.
+
 ## Human side
-- **Floor credibility.** A per-person value (the maintenance manager included) that decides how much techs and operators tell them.
+- **[sim] [for ch. 3]** **Floor credibility.** A per-person value (the maintenance manager included) that decides how much techs and operators tell them.
   Goes up with time on the floor, hands-on help and kept promises; goes down with slides, spotless overalls and work orders that vanish.
   Some start with credit (an engineer with years at a paper mill), some have to earn it (startup founders in new safety shoes).
   Steers the grapevine: who hears about pump 3 on Tuesday, and who hears nothing until they have been under it themselves.
   A measurable, story-level proxy for the human capital dimension.
-- **More informal channels.** Beyond the coffee machine: the lunch room, the corner by the loading dock, the after-work beer where the
+- **[sim]** **More informal channels.** Beyond the coffee machine: the lunch room, the corner by the loading dock, the after-work beer where the
   CFO says something he should not. Each with its own audience and reliability.
 
 ## Company growth
-- **More plants**, when demand justifies it. Sister plants with the same pump models in different conditions; benchmarking across sites.
-- **Another industry**, once WaterCo's smart maintenance journey has run long enough.
+- **[sim] [company]** **More plants**, when demand justifies it. Sister plants with the same pump models in different conditions; benchmarking across sites.
+- **[sim]** **Another industry**, once WaterCo's smart maintenance journey has run long enough.
 
 ## Platform
-- **Phone push for tier 3/4 reminders**, if the morning report is not enough.
-- **Inference engine watch**, a periodic check that the local inference stack is still the best available.
+- **[sim]** **Phone push for tier 3/4 reminders**, if the morning report is not enough.
+- **[sim]** **Inference engine watch**, a periodic check that the local inference stack is still the best available.

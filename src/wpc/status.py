@@ -1,0 +1,47 @@
+"""Rewrite the README status block between its markers. Generated parts belong to the sim; nothing else is touched.
+
+Acceptance: decisions/2026-12-20-status-block-acceptance.md.
+"""
+import json
+from pathlib import Path
+
+START, END = "<!-- status:start -->", "<!-- status:end -->"
+DIMS = ["data", "human capital", "internal", "external"]
+
+
+def latest_decisions(root, n=3):
+    files = sorted((p for p in (Path(root) / "decisions").glob("20*.md")), key=lambda p: p.name, reverse=True)
+    return files[:n]
+
+
+def open_items(root):
+    d = Path(root) / "inbox"
+    return sorted(p.name for p in d.glob("*.md")) if d.is_dir() else []
+
+
+def render(root, sim_week=None):
+    root = Path(root)
+    m = json.loads((root / "org" / "maturity.json").read_text())
+    sim = "simulation not started yet" if sim_week is None else f"sim week {sim_week}"
+    mat = " · ".join(f"{d} {m[d]}" for d in DIMS)
+    lines = [f"**Status:** chapter {m['chapter']} ({m['chapter_name']}) · {sim} · maturity: {mat}.", ""]
+    dec = latest_decisions(root)
+    if dec:
+        lines.append("Latest decisions: " + "; ".join(f"[{p.stem[11:].replace('-', ' ')}](decisions/{p.name})" for p in dec) + ".")
+    items = open_items(root)
+    lines.append(f"Open for the owner: {len(items)} item{'s' if len(items) != 1 else ''} in `inbox/`.")
+    lines += ["", "*This block is updated by the night run.*"]
+    return "\n".join(lines)
+
+
+def update_readme(root, sim_week=None, write=True):
+    path = Path(root) / "README.md"
+    text = path.read_text()
+    if text.count(START) != 1 or text.count(END) != 1 or text.index(END) < text.index(START):
+        raise ValueError("README needs exactly one status:start before one status:end")
+    a = text.index(START) + len(START)
+    b = text.index(END)
+    new = text[:a] + "\n" + render(root, sim_week) + "\n" + text[b:]
+    if write and new != text:
+        path.write_text(new)
+    return new

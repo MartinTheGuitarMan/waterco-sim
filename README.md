@@ -17,6 +17,10 @@ The repository is two things at once:
 
 <!-- status:start -->
 **Status:** chapter 1 (baseline) · simulation not started yet · maturity: data 1 · human capital 2 · internal 1 · external 1.
+
+Latest decisions: [status block acceptance](decisions/2026-12-20-status-block-acceptance.md); [skylink is input](decisions/2026-12-20-skylink-is-input.md); [sim independent of henchmen](decisions/2026-12-20-sim-independent-of-henchmen.md).
+Open for the owner: 3 items in `inbox/`.
+
 *This block is updated by the night run.*
 <!-- status:end -->
 

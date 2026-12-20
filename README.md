@@ -9,18 +9,18 @@ from, and Excel as master data.
 
 The repository is two things at once:
 
-- **A living company.** The plant is designed to run every night, one simulated work week per night (built so far: the simulator core, an asset register, a historian on InfluxDB, a maintenance log with a simulated Copilot, weekly shift reports, MTTR, MTBF and cost, and generators for the status block and the grapevine; not yet installed: the nightly launcher that runs them, so no night has run). Maintenance staff and operators are software agents
+- **A living company.** The plant is designed to run every night, one simulated work week per night (built so far: the simulator core, an asset register, a historian on InfluxDB, a maintenance log with a simulated Copilot, weekly shift reports, MTTR, MTBF and cost, and generators for the status block and the grapevine; the nightly launcher runs them on the night host at 22:00, one sim week per night, from 2026-12-20; the on-call engineer is a rules stand-in). Maintenance staff and operators are software agents
   with personalities, management and outside parties are played in conversation, and the maintenance manager (the repo owner) sets the goals
   and makes the calls. Every decision is a file in [`decisions/`](decisions/).
 - **A research bench.** Questions about the company are answered as pre-registered studies with simulated ground truth, healthy twins and
   locked seeds, so a claim can be checked rather than believed. Two studies are finished ([below](#completed-studies)).
 
 <!-- status:start -->
-**Status:** chapter 1 (baseline) · simulation not started yet · maturity: data 1 · human capital 2 · internal 1 · external 1.
+**Status:** chapter 1 (baseline) · sim week 1 · maturity: data 1 · human capital 2 · internal 1 · external 1.
 
 Latest decisions: [status block acceptance](decisions/2026-12-20-status-block-acceptance.md); [skylink is input](decisions/2026-12-20-skylink-is-input.md); [sim independent of henchmen](decisions/2026-12-20-sim-independent-of-henchmen.md).
 
-Built and checked so far: [Grapevine check, the last pipeline step](reports/grapevine-check.md); [Historian check, step 3](reports/historian-check.md); [MTTR, MTBF and cost from the log, step 6](reports/kpi-check.md); [Maintenance log and Copilot check, step 4](reports/worklog-check.md).
+Built and checked so far: [Grapevine check, the last pipeline step](reports/grapevine-check.md); [Historian check, step 3](reports/historian-check.md); [MTTR, MTBF and cost from the log, step 6](reports/kpi-check.md); [On-call engineer check](reports/oncall-check.md); [Maintenance log and Copilot check, step 4](reports/worklog-check.md).
 
 Open for the owner: 3 items in `inbox/`.
 

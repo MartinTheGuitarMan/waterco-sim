@@ -15,6 +15,11 @@ The repository is two things at once:
 - **A research bench.** Questions about the company are answered as pre-registered studies with simulated ground truth, healthy twins and
   locked seeds, so a claim can be checked rather than believed. Two studies are finished ([below](#completed-studies)).
 
+<!-- status:start -->
+**Status:** chapter 1 (baseline) · simulation not started yet · maturity: data 1 · human capital 2 · internal 1 · external 1.
+*This block is updated by the night run.*
+<!-- status:end -->
+
 ## Why
 
 Smart Maintenance is not a technology. Bokrantz et al. (2020) define it, from interviews and focus groups with more than 110 experts in over

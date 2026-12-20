@@ -1,4 +1,4 @@
-# Water Plant Co
+# WaterCo (repo `waterco-sim`, formerly Water Plant Co)
 
 **A fictional water utility with remote, unattended plants, critical pumps that must not fail, and almost no sensors on them.
 How much can it learn about its own equipment from the data it already has?**

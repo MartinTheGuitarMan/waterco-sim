@@ -206,3 +206,27 @@ def test_copilot_down_still_gives_a_night(tmp_path):
     assert night(tmp_path, 1, copilot_factory=fake_factory(boom))["ran"]
     k = sorted((tmp_path / "reports" / "kpi").glob("*.md"))[0].read_text()
     assert "## With the local Copilot" in k and "failed calls" in k and not list(tmp_path.glob(".tmp-*"))
+
+
+def incident_kinds(out):
+    p = Path(out) / "incidents.jsonl"
+    return [__import__("json").loads(l)["kind"] for l in p.read_text().splitlines()] if p.exists() else []
+
+
+def test_incidents_from_the_night_run(tmp_path):
+    low = tmp_path / "low"
+    assert not night(low, 1, free=lambda: 0.1)["ran"]
+    assert incident_kinds(low) == ["memory_skip"]
+    night(low, 1, free=lambda: 0.1)
+    assert incident_kinds(low) == ["memory_skip"]  # same night, same kind: once
+    ok = tmp_path / "ok"
+    assert night(ok, 1)["ran"] and incident_kinds(ok) == []
+    down = tmp_path / "down"
+    at_week(down, 20)
+
+    def boom(p):
+        raise TimeoutError("down")
+    assert night(down, 1, copilot_factory=fake_factory(boom))["ran"] and incident_kinds(down) == ["copilot_down"]
+    rej = tmp_path / "rej"
+    at_week(rej, 20)
+    assert night(rej, 1, copilot_factory=fake_factory(lambda p: ("not json", 1, 1)))["ran"] and incident_kinds(rej) == ["copilot_rejected"]

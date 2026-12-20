@@ -7,6 +7,8 @@ cd "$(dirname "$0")/.."
 HOST=${NIGHT_HOST:?set NIGHT_HOST}
 mkdir -p runs/company
 rsync -a --exclude lock --exclude '.tmp-*' "$HOST:waterco-data/company/" runs/company/
+# write any sim incidents from the night into JOURNAL.md and the chronicle (once each)
+.venv/bin/python -m wpc.incidents apply --root . --from runs/company/incidents.jsonl
 latest=$(ls -t runs/company/reports/weekly/*.md | head -1)
 echo "== $latest"; cat "$latest"
 echo; echo "== inbox:"; ls runs/company/inbox/*.md 2>/dev/null || echo "(nothing waiting)"

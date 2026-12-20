@@ -12,7 +12,7 @@ import sys
 from datetime import date, datetime, timedelta
 from pathlib import Path
 
-from . import spend, grapevine, historian, kpi, oncall, report, status, world, worklog
+from . import incidents, spend, grapevine, historian, kpi, oncall, report, status, world, worklog
 
 SEED = 11
 START = datetime(2027, 1, 4)
@@ -114,6 +114,7 @@ def run_night(root, out, night_id, free=free_fraction, writer=None, min_free=MIN
             return dict(ran=False, reason="already ran this night", week=st["week"])
         f = free()
         if f < min_free:
+            incidents.record(out, "memory_skip", night_id, st["week"])
             return dict(ran=False, reason=f"free memory {f:.0%} is under {min_free:.0%}", week=st["week"])
         w, seed = st["week"], st["seed"]
         cast = cast or worklog.load_cast(root / "org" / "characters.md")
@@ -137,6 +138,10 @@ def run_night(root, out, night_id, free=free_fraction, writer=None, min_free=MIN
                 rows2, sides2 = worklog.build_log(res, cast, seed, copilot=cp, accept_all=True)
                 k2 = kpi.compute(res, rows2, sides2, 168.0 * w, 168.0 * (w + 1))
                 s2 = cp.stats
+                if s2["down"] or s2["circuit_open"]:
+                    incidents.record(out, "copilot_down", night_id, w, s2["down"] + s2["circuit_open"])
+                elif s2["rejected"]:
+                    incidents.record(out, "copilot_rejected", night_id, w, s2["rejected"])
                 body = (f"# KPIs, sim week {w + 1}\n\n## Log as written\n\n" + kpi.table(k) + "\n\n## With the local Copilot\n\n"
                         + kpi.table(k2) + f"\n\nCopilot counters (whole run so far): {s2['valid']} valid answers, {s2['rejected']} rejected, "
                         f"{s2['fallback']} answered by the rules Copilot instead, {s2['down']} failed calls, {s2['cached']} from the cache.\n")
@@ -145,6 +150,7 @@ def run_night(root, out, night_id, free=free_fraction, writer=None, min_free=MIN
             points = historian.write_week(res, w, writer) if writer else 0
         except BaseException:
             shutil.rmtree(tmp, ignore_errors=True)
+            incidents.record(out, "night_error", night_id, w)
             raise
         shutil.rmtree(tmp / "_open_inbox", ignore_errors=True)
         for src in sorted(tmp.rglob("*")):

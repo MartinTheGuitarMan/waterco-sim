@@ -2,7 +2,7 @@
 
 Run `python -m wpc.assets` to (re)write org/assets.csv and org/asset-dropdown.txt.
 """
-# criticality is left empty: the maintenance engineers classify it (decisions/).
+# criticality comes from the engineers' ruling (decisions/2026-12-20-criticality.md); types it does not cover stay blank.
 import csv
 import random
 import sys
@@ -12,6 +12,9 @@ SEED = 20261220
 FIELDS = ["asset_id", "parent_id", "level", "site", "area", "unit", "asset_type",
           "name", "duty", "criticality", "rotating", "installed"]
 STATION_PUMPS = [3, 2, 2, 3, 2, 2, 3]  # seven unmanned booster stations
+# criticality per asset type, from decisions/2026-12-20-criticality.md; types it does not cover stay blank
+CRITICALITY = {"dosing pump": "A", "telemetry unit": "A", "raw water pump": "B", "high-lift pump": "B",
+               "backwash pump": "C", "blower": "C"}
 
 
 def build():
@@ -61,6 +64,9 @@ def build():
         u = f"WC1-NW-R{r}"
         add(u, "WC1-NW", "unit", "network", f"{kind} {r}", "unit", f"{kind.capitalize()} {r}")
         add(f"{u}-LT01", u, "asset", "network", f"{kind} {r}", "level transmitter", f"{kind.capitalize()} {r} level transmitter", "n/a", "", False)
+    for r in rows:
+        if r["level"] == "asset":
+            r["criticality"] = CRITICALITY.get(r["asset_type"], "")
     return rows
 
 

@@ -1,6 +1,7 @@
-# Waiting for the maintenance engineers: criticality of the assets
+# Waiting for the maintenance engineers: what the ruling left open
 
-The register (`org/assets.csv`) has an empty `criticality` column on purpose. Classifying assets is the engineers' job, not Code's:
-- **Sara Lindqvist** (mechanical and reliability) and **Jocke Bergström** (electrical, instrumentation and automation) propose A, B or C per asset, with a reason.
-- Held as a maintenance meeting in chat; the result goes to `decisions/`, then Code fills the column.
-- Starting point only, not a decision: raw water, high-lift and hypochlorite dosing pumps look like the supply-critical ones; telemetry and level transmitters matter for the network. The engineers may disagree.
+The criticality meeting is done (`decisions/2026-12-20-criticality.md`) and the register carries its classes. Still without a class, because the ruling does not cover them:
+- Booster pumps at the three-pump stations (BS1, BS4, BS7). The ruling names only stations with a single standby (BS2, BS3, BS5, BS6), and those wait for action 3.
+- The level transmitters at the two reservoirs and the water tower.
+
+Sara and Jocke: propose a class and a reason for each, in the next tier 3.

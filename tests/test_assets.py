@@ -49,3 +49,18 @@ def test_planted_bad_registers_are_caught():
         if r["asset_id"].startswith("WC1-NW-BS1-BP"):
             r["duty"] = "duty"
     assert any("BS1" in p for p in assets.validate(nostandby))
+
+
+def test_criticality_follows_the_ruling():
+    rows = assets.build()
+    want = {"dosing pump": "A", "telemetry unit": "A", "raw water pump": "B", "high-lift pump": "B",
+            "backwash pump": "C", "blower": "C"}
+    for r in rows:
+        if r["level"] != "asset":
+            assert r["criticality"] == ""
+        elif r["asset_type"] in want:
+            assert r["criticality"] == want[r["asset_type"]], r["asset_id"]
+        else:
+            assert r["asset_type"] in ("booster pump", "level transmitter") and r["criticality"] == "", r["asset_id"]
+    by = {r["asset_id"]: r for r in rows}
+    assert [by[a]["installed"] for a in ("WC1-PL-HL-HLP01", "WC1-PL-HL-HLP03", "WC1-NW-BS7-RTU01")] == ["1994", "1999", "1994"]

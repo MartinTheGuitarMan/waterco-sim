@@ -52,6 +52,17 @@ Beyond that, the line between how the sim evolves and how the company evolves is
   `docs/chronicle.md`, marked *(sim incident)*. Nobody should mistake a crashed historian for a designed experiment, and studies never
   count a sim incident as a result.
 
+## The rewind button
+- **[sim]** **`start_over <sim week>`** — rewind the sim state to a chosen sim week, same seed. Decisions, minutes and the chronicle stay;
+  the new attempt runs on its own branch (e.g. `rewind/2027-w12-attempt-2`) so the two timelines can be compared afterwards:
+  same plant, same failure, different decision.
+- **[sim]** **`start_over blank sheet`** — full reset to day one: a new founding with a fresh seed (a new world, new failures), or the
+  original seed to replay the same world from scratch. The old timeline is archived (tag + branch), never deleted.
+- **Rules for both:** asks for confirmation first, and says what is lost ("Leif will forget the pump hall visit"); logged in the
+  chronicle in character ("Time rewound to week 12. Nobody noticed. Leif had a feeling of déjà vu."); **locked study seeds stay locked**,
+  so a rewind can never be used to peek at a study's answer.
+- The training-simulator use: replay the July peak until you get it right, then compare the timelines in a debrief.
+
 ## Company growth
 - **[sim] [company]** **More plants**, when demand justifies it. Sister plants with the same pump models in different conditions; benchmarking across sites.
 - **[sim]** **Another industry**, once WaterCo's smart maintenance journey has run long enough.

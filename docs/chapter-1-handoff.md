@@ -79,8 +79,28 @@ CBM ≠ vibration: vibration is one technique among several.
 ## Tempo — keep it fun
 - Realistic fault rates (a handful of corrective WOs per week), not a crisis per hour.
 - Shift reports ("what happened overnight") rather than live alarm floods.
-- Routine runs on its own; real decisions (e.g. "stop pump 2 before the peak?") pause that branch until the owner decides.
+- Routine runs on its own; decisions above the on-call mandate take a default (status quo) and land in `inbox/` — the owner's answer applies from the next night.
 - Occasional deliberate drama for the story.
+
+## Night run — one work week per night
+- launchd job on the Mini: starts ~22:00, ends ~07:00 with the weekly report in `reports/`.
+- ~9 real hours = 168 sim hours (≈19x; 1 sim hour ≈ 3 real minutes). A sim year ≈ 52 real days.
+- Mini is free for other lab work during the day.
+- Start month is a config value — choose it so the July peak lands when the owner has time for it.
+- Vibration at 19x: store summary features (RMS, envelope, defect-frequency bands) continuously; generate raw waveforms only for selected events.
+- The sim never waits for the owner overnight (see on-call below). His decisions from the day apply from the next night.
+
+## On-call maintenance engineer — the sim must not hinge on the owner
+- Sara and Jocke rotate on-call, one sim week each.
+- Mandate (configurable):
+  - **Decide directly:** corrective work, switch to standby pump, call in a tech, spares up to ~20 kSEK.
+  - **Decide with the production manager:** planned stops that do not threaten delivery or reservoir levels.
+  - **Always act, explain afterwards:** safety and quality (off-spec water, risk to personnel).
+  - **Above the mandate:** status quo (or production manager's preference) + an `inbox/` item for the owner.
+- Personality from `org/characters.md` shapes choices: Sara bolder, Jocke conservative (calls people in, protects the control system).
+- Every on-call decision is logged in the weekly report with reasoning; the owner can review and overrule (an overrule is itself a story event).
+- Model: local model first; escalate to Sonnet when escalation criteria are met; Opus only for rare hard nights. Keep cloud cost bounded.
+- Realism: small probability the on-call engineer messages the owner "just so you know" even within mandate.
 
 ## Model ladder (local first)
 1. Deterministic: rules, thresholds, physics models
@@ -100,7 +120,7 @@ KPI: escalation rate — share solved locally over time.
 Chat and Code share no memory, so **the repo is the company's memory**.
 - `org/` — roles and `characters.md` (cast with personalities + sim parameters: log_quality, log_delay, ai_trust, change_appetite). Chat uses the sheets in meetings; sim agents read the same sheets so behaviour in data matches behaviour in story.
 - `decisions/` — one short file per decision (date, who, why). **If it is not in `decisions/`, it is not decided.**
-- `inbox/` — decisions waiting for the owner; the sim pauses that branch until answered.
+- `inbox/` — decisions waiting for the owner; the sim runs on a default until he answers.
 - `reports/` — shift reports and weekly KPIs (MTTR, MTBF, total maintenance cost).
 
 Flow: sim produces events → local agents handle routine (rounds, triage, log entries with Copilot) → escalation ladder → `inbox/` → the owner decides → Code implements on a branch → merge = rolled out.

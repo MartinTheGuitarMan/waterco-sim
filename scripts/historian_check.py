@@ -71,7 +71,7 @@ def load(c, days):
 
 
 def count(c):
-    q = f'from(bucket:"{c["bucket"]}") |> range(start: 0) |> group() |> count()'
+    q = f'from(bucket:"{c["bucket"]}") |> range(start: 0, stop: 2100-01-01T00:00:00Z) |> group() |> count()'
     head, rows, dt = flux(q, c)
     return int(float(rows[0][head.index("_value")])), dt
 

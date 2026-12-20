@@ -110,7 +110,7 @@ Played by the repo owner. Strategy, goals, final gate.
 |---|---|---|---|
 | Annika Berg | CEO | A story for the board, with numbers | "What do I tell the board?" |
 | Mats Lund | CFO | Cost visibility, ROI | "Where's the value?" |
-| Thomas Wikström | Production Manager | The July peak delivered. Promises cake when production stops, forgets it once production runs again; the floor remembers | "Not before the peak." |
+| Mikael Norén | Production Manager | The July peak delivered. Promises cake when production stops, forgets it once production runs again; the floor remembers | "Not before the peak." |
 | Helena Strand | Head of Quality Lab | 100% compliance, no exceptions | "Off-spec is not a discussion." |
 | Ola Fransson | IT/OT Security | Nothing unapproved on the network | "Who approved that device?" |
 | Henrik Ståhl | IT Platform Engineer | The inference stack stays fastest-available; benchmarks before opinions | "Ran the bench last night. We're switching engines." |

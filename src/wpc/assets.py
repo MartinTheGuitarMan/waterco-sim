@@ -2,6 +2,7 @@
 
 Run `python -m wpc.assets` to (re)write org/assets.csv and org/asset-dropdown.txt.
 """
+# criticality is left empty: the maintenance engineers classify it (decisions/).
 import csv
 import random
 import sys
@@ -17,7 +18,7 @@ def build():
     rng = random.Random(SEED)
     rows = []
 
-    def add(asset_id, parent, level, area, unit, atype, name, duty="n/a", crit="C", rot=False):
+    def add(asset_id, parent, level, area, unit, atype, name, duty="n/a", crit="", rot=False):
         rows.append({"asset_id": asset_id, "parent_id": parent, "level": level, "site": "WC1",
                      "area": area, "unit": unit, "asset_type": atype, "name": name, "duty": duty,
                      "criticality": crit, "rotating": "yes" if rot else "no",
@@ -30,21 +31,21 @@ def build():
     add("WC1-PL-IN", "WC1-PL", "unit", "plant", "intake", "unit", "Raw water intake")
     for i, duty in enumerate(["duty", "duty", "standby"], 1):
         add(f"WC1-PL-IN-RWP{i:02d}", "WC1-PL-IN", "asset", "plant", "intake", "raw water pump",
-            f"Raw water pump {i}", duty, "A", True)
+            f"Raw water pump {i}", duty, "", True)
 
     for ln in (1, 2):
         u = f"WC1-PL-L{ln}"
         add(u, "WC1-PL", "unit", "plant", f"line {ln}", "unit", f"Treatment line {ln}")
-        add(f"{u}-BWP01", u, "asset", "plant", f"line {ln}", "backwash pump", f"Line {ln} backwash pump", "duty", "B", True)
-        add(f"{u}-BLW01", u, "asset", "plant", f"line {ln}", "blower", f"Line {ln} backwash blower", "duty", "B", True)
+        add(f"{u}-BWP01", u, "asset", "plant", f"line {ln}", "backwash pump", f"Line {ln} backwash pump", "duty", "", True)
+        add(f"{u}-BLW01", u, "asset", "plant", f"line {ln}", "blower", f"Line {ln} backwash blower", "duty", "", True)
         for k, what in enumerate(["coagulant", "hypochlorite", "pH correction"], 1):
             add(f"{u}-DOS{k:02d}", u, "asset", "plant", f"line {ln}", "dosing pump",
-                f"Line {ln} {what} dosing pump", "duty", "A" if what == "hypochlorite" else "B", True)
+                f"Line {ln} {what} dosing pump", "duty", "", True)
 
     add("WC1-PL-HL", "WC1-PL", "unit", "plant", "high-lift", "unit", "High-lift pump hall")
     for i, duty in enumerate(["duty", "duty", "duty", "standby"], 1):
         add(f"WC1-PL-HL-HLP{i:02d}", "WC1-PL-HL", "asset", "plant", "high-lift", "high-lift pump",
-            f"High-lift pump {i}", duty, "A", True)
+            f"High-lift pump {i}", duty, "", True)
 
     for s, n in enumerate(STATION_PUMPS, 1):
         u = f"WC1-NW-BS{s}"
@@ -52,14 +53,14 @@ def build():
         for i in range(1, n + 1):
             duty = "standby" if i == n else "duty"
             add(f"{u}-BP{i:02d}", u, "asset", "network", f"booster station {s}", "booster pump",
-                f"Station {s} booster pump {i}", duty, "B", True)
+                f"Station {s} booster pump {i}", duty, "", True)
         add(f"{u}-RTU01", u, "asset", "network", f"booster station {s}", "telemetry unit",
-            f"Station {s} telemetry unit (4G/radio)", "n/a", "B", False)
+            f"Station {s} telemetry unit (4G/radio)", "n/a", "", False)
 
     for r, kind in enumerate(["reservoir", "reservoir", "water tower"], 1):
         u = f"WC1-NW-R{r}"
         add(u, "WC1-NW", "unit", "network", f"{kind} {r}", "unit", f"{kind.capitalize()} {r}")
-        add(f"{u}-LT01", u, "asset", "network", f"{kind} {r}", "level transmitter", f"{kind.capitalize()} {r} level transmitter", "n/a", "B", False)
+        add(f"{u}-LT01", u, "asset", "network", f"{kind} {r}", "level transmitter", f"{kind.capitalize()} {r} level transmitter", "n/a", "", False)
     return rows
 
 

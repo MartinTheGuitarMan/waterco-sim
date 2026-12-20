@@ -12,7 +12,7 @@ import sys
 from datetime import date, datetime, timedelta
 from pathlib import Path
 
-from . import grapevine, historian, kpi, report, status, world, worklog
+from . import grapevine, historian, kpi, oncall, report, status, world, worklog
 
 SEED = 11
 START = datetime(2027, 1, 4)
@@ -81,8 +81,28 @@ def ack(out, which):
     with lock(out):
         st = load_state(out)
         st[f"last_t{which[-1]}"] = st["week"]
+        if which == "tier3":
+            handled = Path(out) / "inbox" / "handled"
+            for f in (Path(out) / "inbox").glob("*.md"):
+                handled.mkdir(parents=True, exist_ok=True)
+                os.replace(f, handled / f.name)
         st[f"skipped{which[-1]}"] = 0
         save_state(out, st)
+
+
+def tmp_in(out, tmp, week, oc):
+    """Write this week's above-mandate items into the night's temp folder and return an inbox dir that holds
+    them together with the ones still open from earlier nights."""
+    items = oncall.inbox_items(oc.decisions, week)
+    d = tmp / "inbox"
+    d.mkdir(parents=True, exist_ok=True)
+    for name, text in items.items():
+        (d / name).write_text(text)
+    merged = tmp / "_open_inbox"
+    merged.mkdir(parents=True, exist_ok=True)
+    for src in list((Path(out) / "inbox").glob("*.md")) + list(d.glob("*.md")):
+        (merged / src.name).write_text(src.read_text())
+    return merged
 
 
 def run_night(root, out, night_id, free=free_fraction, writer=None, min_free=MIN_FREE, cast=None, chapter=1):
@@ -96,13 +116,15 @@ def run_night(root, out, night_id, free=free_fraction, writer=None, min_free=MIN
             return dict(ran=False, reason=f"free memory {f:.0%} is under {min_free:.0%}", week=st["week"])
         w, seed = st["week"], st["seed"]
         cast = cast or worklog.load_cast(root / "org" / "characters.md")
-        res = world.run(seed=seed, start=START, hours=168 * (w + 1), step_min=5)
+        oc = oncall.OnCall(seed)
+        res = world.run(seed=seed, start=START, hours=168 * (w + 1), step_min=5, repair_delay=oc)
         rows, sides = worklog.build_log(res, cast, seed)
         tmp = out / f".tmp-{w}"
         shutil.rmtree(tmp, ignore_errors=True)
         try:
             path, facts = report.write_weekly(res, rows, sides, w, tmp / "reports" / "weekly", root, chapter,
-                                              st["last_t3"], st["last_t4"], st["skipped3"], st["skipped4"])
+                                              st["last_t3"], st["last_t4"], st["skipped3"], st["skipped4"],
+                                              decisions=oc.decisions, extra_inbox=tmp_in(out, tmp, w, oc))
             gv, _ = grapevine.write_week(res, sides, cast, w, seed, tmp / "reports" / "grapevine")
             k = kpi.compute(res, rows, sides, 168.0 * w, 168.0 * (w + 1))
             kp = tmp / "reports" / "kpi" / (path.stem + ".md")
@@ -113,6 +135,7 @@ def run_night(root, out, night_id, free=free_fraction, writer=None, min_free=MIN
         except BaseException:
             shutil.rmtree(tmp, ignore_errors=True)
             raise
+        shutil.rmtree(tmp / "_open_inbox", ignore_errors=True)
         for src in sorted(tmp.rglob("*")):
             if src.is_file():
                 dest = out / src.relative_to(tmp)

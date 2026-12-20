@@ -113,3 +113,24 @@ def test_standalone_source():
     src = Path(nightrun.__file__).read_text().lower() + Path(historian.__file__).read_text().lower()
     for word in ("minion", "henchmen", "anthropic", "openai", "import mcp"):
         assert word not in src
+
+
+def test_oncall_in_the_night_run(tmp_path):
+    from wpc import oncall, world
+    oc = oncall.OnCall(nightrun.SEED)
+    world.run(seed=nightrun.SEED, start=nightrun.START, hours=168 * 40, step_min=60, record_every=168, repair_delay=oc)
+    first = next((int(d["hour"] // 168) for d in oc.decisions if d["escalated"]), None)
+    assert first is not None and first < 40
+    st = nightrun.load_state(tmp_path)
+    st["week"] = first
+    st["last_t3"] = first  # so the weekly interval does not fire; only the inbox can
+    tmp_path.mkdir(exist_ok=True)
+    nightrun.save_state(tmp_path, st)
+    assert night(tmp_path, 1)["ran"]
+    items = list((tmp_path / "inbox").glob("*.md"))
+    assert items and all("Above mandate: yes" in p.read_text() for p in items)
+    text = sorted((tmp_path / "reports" / "weekly").glob("*.md"))[-1].read_text()
+    assert "Tier 3" in text and "## On-call decisions" in text
+    assert not (tmp_path / "_open_inbox").exists() and not list(tmp_path.glob(".tmp-*"))
+    nightrun.ack(tmp_path, "tier3")
+    assert not list((tmp_path / "inbox").glob("*.md")) and list((tmp_path / "inbox" / "handled").glob("*.md"))

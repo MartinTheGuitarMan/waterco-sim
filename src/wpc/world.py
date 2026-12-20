@@ -114,9 +114,10 @@ def _pumps(seed):
 
 
 def run(seed=1, start=datetime(2027, 1, 4), hours=168, step_min=5, faults=True,
-        reactive_repair=True, forced=None, record_every=1, fault_assets=None):
+        reactive_repair=True, forced=None, record_every=1, fault_assets=None, repair_delay=None):
     """Simulate. forced = {asset_id: (from_hour, to_hour)} holds a pump tripped (for tests and drills).
-    fault_assets = a set of asset ids: only these can get faults (a clean experiment on one pump)."""
+    fault_assets = a set of asset ids: only these can get faults (a clean experiment on one pump).
+    repair_delay = optional function(asset_id, fault_type, fail_hour, base_delay_h) -> delay in hours (an on-call decision)."""
     forced = forced or {}
     dt = step_min / 60.0
     res = Result(start, step_min, record_every)
@@ -151,6 +152,8 @@ def run(seed=1, start=datetime(2027, 1, 4), hours=168, step_min=5, faults=True,
                 cfg = FAULTS[name]
                 dur = p.rng.uniform(*cfg["days"]) * 24
                 delay = p.rng.uniform(4, 48)
+                if repair_delay is not None:
+                    delay = repair_delay(p.asset_id, name, t + dur, delay)
                 repair = t + dur + delay if reactive_repair else math.inf
                 p.fault = {"type": name, "onset": t, "dur": dur, "repair": repair}
                 res.truth.append({"asset_id": p.asset_id, "type": name, "onset_h": round(t, 2),

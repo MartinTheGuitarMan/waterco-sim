@@ -1,0 +1,128 @@
+# WaterCo — Handoff: Smart Maintenance chapter (decided 2026-12-20)
+
+## Purpose
+WaterCo is a fictional municipal water company on its smart maintenance journey.
+The repo is a living simulation plus story: the company, its data and its digital side evolve chapter by chapter.
+Uses: LinkedIn series, test bench for CBM methods (deterministic + ML + GenAI), local-first agent experiments, demo data (incl. a Grafana demo — made-up vibration data).
+
+Ground rules
+- Physics + open data + own code only. No employer data, names or material.
+- Licences: code Apache-2.0 or MIT, data CC BY (decide before going public).
+- Nothing is secret — cloud models are allowed — but strategy is **local first**.
+
+## Roles
+| Who | Role |
+|---|---|
+| the owner | Maintenance Manager — strategy, goals, final gate on decisions |
+| Claude chat | Management + everyone outside maintenance (CEO, CFO, production manager, quality lab, procurement, IT/OT, vendors, CBM firm, AI startup, board) + storyteller |
+| Claude Code | Engineering dept — builds sim, data, dashboards, tooling |
+| Agents | Specialists (vibration analyst, reliability eng., data eng.) |
+| Local agents / minions | Operators and first-line techs at the edge |
+
+Maintenance org (defined by the owner)
+- **Maintenance Manager** — strategy and goals
+- **Maintenance Engineers (2)** — mech/reliability + electrical/instrumentation/automation; advise on strategy, design and run maintenance processes, innovation, improvements
+- **Maintenance Techs (6)** — 2 mech, 2 electrical/instrumentation, 2 combo; execution, corrective + preventive, work with engineers. Daytime + rotating on-call
+- **Operators (~7–8, five-shift)** — 2 day / 1 night; basic maintenance (TPM autonomous maintenance), cooperate with techs/engineers
+
+## Company frame 2027 (set by management)
+1. Delivery: avg 1,000 m³/h compliant water, 1,500 m³/h peak capacity at all times; no unplanned supply interruption
+2. Quality: 100% compliance (turbidity, residual chlorine, pH, micro as lagging)
+3. Energy: specific energy −5% vs baseline (~0.45 kWh/m³ — sim value)
+4. Cost: maintenance budget 15 MSEK/yr incl. staff, flat
+5. Smart maintenance: demonstrated value within 12 months
+
+Maintenance goals (the owner, chapter 1)
+- Basic MTTR and MTBF
+- Total cost of maintenance
+- Simple logging of maintenance activities in Excel — nothing else yet
+- First digital helper: Copilot, to improve log quality
+
+## The plant
+- Serves ~100,000 people. 24/7 production.
+- 2 treatment lines (redundancy).
+- ~15–20 critical rotating assets: raw water pumps (3, N+1), backwash pumps + blowers, dosing pumps, high-lift pumps (4).
+- Network: 6–8 unmanned booster stations (2–3 pumps each, duty/standby), 2–3 reservoirs/water towers, telemetry over 4G/radio that sometimes drops.
+- Asset hierarchy starts with a `site` level even though there is one site (more plants may come with demand).
+
+## Maturity at start: Chapter 1
+Calendar-based PM, SCADA nobody exports from, Excel as master data.
+Data always starts bad — that is intended.
+
+Maintenance log (Excel) fields
+- Asset ID (**dropdown** from asset list)
+- Symptom
+- Cause
+- Fix
+- Time (simple — no reported/started/finished split for now)
+- Spare parts used
+
+Copilot helper (simulated)
+- Played by a local model or Haiku.
+- Fills missing fields, standardises wording, nudges on missing spares.
+- Has a configurable rate of "too creative" completions (invented causes) — measurable. Point: AI can improve log quality without improving its truth.
+
+## Story arc (loose, evolves)
+1. Reactive/calendar → 2. Measure output (target, kWh/m³, OEE-like) → 3. Condition monitoring (vibration, temp, process) → 4. Data products + governance → 5. Prediction / decision support / digital twin → 6. Agentic (system proposes, human gates).
+Include failures: pilot purgatory, vendor lock-in, bolted-on sensors.
+CBM ≠ vibration: vibration is one technique among several.
+
+## Technical setup
+- **Sim runs 24/7 on the Mac Mini.** The Air may also be used (e.g. extra local model capacity).
+- **Hard rule: the sim must not depend on ai-henchmen (mcp-minion).** The sim core (plant physics, degradation, fault injection, historian writes, log generation) runs standalone. ai-henchmen is the foundation for the agent layer, which consumes the sim through interfaces (historian, log, MCP tools) — swappable brains, no coupling back into the core.
+- Historian: **InfluxDB** + Grafana. Verify early that long-range queries (30+ day trends) work on the chosen InfluxDB version — InfluxDB 3 Core is tuned for recent data; alternatives: InfluxDB 3 Enterprise at-home licence, InfluxDB 2.x OSS, or Core + downsampling.
+- Clock is a parameter: real time (1:1) or accelerated. Real time is fun; default to something calm.
+- Fault injection: scheduled + random, **seeded/reproducible**, so the same "year" can be rerun with different agent setups. Ground truth is known (when degradation really started).
+- Reliability on the Mini: launchd services, restart on crash/reboot, sleep off, log rotation.
+- Measure resource use of local models/agents rather than assuming.
+
+## Tempo — keep it fun
+- Realistic fault rates (a handful of corrective WOs per week), not a crisis per hour.
+- Shift reports ("what happened overnight") rather than live alarm floods.
+- Routine runs on its own; real decisions (e.g. "stop pump 2 before the peak?") pause that branch until the owner decides.
+- Occasional deliberate drama for the story.
+
+## Model ladder (local first)
+1. Deterministic: rules, thresholds, physics models
+2. Local models/agents: operators, first-line triage, rounds, WO drafts
+3. Cloud escalation: Haiku (volume) → Sonnet (specialists, most Code work) → Opus (hard cases, architecture, chief-engineer calls). Fable optional as rare external auditor.
+Escalation criteria: low local confidence, cross-asset/site context needed, high consequence (expensive stop, safety, peak), unseen fault pattern.
+KPI: escalation rate — share solved locally over time.
+
+## Repo conventions
+- `main` = how WaterCo runs today.
+- Initiatives/pilots = branches (e.g. `pilot/vib-pump2`). Merge = rolled out. Unmerged = pilot purgatory, kept as history.
+- Tags = chapters (e.g. `ch1-baseline`).
+- Keep pilot branches short; rebase often.
+- SkyLink learnings feed the edge layer (booster stations = edge deployments). Flow is SkyLink → WaterCo only; WaterCo material stays out of anything headed to work.
+
+## Operating model — how the org works
+Chat and Code share no memory, so **the repo is the company's memory**.
+- `org/` — roles and `characters.md` (cast with personalities + sim parameters: log_quality, log_delay, ai_trust, change_appetite). Chat uses the sheets in meetings; sim agents read the same sheets so behaviour in data matches behaviour in story.
+- `decisions/` — one short file per decision (date, who, why). **If it is not in `decisions/`, it is not decided.**
+- `inbox/` — decisions waiting for the owner; the sim pauses that branch until answered.
+- `reports/` — shift reports and weekly KPIs (MTTR, MTBF, total maintenance cost).
+
+Flow: sim produces events → local agents handle routine (rounds, triage, log entries with Copilot) → escalation ladder → `inbox/` → the owner decides → Code implements on a branch → merge = rolled out.
+
+Rhythms (when the owner feels like it, not scheduled):
+- Morning coffee: read the shift report.
+- Maintenance meeting in chat: Claude plays management and the rest of the cast (and voices maintenance staff when asked); output goes to `decisions/`.
+- Build session in Code: implements decisions, updates the Hub.
+
+Who decides what
+- the owner: strategy, priorities, anything that costs money or stops production.
+- Claude chat: what the world outside maintenance does (demand, budget, vendors, incidents).
+- Code: how things are built, within the owner's decisions.
+- Agents: routine within set limits; escalate when out of depth.
+
+**Code is the execution layer for change, not for operations.** Code builds, implements decisions, runs pilots and does engineering analysis on request. The plant (sim, historian, local agents) runs as services on the Mini/Air and never needs a Code session to be open.
+
+## First build steps (suggestion)
+0. Repo skeleton: `org/` (add `characters.md`), `decisions/`, `inbox/`, `reports/`; record today's decisions in `decisions/`.
+1. Asset register (site → plant/network → line/station → asset) and dropdown list.
+2. Sim core: flows, demand curve (daily + seasonal), pumps with simple physics, degradation + seeded faults.
+3. InfluxDB + Grafana on the Mini; check long-range query behaviour.
+4. Maintenance log generator (Excel/CSV) with realistic messiness, plus simulated Copilot helper.
+5. Shift report generator.
+6. MTTR / MTBF / total maintenance cost calculation from the log.

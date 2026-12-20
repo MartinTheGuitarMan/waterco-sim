@@ -2,6 +2,10 @@
 
 Simulated, pre-registered experiments on Water Plant Co, a fictional water utility. First study: virtual pump sensors (can tank
 levels alone detect pump degradation at a remote plant?). The follow-up to skylink-station; same method. Status: study 1 pre-registered (2026-10-29), night-host plumbing, simulator, level-only front end, pump attribution and arms (a), (b) and (c) built, arms frozen 2026-11-06, verdict 2026-11-07: not shown (see README).
+**Chapter 1 (2026-12-20): WaterCo is also a complete simulated company, told chapter by chapter** (`docs/chapter-1-handoff.md`,
+`org/characters.md`, `decisions/`, `inbox/`). The rules about studies 1 and 1b below stay as run. For chapter work: a standalone
+sim core (it never depends on ai-henchmen), local first, cloud models allowed as an escalation (Haiku, then Sonnet, then Opus for hard
+cases), the sim may run 24/7 on the night host, and Skylink still wins machine time. `decisions/` is what is decided; `inbox/` waits for the owner.
 It runs like Skylink: one autonomous daily pass (scheduled on the day host) that runs the compute on the **night host**, in daytime
 outside Skylink's night window, following `docs/daily-loop.md`; **offline** (local simulation and analysis, local models only, no
 cloud, no internet). Never compute on the day host.

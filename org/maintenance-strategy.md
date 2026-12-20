@@ -12,7 +12,7 @@ Keep WaterCo's assets delivering safe water at the lowest total cost — through
 **Safety and water quality first.** No efficiency idea, model or KPI overrides it.
 
 ## Principles — organised by the four dimensions of Smart Maintenance
-Smart Maintenance (Bokrantz et al.) is an organisational design, not a technology. Its four dimensions are the top categories; the principles under each are WaterCo's own.
+Smart Maintenance (Bokrantz et al., 2020) is an organisational design, not a technology. Its four dimensions are the top categories; the principles under each are WaterCo's own.
 
 ### 1. Data-driven decision-making
 - **Show, don't tell.** Numbers over opinions; prove value before scaling.
@@ -53,5 +53,7 @@ Each chapter starts when the previous gate is passed. **Every chapter must move 
 | 6 | Agentic maintenance | All four: system proposes, people decide; partners plugged in | Falling escalation rate, and trust |
 
 ## Maturity score
-A simple 1–5 score per dimension, set at the end of each chapter and logged in `reports/`.
+A simple 1–5 self-assessment per dimension, set at the end of each chapter and logged in `reports/`. Inspired by the Smart Maintenance
+measurement instrument (Bokrantz, 2019), which measures the four dimensions with questionnaire items; this score is a simplification,
+not the validated instrument.
 Chapter 1 starting point: Data 1 · Human capital 2 · Internal integration 1 · External integration 1.

@@ -3,7 +3,7 @@
 TLDR: Setting the checks for the night run's push of reports to a `reports` branch before writing any code, because the owner decided "Yes" to the reports branch (decisions/2026-12-21-reports-branch.md) so Chat can read the shift reports; the push goes from the night host to a public repo, so the checks focus on what must never leave.
 
 - **Scope:** a new module `wpc/reportspush.py` and one call at the end of `scripts/night_run.sh`, after a night that ran. It copies a fixed allow-list of report files into a clean worktree of the `reports` branch, commits, pushes. It never touches `main`, never runs inside the repo's working tree, and never reads the historian or the data directory.
-- **Allow-list (only these may be copied):** `reports/weekly/*.md`, `reports/grapevine/*`, `reports/kpi/*`, `status.md`, `inbox/*.md` raised by the night, tier 1-2 minutes. Anything else is refused by name, not by pattern of what is forbidden.
+- **Allow-list (only these may be copied):** `reports/weekly/*.md`, `reports/grapevine/*.md` (not the `.truth.json` files: they hold what really happened, so the cast and Chat would read spoilers; the owner decides), `reports/kpi/*`, `status.md`, `inbox/*.md` raised by the night, tier 1-2 minutes. Anything else is refused by name, not by pattern of what is forbidden.
 - **Overrides for testing:** `WATERCO_REPORTS_REMOTE` (default `origin`), `WATERCO_REPORTS_SRC` (default the night output dir).
 - **Acceptance checks (`tests/test_reportspush.py`, a local bare repo as remote, no network, no sim):**
   1. A night with an allow-listed report set: `reports` on the remote gets exactly one new commit with exactly those files.

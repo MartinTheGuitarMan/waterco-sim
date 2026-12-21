@@ -86,6 +86,16 @@ Beyond that, the line between how the sim evolves and how the company evolves is
   hardware; any pace (real time, one week per night, or faster); clear docs; the clean-room rules apply to every fork.
 - Locked study seeds are never part of a public scenario pack.
 
+## Seeing the plant
+- **[sim] [for ch. 4]** **Public dashboard.** A static page built every morning from the `reports` branch: KPIs, the plant map by
+  criticality, maturity radar, chronicle, coffee-machine quotes, and a separate "Behind the matrix" panel for the sim layer. No hidden
+  states (morale, true wear, floor credibility) outside a chapter's director's cut. Mock-up: the WaterCo live dashboard design.
+- **[sim] [for ch. 5]** **3D view.** The plant as a navigable model in the browser: click a pump for its history, class and latest work
+  order. Comes with decision support and the digital twin, when the register and the data are good enough to deserve a model.
+- **[sim] [for ch. 5]** **Telemetry on the map and the model.** Near-live on the public page (updated each morning from the reports
+  branch; the historian is never exposed); live in the private Grafana on the night host.
+- **[sim]** **Director's cut in 3D.** At a chapter's end, switch on the hidden layer: true wear next to what the organisation believed.
+
 ## Company growth
 - **[sim] [company]** **More plants**, when demand justifies it. Sister plants with the same pump models in different conditions; benchmarking across sites.
 - **[sim]** **Another industry**, once WaterCo's smart maintenance journey has run long enough.

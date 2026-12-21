@@ -96,6 +96,18 @@ Beyond that, the line between how the sim evolves and how the company evolves is
   branch; the historian is never exposed); live in the private Grafana on the night host.
 - **[sim]** **Director's cut in 3D.** At a chapter's end, switch on the hidden layer: true wear next to what the organisation believed.
 
+## Learning from the runs
+- **[sim]** **Skills from simulated experience.** Distil what WaterCo learns into `SKILL.md` files that agents and people can use, e.g.
+  facilitating a criticality workshop, running a walkdown, the on-call engineer's mandate, getting an honest maintenance log, knowledge
+  capture before a retirement.
+- **Evidence before promotion.** Raw material: decisions, the chronicle, debriefs and director's cuts, across many runs and managers
+  (see "Other people's WaterCo"). A lesson seen in one timeline is an anecdote; one that holds across many timelines on the same seed is
+  a candidate.
+- **A skill is an arm.** Run the agents with and without the skill on the same seed; it ships only if it improves the outcome. Same
+  discipline as the studies: criteria set before the test.
+- **Labelled honestly:** "derived from simulated experience" — a hypothesis for a real plant, not proven practice. Clean-room rules apply.
+- **The loop closes:** skills that pass go back into the sim's own agents, so the next timeline starts a little wiser.
+
 ## Company growth
 - **[sim] [company]** **More plants**, when demand justifies it. Sister plants with the same pump models in different conditions; benchmarking across sites.
 - **[sim]** **Another industry**, once WaterCo's smart maintenance journey has run long enough.

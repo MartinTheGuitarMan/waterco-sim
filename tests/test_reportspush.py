@@ -76,9 +76,12 @@ def test_guard_removed_would_leak(env, monkeypatch):  # 9: the test above fails 
     assert "historian.csv" in tree(remote, "reports")
 
 
-@pytest.mark.parametrize("text,why", [
-    ("see /Users/someone/Code/x", "home path"), ("mail a.b@example.com", "email"),
-    ("key ghp_" + "a" * 30, "token"), ("sha " + "".join(f"{i % 16:x}" for i in range(45)), "token")])
+# The planted leaks are assembled at run time, so the source holds no secret-looking literal for the pre-push scan.
+LEAKY = [("see /" + "Users/" + "someone/x", "home path"), ("mail a.b@" + "example.com", "email"),
+         ("key " + "gh" + "p_" + "a" * 30, "token"), ("hash " + "".join(f"{i % 16:x}" for i in range(45)), "token")]
+
+
+@pytest.mark.parametrize("text,why", LEAKY)
 def test_leaky_report_is_refused(env, text, why):  # 3
     src, remote, _ = env
     (src / "reports/weekly/2027-W02.md").write_text(text + "\n")

@@ -60,6 +60,21 @@ def public_text(rel, text):
     return "\n".join(out) + "\n"
 
 
+STATE_KEYS = ("seed", "week", "done", "last_t3", "last_t4", "skipped3", "skipped4")
+
+
+def sim_state(src, cwd="."):
+    """The sim's position for the public branch: only the known keys of state.json, plus the commit the night ran."""
+    p = Path(src) / "state.json"
+    if not p.exists():
+        return None
+    st = json.loads(p.read_text())
+    out = {k: st[k] for k in STATE_KEYS if k in st}
+    out["nights_done"] = len(out.get("done", []))
+    out["commit"] = _git(cwd, "rev-parse", "HEAD", check=False).stdout.strip()
+    return out
+
+
 def leak(path):
     try:
         text = Path(path).read_text(errors="strict")
@@ -101,6 +116,16 @@ def push(src, remote, label="reports"):
         for rel in ok:
             (w / rel).parent.mkdir(parents=True, exist_ok=True)
             (w / rel).write_text(public_text(rel, (src / rel).read_text()))
+        state = sim_state(src)
+        if state:
+            body = json.dumps({k: v for k, v in state.items() if k != "commit"})
+            bad = next((n for n, rx in LEAKS if rx.search(body)), None)
+            if bad:
+                out["refused"]["sim-state.json"] = bad
+                state = None
+        if state:
+            (w / "sim-state.json").write_text(json.dumps(state, indent=1, sort_keys=True) + "\n")
+            ok.append("sim-state.json")
         _git(w, "add", "-A")
         if not _git(w, "status", "--porcelain").stdout.strip():
             return {**out, "files": ok}

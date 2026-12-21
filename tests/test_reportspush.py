@@ -1,4 +1,5 @@
 import json
+import re
 import subprocess
 from pathlib import Path
 
@@ -152,3 +153,33 @@ def test_rumour_log_never_leaves(env):  # amendment 2
     (src / "reports/rumours/2027-W01.md").write_text("## Amir\n- Amir noticed pump 2 is leaking [shareable]\n")
     reportspush.push(src, remote)
     assert not any("rumours" in f for f in tree(remote, "reports"))
+
+
+def _state(src, **extra):
+    (src / "state.json").write_text(json.dumps({"seed": 11, "week": 2, "last_t3": 0, "last_t4": 1, "skipped3": 0, "skipped4": 0,
+                                                 "done": ["2026-12-20", "2026-12-21"], **extra}))
+
+
+def test_sim_state_is_published(env):  # h
+    src, remote, _ = env
+    _state(src)
+    reportspush.push(src, remote)
+    st = json.loads(g(remote, "show", "reports:sim-state.json"))
+    assert set(st) == {"seed", "week", "done", "last_t3", "last_t4", "skipped3", "skipped4", "nights_done", "commit"}
+    assert st["week"] == 2 and st["nights_done"] == 2 and re.fullmatch(r"[0-9a-f]{40}", st["commit"])
+
+
+def test_extra_state_keys_never_leave(env):  # i
+    src, remote, _ = env
+    _state(src, true_wear=0.42, morale=3)
+    reportspush.push(src, remote)
+    txt = g(remote, "show", "reports:sim-state.json")
+    assert "true_wear" not in txt and "morale" not in txt and "0.42" not in txt
+
+
+def test_no_state_no_file_and_leaky_state_refused(env):  # j, k
+    src, remote, _ = env
+    assert reportspush.push(src, remote)["result"] == "pushed" and "sim-state.json" not in tree(remote, "reports")
+    _state(src, done=["a.b@" + "example.com"])
+    r = reportspush.push(src, remote)
+    assert r["refused"] == {"sim-state.json": "email"} and "sim-state.json" not in tree(remote, "reports")

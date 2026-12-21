@@ -9,6 +9,13 @@ LOG=${WATERCO_LOG:-$HOME/waterco-data/night.log}
 PY=${WATERCO_PY:-"nice -n 15 .venv/bin/python -m wpc.nightrun --root . --out $OUT --creds $HOME/waterco-data/creds-company"}
 WAIT=${WATERCO_RETRY_SECS:-3600}
 STOP=${WATERCO_STOP_HOUR:-7}
+# GitHub's main is the single source of truth: bring this checkout up to it first (fast-forward only), then re-read this script.
+if [ -z "${WATERCO_UPDATED:-}" ]; then
+  before=$(git rev-parse HEAD 2>/dev/null)
+  ${WATERCO_UPDATE_CMD:-sh scripts/update_code.sh} >> "$LOG" 2>&1 || true
+  export WATERCO_UPDATED=1
+  [ "$before" = "$(git rev-parse HEAD 2>/dev/null)" ] || exec sh "$0" "$@"
+fi
 # still inside the night window: evening (from 12:00) or before the stop hour
 inside() { h=${WATERCO_HOUR:-$(date +%-H)}; [ "$h" -ge 12 ] || [ "$h" -lt "$STOP" ]; }
 # Publish the reports after a night that ran (never fails the night). Off until the owner creates the switch file.

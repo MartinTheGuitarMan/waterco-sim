@@ -5,3 +5,7 @@ raw water pump,B,decisions/2026-12-20-criticality.md
 high-lift pump,B,decisions/2026-12-20-criticality.md
 backwash pump,C,decisions/2026-12-20-criticality.md
 blower,C,decisions/2026-12-20-criticality.md
+booster pump@BS1,B,decisions/2026-12-21-criticality-workshop.md
+booster pump@BS4,B,decisions/2026-12-21-criticality-workshop.md
+booster pump@BS7,B,decisions/2026-12-21-criticality-workshop.md
+level transmitter,A,decisions/2026-12-21-criticality-workshop.md

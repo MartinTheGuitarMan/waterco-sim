@@ -140,7 +140,8 @@ Beyond that, the line between how the sim evolves and how the company evolves is
 - **How:** inventory first (tally the types and links that actually exist in the register, decisions, characters and reports), draft the
   three files from that, then lint gently: flag drift in the morning report (a new asset type without a class, a link to something that
   does not exist), never fix it silently.
-- In the story this is chapter 4: WaterCo discovers it already has an ontology. It just never knew.
+- In the story this is chapter 4: WaterCo discovers it already has an ontology — **its own, the company one**. It just never knew.
+  The sim ontology and the bridge never enter the story: nobody at WaterCo finds out about the Matrix.
 
 ## Learning from the runs
 - **[sim]** **Skills from simulated experience.** Distil what WaterCo learns into `SKILL.md` files that agents and people can use, e.g.

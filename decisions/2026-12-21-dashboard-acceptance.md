@@ -21,3 +21,6 @@ TLDR: Setting the checks for the public dashboard before any code, because the o
 
 ## Amendment 1 (2026-12-21)
 TLDR: The page now keeps the company and the simulation apart, because the owner saw the chronicle mixing them. Company: the chronicle and "Latest company decisions". Simulation: a "Behind the matrix" panel with sim incidents (chronicle entries marked *(sim incident)*) and "Latest engineering decisions". A decision is sim-layer if its title says what "done" means or names its checks, or if its file is listed in `decisions/sim-layer.txt`; everything else is company. The decisions themselves are not edited. New check 11: sim incidents, acceptance decisions and listed files appear only under "Behind the matrix"; company entries and company decisions only above it.
+
+## Amendment 2 (2026-12-21)
+TLDR: Long decision lists now show five items and fold the rest into a "Show n more" control instead of cutting them off at a cap, because the owner asked for a "Show more" button; it is the native `<details>` element, so the page still needs no JavaScript. Check 12: with more than five items, five are visible and the rest sit inside one `<details>`; nothing is cut (up to 30 items per list), and the page still contains no `<script>`.

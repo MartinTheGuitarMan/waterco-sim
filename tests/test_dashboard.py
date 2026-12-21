@@ -159,10 +159,14 @@ def test_company_and_sim_are_kept_apart(tmp_path):  # 11 (amendment 1)
     assert "Historian restarted" in sim and "Listed sim decision" in sim and "what &quot;done&quot; means" in sim and "A decision" not in sim
 
 
-def test_sim_list_shows_twelve(tmp_path):  # amendment 1: the sim list is capped at twelve, the company list at eight
+def test_long_lists_fold_into_show_more(tmp_path):  # amendment 1: five shown, the rest inside a native <details>, no JavaScript
     rep, repo = make(tmp_path)
     for i in range(15):
         (repo / f"decisions/2026-12-{10 + i:02d}-s{i}.md").write_text(f'# 2026-12-{10 + i:02d}: S{i}, what "done" means (set before the code)\n')
         (repo / f"decisions/2026-11-{10 + i:02d}-c{i}.md").write_text(f"# 2026-11-{10 + i:02d} — C{i}\n")
-    m = dashboard.build_model(rep, repo)
-    assert len(m["sim_decisions"]) == 12 and len(m["decisions"]) == 8
+    dashboard.build(rep, repo, tmp_path / "s")
+    p = (tmp_path / "s/index.html").read_text()
+    assert p.count("<details>") == 2 and "Show 10 more" in p and "Show 11 more" in p  # company: 16 (15 + A decision), sim: 15
+    assert "<script" not in p
+    company, sim = p.split("Behind the matrix")
+    assert "C0" in company and "S0" in sim and "S14" in sim  # nothing is cut, only folded

@@ -132,8 +132,8 @@ def build_model(reports, repo):
             row = (h.group(1), h.group(2).strip(), f.name)
             is_sim = f.name in simfiles or '"done" means' in h.group(2) or "checks set before" in h.group(2)
             (sim if is_sim else decs).append(row)
-    m["decisions"] = decs[:8]
-    m["sim_decisions"] = sim[:12]
+    m["decisions"] = decs[:30]
+    m["sim_decisions"] = sim[:30]
     roles = parse_roles(_read(repo / "org" / "characters.md", used)) if (repo / "org" / "characters.md").exists() else {}
     quotes = []
     qdirs = [d for d in sorted((reports / "reports").glob("*")) if d.is_dir()] if (reports / "reports").exists() else []
@@ -242,9 +242,12 @@ def render(m):
     counts = {c: sum(1 for r in rows if r["level"] == "asset" and r["criticality"] == c) for c in "ABC"}
     pend = sum(1 for r in rows if r["level"] == "asset" and not r["criticality"])
     chron = "".join(f'<li><span class="mono date">{E_(i["date"])}</span><strong>{E_(i["title"])}</strong><br>{E_(i["text"])}</li>' for i in m["chronicle"][:8]) or "<li>No entries yet.</li>"
-    decs = "".join(f'<li><span class="mono date">{E_(d)}</span> <a href="{REPO_URL}/blob/main/decisions/{E_(f)}">{E_(t)}</a></li>' for d, t, f in m["decisions"])
-    def dl(rows):
-        return "".join(f'<li><span class="mono date">{E_(d)}</span> <a href="{REPO_URL}/blob/main/decisions/{E_(f)}">{E_(t)}</a></li>' for d, t, f in rows) or "<li>None yet.</li>"
+    def dl(rows, show=5):
+        li = lambda r: f'<li><span class="mono date">{E_(r[0])}</span> <a href="{REPO_URL}/blob/main/decisions/{E_(r[2])}">{E_(r[1])}</a></li>'
+        if not rows:
+            return "<ul><li>None yet.</li></ul>"
+        more = f'<details><summary>Show {len(rows) - show} more</summary><ul>{"".join(li(r) for r in rows[show:])}</ul></details>' if len(rows) > show else ""
+        return f'<ul>{"".join(li(r) for r in rows[:show])}</ul>{more}'
     incidents = "".join(f'<li><span class="mono date">{E_(i["date"])}</span><strong>{E_(i["title"])}</strong><br>{E_(i["text"])}</li>' for i in m["sim_incidents"][:5]) or "<li>None yet.</li>"
     quotes = "".join(f'<figure class="card quote"><blockquote>“{E_(q["text"])}”</blockquote><figcaption><span class="avatar" aria-hidden="true">{E_(q["name"][:1])}</span> {E_(q["name"])}, {E_(q["role"])}</figcaption></figure>' for q in m["quotes"]) \
         or '<p class="note">No quote has been cleared for the page yet. The coffee-machine talk stays at the coffee machine until it is.</p>'
@@ -268,7 +271,7 @@ h1{{font-size:clamp(30px,5vw,52px);line-height:1.05;max-width:22ch}}.lead{{font-
 .big{{font-size:32px;color:{TOK['strong']};margin:0}}.big.small{{font-size:20px}}.unit{{font-size:13px;color:{TOK['muted']}}}.note{{font-size:13.5px;color:{TOK['muted']};margin:8px 0 0}}
 .spark{{width:100%;height:40px}}.radar{{width:100%;height:auto}}.scroll{{overflow-x:auto}}.plant{{width:100%;min-width:640px;height:auto}}.pipe{{animation:flow 3s linear infinite}}
 text{{font-family:Inter,system-ui,sans-serif}}ul{{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:12px}}
-.about{{margin-top:12px}}.date{{font-size:12px;color:{TOK['quiet']};margin-right:10px}}a{{color:{TOK['water']}}}
+.about{{margin-top:12px}}details{{margin-top:12px}}summary{{cursor:pointer;color:{TOK['water']};font-size:14px}}details ul{{margin-top:12px}}.date{{font-size:12px;color:{TOK['quiet']};margin-right:10px}}a{{color:{TOK['water']}}}
 .quotes{{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px}}blockquote{{margin:0 0 12px;font-size:17px;color:{TOK['strong']}}}
 .avatar{{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;background:{TOK['border']};color:{TOK['strong']};font-size:12px;margin-right:6px}}
 figcaption{{font-size:13.5px;color:{TOK['muted']}}}footer{{color:{TOK['muted']};font-size:14px;padding-bottom:24px}}
@@ -294,11 +297,11 @@ figcaption{{font-size:13.5px;color:{TOK['muted']}}}footer{{color:{TOK['muted']};
 <section class="panel narrow" aria-labelledby="m"><h2 id="m">Smart Maintenance maturity</h2>{mat}
 <p class="note">Chapter 1, {E_(mnote)}. Four dimensions on a scale of 1 to 5, after Bokrantz et al. (2020).</p></section></div>
 <div class="row"><section class="panel wide" aria-labelledby="c"><h2 id="c">Chronicle</h2><ul>{chron}</ul>
-<h2 style="margin-top:22px">Latest company decisions</h2><ul>{decs}</ul></section>
+<h2 style="margin-top:22px">Latest company decisions</h2>{dl(m["decisions"])}</section>
 <section class="panel narrow" aria-labelledby="b"><p class="label mono" style="color:{TOK['live']}">Behind the matrix</p><h2 id="b">How the simulation is built</h2>
 <p class="note">The company above is the story. This is the machinery under it: the checks set before each piece was built, and the times the machinery itself broke.</p>
 <h2 style="margin-top:18px;font-size:18px">Sim incidents</h2><ul>{incidents}</ul>
-<h2 style="margin-top:18px;font-size:18px">Latest engineering decisions</h2><ul>{dl(m["sim_decisions"])}</ul></section></div>
+<h2 style="margin-top:18px;font-size:18px">Latest engineering decisions</h2>{dl(m["sim_decisions"])}</section></div>
 <section aria-labelledby="q"><h2 id="q">Overheard at the coffee machine</h2><div class="quotes">{quotes}</div></section>
 <footer><p>Fictional plant. Real lessons. Physics, open data, local models first. Pre-registered studies with simulated ground truth.</p>
 <p>The board adopted Smart Maintenance — you are the External Integration part.</p></footer></div></body></html>

@@ -7,3 +7,7 @@
 2026-12-20-cost-cap-and-data-licence.md
 2026-12-21-public-dashboard-v0.md
 2026-12-21-reports-branch.md
+2026-12-20-repo-conventions.md
+2026-12-20-reopen-as-company-arena.md
+2026-12-20-rename-to-waterco-sim.md
+2026-12-20-chapter-rules.md

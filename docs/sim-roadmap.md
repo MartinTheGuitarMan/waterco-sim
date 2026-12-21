@@ -123,6 +123,25 @@ Beyond that, the line between how the sim evolves and how the company evolves is
 - **Shown side by side** on the dashboard once both exist ("the owner's WaterCo" and "Autopilot WaterCo"), using the rewind button's
   timelines.
 
+## Two ontologies and a bridge
+- **[sim] [for ch. 4]** **They are already emerging.** Nobody designed them; they came out of the work. Write them down once, from
+  what exists, not from a blank page.
+- **Company ontology** (`ontology/company.yaml`): what WaterCo knows about itself — site → area → unit → asset, asset types,
+  criticality classes, work orders and log entries, roles and characters, meetings and decisions, KPIs. What a real organisation keeps
+  in its maintenance system.
+- **Sim ontology** (`ontology/sim.yaml`): how things really are — true wear and faults, hidden states (morale, floor credibility,
+  fatigue), seeds and timelines, agents and models, sim incidents.
+- **The bridge** (`ontology/bridge.yaml`): how the two connect — *observes* (true wear → a reading, a log entry, a technician's "sounds
+  off"), *plays* (agent → character), *represents* (true asset → register row, or a missing row), *leaks* (grapevine: ground truth
+  filtered through rumour). A formal description of observability.
+- **The dependency runs one way.** The sim may refer to anything in the company; the company never refers to the sim's internals. The
+  no-spoiler rule, the dashboard rule and the director's cut, as ontology — and the same relation a real plant has to its maintenance
+  system.
+- **How:** inventory first (tally the types and links that actually exist in the register, decisions, characters and reports), draft the
+  three files from that, then lint gently: flag drift in the morning report (a new asset type without a class, a link to something that
+  does not exist), never fix it silently.
+- In the story this is chapter 4: WaterCo discovers it already has an ontology. It just never knew.
+
 ## Learning from the runs
 - **[sim]** **Skills from simulated experience.** Distil what WaterCo learns into `SKILL.md` files that agents and people can use, e.g.
   facilitating a criticality workshop, running a walkdown, the on-call engineer's mandate, getting an honest maintenance log, knowledge

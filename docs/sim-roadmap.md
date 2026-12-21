@@ -43,6 +43,18 @@ Beyond that, the line between how the sim evolves and how the company evolves is
 - **[sim]** **More informal channels.** Beyond the coffee machine: the lunch room, the corner by the loading dock, the after-work beer where the
   CFO says something he should not. Each with its own audience and reliability.
 
+## The world outside
+- **[sim] [for ch. 2]** **Weather as structured randomness.** Drive demand, raw water temperature and turbidity, storms and cold from
+  open historical weather data (e.g. SMHI open data; check the licence and attribute). Real correlations for free: heatwaves → demand
+  peaks and warm raw water; storms → power cuts at stations and telemetry loss; cold snaps → frozen stations and burst pipes; heavy
+  rain → turbidity and coagulant dosing.
+- **Weather seeds.** A historical year is a scenario: "replay summer 2018" as the July test. Download once and commit (or cache with a
+  checksum) so the night run stays offline and the same year gives the same weather.
+- **A region, not a place.** Weather from "somewhere in western Sweden" is fine; a named town plus a plant like WaterCo's starts to
+  look like a real installation.
+- **[sim]** **Other real-world rhythms.** Public holidays and school breaks; big televised football finals (half-time flush: a sharp,
+  synchronised demand spike and a pressure dip in the network).
+
 ## When the machinery breaks
 - **[sim]** **Sim incidents become company events.** Failures in the sim layer are not hidden; where plausible they show up in the story:
   the local model playing Copilot writes nonsense (Maria catches it), the night host reboots (a power cut in the server room), the
@@ -51,6 +63,28 @@ Beyond that, the line between how the sim evolves and how the company evolves is
 - **Log both versions.** The technical incident goes in `JOURNAL.md` as what actually happened; the in-world version goes in
   `docs/chronicle.md`, marked *(sim incident)*. Nobody should mistake a crashed historian for a designed experiment, and studies never
   count a sim incident as a result.
+
+## The rewind button
+- **[sim]** **`start_over <sim week>`** — rewind the sim state to a chosen sim week, same seed. Decisions, minutes and the chronicle stay;
+  the new attempt runs on its own branch (e.g. `rewind/2027-w12-attempt-2`) so the two timelines can be compared afterwards:
+  same plant, same failure, different decision.
+- **[sim]** **`start_over blank sheet`** — full reset to day one: a new founding with a fresh seed (a new world, new failures), or the
+  original seed to replay the same world from scratch. The old timeline is archived (tag + branch), never deleted.
+- **Rules for both:** asks for confirmation first, and says what is lost ("Leif will forget the pump hall visit"); logged in the
+  chronicle in character ("Time rewound to week 12. Nobody noticed. Leif had a feeling of déjà vu."); **locked study seeds stay locked**,
+  so a rewind can never be used to peek at a study's answer.
+- The training-simulator use: replay the July peak until you get it right, then compare the timelines in a debrief.
+
+## Other people's WaterCo
+- **[sim]** **Run your own WaterCo.** Forks as parallel universes: anyone can run their own instance as maintenance manager.
+- **Same seed, different managers.** Shared seeds put everyone in the same plant, the same July peak and the same failing pump;
+  comparing timelines shows how differently maintenance managers decide. Valuable for practitioners, and as research data.
+- **Scenario packs.** Named, seeded starting points to share: "Summer 2018", "Leif retires", "Budget cut 10 %".
+- **Results back to the mother repo.** Chronicle, KPIs and maturity scores via pull request or discussion, with the seed and the
+  decisions taken. Not a leaderboard of who won; a record of who chose what, and what happened.
+- **What it takes:** one command to start on an ordinary laptop; a rules-only mode with no local models for people without the
+  hardware; any pace (real time, one week per night, or faster); clear docs; the clean-room rules apply to every fork.
+- Locked study seeds are never part of a public scenario pack.
 
 ## Company growth
 - **[sim] [company]** **More plants**, when demand justifies it. Sister plants with the same pump models in different conditions; benchmarking across sites.

@@ -96,6 +96,17 @@ Beyond that, the line between how the sim evolves and how the company evolves is
   branch; the historian is never exposed); live in the private Grafana on the night host.
 - **[sim]** **Director's cut in 3D.** At a chapter's end, switch on the hidden layer: true wear next to what the organisation believed.
 
+## Autopilot WaterCo
+- **[sim]** **An all-agent timeline as a control arm.** Same seed, two managers: the owner's timeline, and one where an agent plays the
+  maintenance manager and agents play every other role, management included. Compare who caught what, when, and at what cost — and what
+  the agents never do (go to the pump hall, keep a promise of cake). An honest answer to "what do humans add in Smart Maintenance?"
+- **Order:** the owner runs WaterCo first; a human-run timeline is what finds the sim's bugs. Autopilot comes after, on a sim that has
+  been shaken down.
+- **Cost:** local models for most roles (night host; day host only after asking the owner), cloud only for the hard decisions, inside the
+  monthly cap. Measure the token use of one sim week before promising a full year.
+- **Shown side by side** on the dashboard once both exist ("the owner's WaterCo" and "Autopilot WaterCo"), using the rewind button's
+  timelines.
+
 ## Learning from the runs
 - **[sim]** **Skills from simulated experience.** Distil what WaterCo learns into `SKILL.md` files that agents and people can use, e.g.
   facilitating a criticality workshop, running a walkdown, the on-call engineer's mandate, getting an honest maintenance log, knowledge

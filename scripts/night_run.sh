@@ -13,8 +13,10 @@ STOP=${WATERCO_STOP_HOUR:-7}
 inside() { h=${WATERCO_HOUR:-$(date +%-H)}; [ "$h" -ge 12 ] || [ "$h" -lt "$STOP" ]; }
 # Publish the reports after a night that ran (never fails the night). Off until the owner creates the switch file.
 PUSH=${WATERCO_PUSH_CMD:-".venv/bin/python -m wpc.reportspush --src $OUT --remote \$(cat $HOME/waterco-data/reports-remote) --label night"}
+SITE=${WATERCO_SITE_CMD:-".venv/bin/python -m wpc.sitepush --repo . --remote \$(cat $HOME/waterco-data/reports-remote) --out $OUT --label night"}
 publish() { case "$1" in *'"ran": true'*) [ -n "${WATERCO_PUSH_CMD:-}" ] || [ -f "$HOME/waterco-data/reports-push.on" ] || return 0
-  eval "$PUSH" >> "$LOG" 2>&1 || true ;; esac; }
+  eval "$PUSH" >> "$LOG" 2>&1 || true
+  eval "$SITE" >> "$LOG" 2>&1 || true ;; esac; }
 while :; do
   res=$($PY 2>&1); rc=$?
   printf '%s\n' "$res" >> "$LOG"

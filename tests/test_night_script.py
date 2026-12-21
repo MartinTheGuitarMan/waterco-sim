@@ -14,7 +14,7 @@ def run(tmp_path, outputs, rc=0, hour="23"):
     stub.write_text("#!/bin/sh\nn=$(cat %s/n 2>/dev/null || echo 0)\nn=$((n+1)); echo $n > %s/n\ncase $n in\n%s\nesac\nexit %d\n" % (
         tmp_path, tmp_path, "\n".join(f"{i + 1}) echo '{o}';;" for i, o in enumerate(outputs[:-1])) + f"\n*) echo '{outputs[-1]}';;", rc))
     stub.chmod(0o755)
-    env = dict(os.environ, WATERCO_PUSH_CMD="true", WATERCO_PY=str(stub), WATERCO_RETRY_SECS="0", WATERCO_LOG=str(tmp_path / "log"))
+    env = dict(os.environ, WATERCO_PUSH_CMD="true", WATERCO_SITE_CMD="true", WATERCO_PY=str(stub), WATERCO_RETRY_SECS="0", WATERCO_LOG=str(tmp_path / "log"))
     env["WATERCO_HOUR"] = hour  # pretend the clock
     r = subprocess.run(["sh", str(SCRIPT)], env=env, timeout=30)
     n = int((tmp_path / "n").read_text())

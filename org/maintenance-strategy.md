@@ -61,4 +61,7 @@ not the validated instrument.
 Chapter 1 starting point: Data 1 · Human capital 2 · Internal integration 1 · External integration 1.
 
 ## Amendments
-None yet. Format: `YYYY-MM-DD — what changed — why — link to decision`.
+Format: `YYYY-MM-DD — what changed — why — link to decision`.
+- 2026-12-21 — Chapter 1's gate now includes a strategy and targets workshop that challenges this strategy and sets the first MTBF and
+  MTTR targets — targets need a baseline, and a strategy needs challenging to stay alive —
+  [decision](../decisions/2026-12-21-strategy-and-targets-workshop.md)

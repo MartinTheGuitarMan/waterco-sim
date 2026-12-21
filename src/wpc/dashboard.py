@@ -245,7 +245,7 @@ def render(m):
 body{{margin:0;background:{TOK['ground']};color:{TOK['text']};font:16px/1.5 Inter,system-ui,-apple-system,'Segoe UI',sans-serif}}
 .wrap{{max-width:1280px;margin:0 auto;padding:24px;display:flex;flex-direction:column;gap:28px}}
 .mono{{font-family:'JetBrains Mono',ui-monospace,Menlo,monospace}}h1,h2{{font-family:'Space Grotesk',Inter,system-ui,sans-serif;color:{TOK['strong']};margin:0}}
-h1{{font-size:clamp(30px,5vw,56px);line-height:1.05;max-width:18ch}}h2{{font-size:24px;margin-bottom:12px}}
+h1{{font-size:clamp(30px,5vw,52px);line-height:1.05;max-width:22ch}}.lead{{font-size:18px;color:{TOK['strong']};margin:14px 0 8px;max-width:60ch}}h2{{font-size:24px;margin-bottom:12px}}
 .eyebrow,.label{{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:{TOK['muted']};margin:0 0 8px}}
 .panel{{background:{TOK['panel']};border:1px solid {TOK['border']};border-radius:18px;padding:22px}}
 .row{{display:flex;flex-wrap:wrap;gap:28px}}.wide{{flex:999 1 620px;min-width:0}}.narrow{{flex:1 1 340px;min-width:0}}
@@ -269,7 +269,8 @@ figcaption{{font-size:13.5px;color:{TOK['muted']}}}footer{{color:{TOK['muted']};
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>WaterCo — live from the night shift</title><style>{css}</style></head><body><div class="wrap">
 <header class="head"><div><p class="eyebrow mono">WaterCo · live from the night shift</p>
-<h1>A water utility that doesn't exist, maintained by people who don't either.</h1>
+<h1>WaterCo is a water utility that doesn't exist, maintained by people who don't either.</h1>
+<p class="lead">A simulated company for testing Smart Maintenance: the plant, the people and the data are invented, the experiments are real.</p>
 <p class="note">This page shows what the maintenance manager sees: the plant, the numbers and the story so far. Hidden states stay hidden until a chapter's director's cut. Everything is simulated; every number comes from the night run.</p></div>
 <div><span class="pill mono"><span class="dot" aria-hidden="true"></span>{E_(pill)}</span><a class="btn" href="{REPO_URL}">Follow the repo</a></div></header>
 <section class="panel" aria-labelledby="w"><h2 id="w">What is WaterCo?</h2>

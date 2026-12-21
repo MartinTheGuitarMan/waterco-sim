@@ -140,5 +140,12 @@ Beyond that, the line between how the sim evolves and how the company evolves is
 - **[sim]** **Another industry**, once WaterCo's smart maintenance journey has run long enough.
 
 ## Platform
+- **[sim]** **Miravo as an optional plant layer.** [litmusautomation/miravo](https://github.com/litmusautomation/miravo) (Litmus,
+  AGPL-3.0) is an open-source plant simulator: asset physics, wear stages, fault precursors and a maintain/reset action, served over
+  OPC UA, Modbus, S7, MQTT and Sparkplug B. It has a water-treatment template with a high-hours duty pump. It has no people, logs or
+  organisation, so it could sit under WaterCo's plant core, not replace the sim. Condition signals would then come over real industrial
+  protocols (MQTT → Telegraf → InfluxDB). Run it as a separate service and talk to it only over a protocol, never vendor its code
+  (AGPL). Not before the ch. 1 baseline has settled; consider it when the plant model starts limiting the story, at the latest for the
+  ch. 3 condition signals.
 - **[sim]** **Phone push for tier 3/4 reminders**, if the morning report is not enough.
 - **[sim]** **Inference engine watch**, a periodic check that the local inference stack is still the best available.

@@ -30,5 +30,7 @@ The owner's design mock-up "WaterCo live dashboard" (a private design canvas; th
 control-room look, KPI cards with trend lines, plant schematic by criticality, maturity radar, chronicle, coffee-machine quotes, and the
 "Behind the matrix" panel. The mock-up's numbers are samples; the real page uses none of them.
 
+Full design spec: `docs/dashboard-design.md`.
+
 ## Order
 After the reports push exists. Engineering decides the build tool; keep it small.

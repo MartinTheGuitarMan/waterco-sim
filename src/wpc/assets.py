@@ -159,6 +159,109 @@ def validate(rows):
     return bad
 
 
+# ---- The true plant (asset walkdown, decisions/2026-12-21-walkdown.md) -------------------------------------------
+# build() above is the starting list the plant works from and never changes. true_plant() is what a walkdown finds:
+# the starting list, minus what was scrapped but still listed, plus what the list never held. The gaps are a committed
+# table, not random noise. New assets are register-only (no behaviour in the sim) and start unclassified.
+FIELDS_TRUE = FIELDS + ["count", "status", "note"]
+SCRAPPED = {"WC1-PL-L2-DOS03": "pH correction dosing pump, scrapped years ago, still on the list"}
+UNKNOWN_YEAR = {"WC1-PL-EL-TRF02", "WC1-PL-EL-SWG01", "WC1-PL-IN-UPS01", "WC1-PL-HL-SBC01", "WC1-NW-BS3-HTR01",
+                "WC1-PL-CW-CWT01", "WC1-PL-L1-FIL02", "WC1-PL-L2-FIL01"}  # no readable nameplate
+
+
+def _extras():
+    """(asset_id, parent, area, unit, type, name, duty, rotating, count, status, note); units have type 'unit'."""
+    x = []
+    u = lambda i, p, a, un, n: x.append((i, p, a, un, "unit", n, "n/a", False, "", "", ""))
+    a = lambda i, p, a_, un, t, n, d="n/a", rot=False, cnt="", st="", note="": x.append((i, p, a_, un, t, n, d, rot, cnt, st, note))
+    # intake
+    a("WC1-PL-IN-FLM01", "WC1-PL-IN", "plant", "intake", "flow meter", "Raw water flow meter")
+    a("WC1-PL-IN-UPS01", "WC1-PL-IN", "plant", "intake", "ups cabinet", "Intake UPS cabinet", st="found",
+      note="nobody remembers buying it; no purchase record")
+    a("WC1-PL-IN-SMP01", "WC1-PL-IN", "plant", "intake", "sampling pump", "Raw water sampling pump", "duty", True)
+    # treatment lines
+    for ln in (1, 2):
+        un = f"WC1-PL-L{ln}"; lab = f"line {ln}"
+        for k in (1, 2):
+            a(f"{un}-MIX{k:02d}", un, "plant", lab, "flocculation mixer", f"Line {ln} flocculation mixer {k}", "duty", True)
+            a(f"{un}-FIL{k:02d}", un, "plant", lab, "filter", f"Line {ln} filter {k}")
+            a(f"{un}-FVL{k:02d}", un, "plant", lab, "filter valve", f"Line {ln} filter {k} valve")
+            a(f"{un}-FAC{k:02d}", un, "plant", lab, "valve actuator", f"Line {ln} filter {k} valve actuator")
+        a(f"{un}-SLP01", un, "plant", lab, "sludge pump", f"Line {ln} sludge pump", "duty", True)
+        a(f"{un}-TUR01", un, "plant", lab, "turbidity analyser", f"Line {ln} turbidity analyser")
+    # clear water and contact
+    u("WC1-PL-CW", "WC1-PL", "plant", "clear water", "Clear water and contact tanks")
+    a("WC1-PL-CW-CWT01", "WC1-PL-CW", "plant", "clear water", "clear water tank", "Clear water tank")
+    a("WC1-PL-CW-CCT01", "WC1-PL-CW", "plant", "clear water", "chlorine contact tank", "Chlorine contact tank")
+    a("WC1-PL-CW-CL01", "WC1-PL-CW", "plant", "clear water", "residual chlorine analyser", "Residual chlorine analyser")
+    a("WC1-PL-CW-PH01", "WC1-PL-CW", "plant", "clear water", "ph analyser", "Outlet pH analyser")
+    a("WC1-PL-CW-FLM01", "WC1-PL-CW", "plant", "clear water", "flow meter", "Outlet flow meter")
+    # high-lift hall
+    for i in range(1, 5):
+        a(f"WC1-PL-HL-VSD{i:02d}", "WC1-PL-HL", "plant", "high-lift", "variable-speed drive", f"High-lift pump {i} drive")
+    a("WC1-PL-HL-SBC01", "WC1-PL-HL", "plant", "high-lift", "single-board computer", "Unapproved single-board computer in the pump hall",
+      st="unapproved", note="installed by Viktor Nyberg; IT/OT security informed")
+    # electrical room
+    u("WC1-PL-EL", "WC1-PL", "plant", "electrical room", "Electrical room")
+    a("WC1-PL-EL-TRF01", "WC1-PL-EL", "plant", "electrical room", "transformer", "Transformer 1", "duty")
+    a("WC1-PL-EL-TRF02", "WC1-PL-EL", "plant", "electrical room", "transformer", "Transformer 2", "standby")
+    a("WC1-PL-EL-SWG01", "WC1-PL-EL", "plant", "electrical room", "switchgear", "Main switchgear")
+    a("WC1-PL-EL-MCC01", "WC1-PL-EL", "plant", "electrical room", "motor control centre", "Motor control centre")
+    a("WC1-PL-EL-GEN01", "WC1-PL-EL", "plant", "electrical room", "backup generator", "Backup generator", "n/a", True)
+    a("WC1-PL-EL-FUE01", "WC1-PL-EL", "plant", "electrical room", "generator fuel system", "Generator fuel tank and system")
+    a("WC1-PL-EL-CMP01", "WC1-PL-EL", "plant", "electrical room", "air compressor", "Actuator air compressor 1", "duty", True)
+    a("WC1-PL-EL-CMP02", "WC1-PL-EL", "plant", "electrical room", "air compressor", "Actuator air compressor 2", "standby", True)
+    # booster stations: pressure transmitter and heating at each, a spare in store
+    for s in range(1, len(STATION_PUMPS) + 1):
+        un = f"WC1-NW-BS{s}"; lab = f"booster station {s}"
+        a(f"{un}-PT01", un, "network", lab, "pressure transmitter", f"Station {s} pressure transmitter")
+        a(f"{un}-HTR01", un, "network", lab, "station heating", f"Station {s} heating")
+    u("WC1-NW-STORE", "WC1-NW", "network", "store", "Spares store")
+    a("WC1-NW-STORE-SP01", "WC1-NW-STORE", "network", "store", "spare pump", "Spare booster pump found in the store",
+      st="spare in store", note="stored like an installed unit; not on the list")
+    # network valves: groups per zone with a count, refined later
+    for z, n in enumerate((38, 52, 44, 31), 1):
+        u(f"WC1-NW-Z{z}", "WC1-NW", "network", f"zone {z}", f"Distribution zone {z}")
+        a(f"WC1-NW-Z{z}-VLG01", f"WC1-NW-Z{z}", "network", f"zone {z}", "network valve group", f"Zone {z} network valves", cnt=str(n))
+    return x
+
+
+def true_plant():
+    rows = [dict(r, count="", status="", note="") for r in build() if r["asset_id"] not in SCRAPPED]
+    rng = random.Random(SEED + 1)  # own generator: the starting list's years never move
+    for (i, parent, area, unit, atype, name, duty, rot, cnt, st, note) in _extras():
+        level = "unit" if atype == "unit" else "asset"
+        yr = "" if level != "asset" or i in UNKNOWN_YEAR else str(rng.randint(1994, 2022))
+        rows.append({"asset_id": i, "parent_id": parent, "level": level, "site": "WC1", "area": area, "unit": unit,
+                     "asset_type": atype, "name": name, "duty": duty, "criticality": "", "rotating": "yes" if rot else "no",
+                     "installed": yr, "count": cnt, "status": st or ("found" if level == "asset" else ""), "note": note})
+    classify(rows, CRITICALITY_FILE)
+    return rows
+
+
+def validate_true(rows):
+    bad = []
+    ids = [r["asset_id"] for r in rows]
+    for i in sorted({x for x in ids if ids.count(x) > 1}):
+        bad.append(f"duplicate id {i}")
+    known = set(ids)
+    for r in rows:
+        if r["parent_id"] and r["parent_id"] not in known:
+            bad.append(f"{r['asset_id']}: missing parent {r['parent_id']}")
+        if r["asset_type"] == "network valve group" and not (r["count"].isdigit() and int(r["count"]) >= 2):
+            bad.append(f"{r['asset_id']}: a valve group needs a count of at least 2")
+        if r["asset_type"] != "network valve group" and r["count"]:
+            bad.append(f"{r['asset_id']}: only valve groups carry a count")
+    by_unit = {}
+    for r in rows:
+        if r["level"] == "asset" and r["duty"] in ("duty", "standby"):
+            by_unit.setdefault((r["parent_id"], r["asset_type"]), []).append(r["duty"])
+    for (u_, t), d in by_unit.items():
+        if "standby" in d and "duty" not in d:
+            bad.append(f"{u_} {t}: a standby without a duty")
+    return bad
+
+
 def dropdown(rows):
     """Asset ids a technician can pick in the log: assets only, not sites or units."""
     return [r["asset_id"] for r in rows if r["level"] == "asset"]

@@ -63,7 +63,7 @@ def test_no_invented_numbers(tmp_path):  # 2
     m = dashboard.build_model(rep, make(tmp_path / "d")[1])
     empty = dashboard.render(m)
     assert "no data yet" in empty and "NO DATA YET" in empty
-    body = re.sub(r"<style>.*?</style>|<svg.*?</svg>|\d{4}-\d{2}-\d{2}|2020|class=\"[^\"]*\"|viewBox=\"[^\"]*\"|style=\"[^\"]*\"|Now \d+ assets in A.*?classified", "", empty, flags=re.S)
+    body = re.sub(r"<style>.*?</style>|<svg.*?</svg>|\d{4}-\d{2}-\d{2}|2020|class=\"[^\"]*\"|viewBox=\"[^\"]*\"|style=\"[^\"]*\"|Now \d+ assets in A.*?classified|\d+ assets in the register", "", empty, flags=re.S)
     assert not re.search(r"\d{2,}", re.sub(r"https?://\S+", "", body.replace("Chapter 1", "").replace("chapter 2", "").replace("v0", "")))
 
 
@@ -170,3 +170,22 @@ def test_long_lists_fold_into_show_more(tmp_path):  # amendment 1: five shown, t
     assert "<script" not in p
     company, sim = p.split("Behind the matrix")
     assert "C0" in company and "S0" in sim and "S14" in sim  # nothing is cut, only folded
+
+
+def test_walkdown_line(tmp_path):  # 13 (amendment 3)
+    import csv
+    from wpc import walkdown
+    total = sum(r["level"] == "asset" for r in csv.DictReader(open(REPO / "org/assets.csv")))
+    c = walkdown.compare()
+    after, pct = str(c["true_weight"]), f"{c['completeness']} %"
+
+    def at(week):
+        rep, repo = make(tmp_path / f"w{week}", weeks=(week,))
+        dashboard.build(rep, repo, tmp_path / f"w{week}" / "s")
+        return (tmp_path / f"w{week}" / "s/index.html").read_text()
+    for w, phrase in ((1, "A walkdown is planned for sim week 2"), (2, "walkdown in progress (sim week 2)")):
+        p = at(w)
+        assert f"{total} assets in the register." in p and phrase in p
+        assert after not in p.split("Classes:")[0].split("The plant, by criticality")[1] and pct not in p
+    p3 = at(3)
+    assert f"{total} assets in the register before the walkdown, {after} items after" in p3 and pct in p3

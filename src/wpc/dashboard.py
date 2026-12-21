@@ -12,7 +12,7 @@ import re
 import sys
 from pathlib import Path
 
-from . import reportspush
+from . import reportspush, walkdown
 
 REPO_URL = "https://github.com/MartinTheGuitarMan/waterco-sim"
 HIDDEN = ("ground truth", "morale", "true wear", "floor credibility", "locked seed")
@@ -216,6 +216,18 @@ KPIS = [("MTTR", "MTTR (hours)", "h", "Mean time to repair, from the maintenance
         ("Specific energy", None, "kWh/m³", "Not measured yet: energy arrives in chapter 2.")]
 
 
+def walkdown_line(rows, week):
+    """One line on the plant panel. The true plant's numbers appear only from sim week 3, when the walkdown report exists."""
+    n = sum(1 for r in rows if r["level"] == "asset")
+    if week is None or week < 2:
+        return f"{n} assets in the register. A walkdown is planned for sim week 2 to find what the register is missing."
+    if week == 2:
+        return f"{n} assets in the register. The plant is bigger than that — walkdown in progress (sim week 2)."
+    c = walkdown.compare()
+    return (f"{n} assets in the register before the walkdown, {c['true_weight']} items after, every network valve counted "
+            f"(completeness {c['completeness']} %).")
+
+
 def kpi_cards(m):
     wk = m["kpi_weeks"]
     cards = []
@@ -271,7 +283,7 @@ h1{{font-size:clamp(30px,5vw,52px);line-height:1.05;max-width:22ch}}.lead{{font-
 .big{{font-size:32px;color:{TOK['strong']};margin:0}}.big.small{{font-size:20px}}.unit{{font-size:13px;color:{TOK['muted']}}}.note{{font-size:13.5px;color:{TOK['muted']};margin:8px 0 0}}
 .spark{{width:100%;height:40px}}.radar{{width:100%;height:auto}}.scroll{{overflow-x:auto}}.plant{{width:100%;min-width:640px;height:auto}}.pipe{{animation:flow 3s linear infinite}}
 text{{font-family:Inter,system-ui,sans-serif}}ul{{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:12px}}
-.about{{margin-top:12px}}details{{margin-top:12px}}summary{{cursor:pointer;color:{TOK['water']};font-size:14px}}details ul{{margin-top:12px}}.date{{font-size:12px;color:{TOK['quiet']};margin-right:10px}}a{{color:{TOK['water']}}}
+.lead2{{font-size:16px;color:{TOK['strong']};margin:10px 0 0}}.about{{margin-top:12px}}details{{margin-top:12px}}summary{{cursor:pointer;color:{TOK['water']};font-size:14px}}details ul{{margin-top:12px}}.date{{font-size:12px;color:{TOK['quiet']};margin-right:10px}}a{{color:{TOK['water']}}}
 .quotes{{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px}}blockquote{{margin:0 0 12px;font-size:17px;color:{TOK['strong']}}}
 .avatar{{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;background:{TOK['border']};color:{TOK['strong']};font-size:12px;margin-right:6px}}
 figcaption{{font-size:13.5px;color:{TOK['muted']}}}footer{{color:{TOK['muted']};font-size:14px;padding-bottom:24px}}
@@ -293,6 +305,7 @@ figcaption{{font-size:13.5px;color:{TOK['muted']}}}footer{{color:{TOK['muted']};
 <li><strong>How to read this page.</strong> The numbers are real output of the simulation, not samples. When there is not enough data yet, the page says so.</li></ul></section>
 <section aria-labelledby="k"><h2 id="k">The numbers</h2><div class="cards">{kpi_cards(m)}</div></section>
 <div class="row"><section class="panel wide" aria-labelledby="p"><h2 id="p">The plant, by criticality</h2><div class="scroll" tabindex="0" aria-label="Plant map, scrolls sideways on a phone">{plant_svg(rows)}</div>
+<p class="lead2">{E_(walkdown_line(rows, st["week"] if st else None))}</p>
 <p class="note">Classes: A safety gate, B real redundancy, C can wait. Now {counts['A']} assets in A, {counts['B']} in B, {counts['C']} in C and {pend} not yet classified. Station and line nodes show the class of their main asset type.</p></section>
 <section class="panel narrow" aria-labelledby="m"><h2 id="m">Smart Maintenance maturity</h2>{mat}
 <p class="note">Chapter 1, {E_(mnote)}. Four dimensions on a scale of 1 to 5, after Bokrantz et al. (2020).</p></section></div>

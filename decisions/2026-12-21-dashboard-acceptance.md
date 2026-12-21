@@ -24,3 +24,7 @@ TLDR: The page now keeps the company and the simulation apart, because the owner
 
 ## Amendment 2 (2026-12-21)
 TLDR: Long decision lists now show five items and fold the rest into a "Show n more" control instead of cutting them off at a cap, because the owner asked for a "Show more" button; it is the native `<details>` element, so the page still needs no JavaScript. Check 12: with more than five items, five are visible and the rest sit inside one `<details>`; nothing is cut (up to 30 items per list), and the page still contains no `<script>`.
+
+## Amendment 3 (2026-12-21)
+TLDR: The plant panel gets one line with the register total and the walkdown's status, because the owner asked for it through the consultancy (`inbox/2026-12-21-dashboard-asset-total.md`); the true plant's numbers stay hidden until the walkdown report exists.
+- Check 13: before sim week 2 the line says the register total and that a walkdown is planned; in sim week 2 it says "walkdown in progress (sim week 2)"; from sim week 3 it gives the register total before, the item count after (network valves counted one by one) and the completeness, all computed by script from the two registers; before week 3 none of the true plant's numbers (the after-count, the completeness) appear on the page; the register total equals the count of asset rows in `org/assets.csv`.

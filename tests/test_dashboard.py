@@ -142,3 +142,18 @@ def test_planted_bad_input_is_refused(tmp_path):  # 10
     (repo / "decisions/2026-12-22-bad.md").write_text("# 2026-12-22 — Look in /" + "Users/" + "x\n")
     with pytest.raises(ValueError, match="heading"):
         dashboard.build(rep, repo, tmp_path / "c" / "s")
+
+
+def test_company_and_sim_are_kept_apart(tmp_path):  # 11 (amendment 1)
+    chron = ("# C\n\n## 2026-12-20 — Founding\nThe board adopts it.\n\n"
+             "## 2027-01-12 — Historian restarted *(sim incident)*\nThe server room lost power.\n")
+    rep, repo = make(tmp_path, chron=chron)
+    (repo / "decisions/2026-12-22-b.md").write_text('# 2026-12-22: Thing, what "done" means (set before the code)\n')
+    (repo / "decisions/2026-12-23-c.md").write_text("# 2026-12-23 — Listed sim decision\n")
+    (repo / "decisions/sim-layer.txt").write_text("# comment\n2026-12-23-c.md\n")
+    dashboard.build(rep, repo, tmp_path / "s")
+    p = (tmp_path / "s/index.html").read_text()
+    company, sim = p.split("Behind the matrix")[0], p.split("Behind the matrix")[1]
+    assert "Founding" in company and "A decision" in company and "Historian restarted" not in company
+    assert "what &quot;done&quot; means" not in company and "Listed sim decision" not in company
+    assert "Historian restarted" in sim and "Listed sim decision" in sim and "what &quot;done&quot; means" in sim and "A decision" not in sim

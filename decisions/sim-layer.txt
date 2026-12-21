@@ -1,0 +1,9 @@
+# Decisions that belong to the sim layer (how the machinery is built), not to the company. One file name per line.
+# The dashboard shows these under "Behind the matrix". Decisions whose title says what "done" means, or that name
+# their checks, are sim-layer automatically. Everything else is a company decision. Edit this list; the decisions themselves are not edited.
+2026-12-20-night-run-and-on-call.md
+2026-12-20-sim-independent-of-henchmen.md
+2026-12-20-skylink-is-input.md
+2026-12-20-cost-cap-and-data-licence.md
+2026-12-21-public-dashboard-v0.md
+2026-12-21-reports-branch.md

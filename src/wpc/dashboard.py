@@ -115,8 +115,12 @@ def build_model(reports, repo):
     items = parse_chronicle(_read(chron, used)) if chron.exists() else []
     keep = [i for i in items if _clean(i["title"] + " " + i["text"])]
     m["dropped"] += len(items) - len(keep)
-    m["chronicle"] = keep
-    decs = []
+    sim_inc = lambda i: "sim incident" in (i["title"] + " " + i["text"]).lower()
+    m["chronicle"] = [i for i in keep if not sim_inc(i)]
+    m["sim_incidents"] = [i for i in keep if sim_inc(i)]
+    layer = repo / "decisions" / "sim-layer.txt"
+    simfiles = {l.strip() for l in layer.read_text().splitlines() if l.strip() and not l.startswith("#")} if layer.exists() else set()
+    decs, sim = [], []
     for f in sorted((repo / "decisions").glob("20*.md"), reverse=True):
         first = f.read_text().splitlines()[0] if f.stat().st_size else ""  # only the heading goes on the page
         bad = next((n for n, rx in reportspush.LEAKS if rx.search(first)), None)
@@ -125,8 +129,11 @@ def build_model(reports, repo):
         used.append(f.name)
         h = re.match(r"# (\d{4}-\d{2}-\d{2})\s*[:—-]\s*(.+)", first)
         if h and _clean(h.group(2)):
-            decs.append((h.group(1), h.group(2).strip(), f.name))
+            row = (h.group(1), h.group(2).strip(), f.name)
+            is_sim = f.name in simfiles or '"done" means' in h.group(2) or "checks set before" in h.group(2)
+            (sim if is_sim else decs).append(row)
     m["decisions"] = decs[:8]
+    m["sim_decisions"] = sim[:8]
     roles = parse_roles(_read(repo / "org" / "characters.md", used)) if (repo / "org" / "characters.md").exists() else {}
     quotes = []
     qdirs = [d for d in sorted((reports / "reports").glob("*")) if d.is_dir()] if (reports / "reports").exists() else []
@@ -236,6 +243,9 @@ def render(m):
     pend = sum(1 for r in rows if r["level"] == "asset" and not r["criticality"])
     chron = "".join(f'<li><span class="mono date">{E_(i["date"])}</span><strong>{E_(i["title"])}</strong><br>{E_(i["text"])}</li>' for i in m["chronicle"][:8]) or "<li>No entries yet.</li>"
     decs = "".join(f'<li><span class="mono date">{E_(d)}</span> <a href="{REPO_URL}/blob/main/decisions/{E_(f)}">{E_(t)}</a></li>' for d, t, f in m["decisions"])
+    def dl(rows):
+        return "".join(f'<li><span class="mono date">{E_(d)}</span> <a href="{REPO_URL}/blob/main/decisions/{E_(f)}">{E_(t)}</a></li>' for d, t, f in rows) or "<li>None yet.</li>"
+    incidents = "".join(f'<li><span class="mono date">{E_(i["date"])}</span><strong>{E_(i["title"])}</strong><br>{E_(i["text"])}</li>' for i in m["sim_incidents"][:5]) or "<li>None yet.</li>"
     quotes = "".join(f'<figure class="card quote"><blockquote>“{E_(q["text"])}”</blockquote><figcaption><span class="avatar" aria-hidden="true">{E_(q["name"][:1])}</span> {E_(q["name"])}, {E_(q["role"])}</figcaption></figure>' for q in m["quotes"]) \
         or '<p class="note">No quote has been cleared for the page yet. The coffee-machine talk stays at the coffee machine until it is.</p>'
     mat = radar_svg(m["maturity"]) if m["maturity"] else '<p class="note">No maturity scores yet.</p>'
@@ -284,7 +294,11 @@ figcaption{{font-size:13.5px;color:{TOK['muted']}}}footer{{color:{TOK['muted']};
 <section class="panel narrow" aria-labelledby="m"><h2 id="m">Smart Maintenance maturity</h2>{mat}
 <p class="note">Chapter 1, {E_(mnote)}. Four dimensions on a scale of 1 to 5, after Bokrantz et al. (2020).</p></section></div>
 <div class="row"><section class="panel wide" aria-labelledby="c"><h2 id="c">Chronicle</h2><ul>{chron}</ul>
-<h2 style="margin-top:22px">Latest decisions</h2><ul>{decs}</ul></section></div>
+<h2 style="margin-top:22px">Latest company decisions</h2><ul>{decs}</ul></section>
+<section class="panel narrow" aria-labelledby="b"><p class="label mono" style="color:{TOK['live']}">Behind the matrix</p><h2 id="b">How the simulation is built</h2>
+<p class="note">The company above is the story. This is the machinery under it: the checks set before each piece was built, and the times the machinery itself broke.</p>
+<h2 style="margin-top:18px;font-size:18px">Sim incidents</h2><ul>{incidents}</ul>
+<h2 style="margin-top:18px;font-size:18px">Latest engineering decisions</h2><ul>{dl(m["sim_decisions"])}</ul></section></div>
 <section aria-labelledby="q"><h2 id="q">Overheard at the coffee machine</h2><div class="quotes">{quotes}</div></section>
 <footer><p>Fictional plant. Real lessons. Physics, open data, local models first. Pre-registered studies with simulated ground truth.</p>
 <p>The board adopted Smart Maintenance — you are the External Integration part.</p></footer></div></body></html>

@@ -1,0 +1,24 @@
+# 2026-12-21 — Strategy and targets workshop at chapter 1's gate
+
+Decided by: Maintenance Manager (owner).
+
+**What:** a workshop for the maintenance organisation whose purpose is to **challenge** the current strategy and goals, not confirm
+them, and to set the first real MTBF and MTTR targets.
+
+**When:** at chapter 1's gate, once the baseline exists: a few months of log, the first MTTR and MTBF figures, the walkdown's
+completeness number and the first maturity scores. The tier 4 reminder flags it when the gate is near.
+
+**Who:** the whole maintenance department, an operator representative (Nadia), and production and quality (Mikael, Helena) for part of it.
+
+**How:**
+- **Pre-mortem:** "A year from now the Smart Maintenance initiative has failed. Why?" Everyone writes before anyone speaks.
+- **Test each principle against the data:** did we really work rules first, local first? Which principle did we break most often?
+- **The floor speaks freely:** what people really think of the log, the tools and the meetings.
+- **The radar:** which dimension is falling behind?
+- **Targets:** first MTBF and MTTR targets, set from the baseline:
+  - per criticality class (tighter for A assets), not one plant average;
+  - decide whether MTTR now splits waiting time from repair time;
+  - pair every target with a log-quality measure, so the target does not change how people log;
+  - add leading indicators (PM compliance, standby tests done on time).
+
+**Output:** dated amendments to `org/maintenance-strategy.md`, each with a reason and a decision; what is kept on purpose is recorded too.

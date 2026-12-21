@@ -78,7 +78,7 @@ def test_guard_removed_would_leak(env, monkeypatch):  # 9: the test above fails 
 
 @pytest.mark.parametrize("text,why", [
     ("see /Users/someone/Code/x", "home path"), ("mail a.b@example.com", "email"),
-    ("key ghp_" + "a" * 30, "token"), ("sha " + "ab12" * 12, "token")])
+    ("key ghp_" + "a" * 30, "token"), ("sha " + "".join(f"{i % 16:x}" for i in range(45)), "token")])
 def test_leaky_report_is_refused(env, text, why):  # 3
     src, remote, _ = env
     (src / "reports/weekly/2027-W02.md").write_text(text + "\n")

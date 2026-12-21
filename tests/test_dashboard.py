@@ -1,0 +1,144 @@
+import re
+import shutil
+from pathlib import Path
+
+import pytest
+
+from wpc import dashboard
+
+REPO = Path(__file__).resolve().parent.parent
+
+
+def kpi(week, mttr="n/a", cost="8,250.0", truth="2,925.0"):
+    return (f"# KPIs, sim week {week}\n\n| KPI | From the truth | From the log |\n|---|---|---|\n"
+            f"| MTBF, fleet (hours) | n/a | n/a |\n| MTTR (hours) | n/a | {mttr} |\n"
+            f"| Labour cost (SEK) | {truth} | 7,800.0 |\n| Maintenance cost, total (SEK) | 3,375.0 | {cost} |\n")
+
+
+GRAPE = ("# Grapevine, sim week 1\n\nGround truth is behind this. Not for detection arms or agents.\n\n## Amir\n"
+         "- Amir noticed station 3 booster pump 2 is leaking\n- Amir heard the coffee machine is haunted [shareable]\n")
+
+
+def make(tmp, weeks=(1,), grape=GRAPE, chron=None, extra=None):
+    rep, repo = tmp / "rep", tmp / "repo"
+    (rep / "reports/kpi").mkdir(parents=True)
+    (rep / "reports/grapevine").mkdir(parents=True)
+    (rep / "status.md").write_text(f"**Status:** chapter 1 (baseline) · sim week {max(weeks) if weeks else 1} · maturity: x\n")
+    for w in weeks:
+        (rep / f"reports/kpi/2027-W{w:02d}.md").write_text(kpi(w, mttr=str(2.0 + w), cost=str(1000 * w + 234.5)))
+    (rep / "reports/grapevine/2027-W01.md").write_text(grape)
+    for d in ("org", "docs", "decisions"):
+        (repo / d).mkdir(parents=True)
+    for f in ("org/assets.csv", "org/maturity.json", "org/characters.md"):
+        shutil.copy(REPO / f, repo / f)
+    (repo / "docs/chronicle.md").write_text(chron or "# C\n\n## 2026-12-20 — Founding\nThe board adopts it.\n")
+    (repo / "decisions/2026-12-21-a.md").write_text("# 2026-12-21 — A decision\n\nbody\n")
+    for name, txt in (extra or {}).items():
+        (rep / name).parent.mkdir(parents=True, exist_ok=True)
+        (rep / name).write_text(txt)
+    return rep, repo
+
+
+def page(tmp, **kw):
+    rep, repo = make(tmp, **kw)
+    dashboard.build(rep, repo, tmp / "site")
+    return (tmp / "site/index.html").read_text()
+
+
+def test_only_listed_files_are_read(tmp_path):  # 1
+    rep, repo = make(tmp_path, extra={"reports/grapevine/2027-W01.truth.json": '{"wear": 99.123}', "data/series.csv": "t,v\n1,777.5\n",
+                                      "locked/seed-101.md": "locked 424242"})
+    m = dashboard.build_model(rep, repo)
+    assert not any("truth" in u or "series" in u or "seed-101" in u for u in m["used"])
+    out = dashboard.render(m)
+    assert "99.123" not in out and "777.5" not in out and "424242" not in out
+
+
+def test_no_invented_numbers(tmp_path):  # 2
+    a = page(tmp_path / "a", weeks=(1,))
+    b = page(tmp_path / "b", weeks=(1, 2))
+    assert a != b and "1,234" in a and "2,234" in b
+    (tmp_path / "c").mkdir()
+    rep = tmp_path / "c" / "rep"; rep.mkdir()
+    m = dashboard.build_model(rep, make(tmp_path / "d")[1])
+    empty = dashboard.render(m)
+    assert "no data yet" in empty and "NO DATA YET" in empty
+    body = re.sub(r"<style>.*?</style>|<svg.*?</svg>|\d{4}-\d{2}-\d{2}|2020|class=\"[^\"]*\"|viewBox=\"[^\"]*\"|style=\"[^\"]*\"|Now \d+ assets in A.*?classified", "", empty, flags=re.S)
+    assert not re.search(r"\d{2,}", re.sub(r"https?://\S+", "", body.replace("Chapter 1", "").replace("chapter 2", "").replace("v0", "")))
+
+
+def test_kpi_cards_use_the_log_and_sparklines_need_four_weeks(tmp_path):  # 3
+    p = page(tmp_path / "a", weeks=(1,))
+    assert "2,925" not in p and "7,800" not in p and "3,375" not in p  # the truth column and unrelated cells
+    assert "no data yet" in p and "<polyline" not in p
+    q = page(tmp_path / "b", weeks=(1, 2, 3, 4))
+    assert "<polyline" in q and re.search(r'aria-label="Maintenance cost by week: week 1: 1,234[^"]*week 4: 4,234', q)
+
+
+def test_no_spoilers(tmp_path):  # 4
+    p = page(tmp_path / "a")
+    assert "Ground truth is behind this" not in p and "leaking" not in p
+    assert "coffee machine is haunted" in p and "Amir, " in p
+    q = page(tmp_path / "b", grape=GRAPE.replace(" [shareable]", ""))
+    assert "No quote has been cleared" in q and "haunted" not in q
+    r = page(tmp_path / "c", chron="# C\n\n## 2026-12-20 — Founding\nOk.\n\n## 2026-12-22 — Leak\nTrue wear of pump 2 is 40 %. Morale is low.\n")
+    assert "True wear" not in r and "Morale" not in r and "Founding" in r
+    low = p.lower()
+    for w in dashboard.HIDDEN:
+        assert w not in low.replace("hidden states stay hidden", "").replace("simulated ground truth", "")
+
+
+def test_plant_map_nodes_and_classes(tmp_path):  # 5
+    p = page(tmp_path)
+    for name in ["Intake", "Line 1", "Line 2", "High-lift hall", "Reservoir 1", "Reservoir 2", "Water tower 3"] + [f"Station BS{i}" for i in range(1, 8)]:
+        assert f">{name}</text>" in p
+    assert len(re.findall(r">(class [ABC]|pending)", p)) >= 14
+    assert p.count('stroke-dasharray="5 4"') == 4  # BS2, BS3, BS5, BS6 pending (single-standby stations)
+    import csv
+    rows = [r for r in csv.DictReader(open(REPO / "org/assets.csv")) if r["level"] == "asset"]
+    n = {c: sum(r["criticality"] == c for r in rows) for c in "ABC"}
+    pend = sum(not r["criticality"] for r in rows)
+    assert f"{n['A']} assets in A, {n['B']} in B, {n['C']} in C and {pend} not yet classified" in p
+
+
+def test_maturity_radar(tmp_path):  # 6
+    p = page(tmp_path)
+    assert re.search(r'<svg[^>]*role="img"[^>]*aria-label="Smart Maintenance maturity[^"]*Data-driven decisions 1, Human capital 2, Internal integration 1, External integration 1', p)
+    assert "Bokrantz et al. (2020)" in p
+
+
+def test_chronicle_and_decisions(tmp_path):  # 7
+    chron = "# C\n\n## 2026-12-20 — Founding\nFirst.\n\n## 2027-01-10 — Later\nSecond.\n"
+    rep, repo = make(tmp_path, chron=chron)
+    (repo / "decisions/2026-12-22-b.md").write_text("# 2026-12-22: B decision\n")
+    p = (dashboard.build(rep, repo, tmp_path / "s") and (tmp_path / "s/index.html").read_text())
+    assert p.index("Later") < p.index("Founding") and p.index("B decision") < p.index("A decision")
+
+
+def test_accessibility_and_phone(tmp_path):  # 8
+    p = page(tmp_path)
+    assert p.count("<h1") == 1 and '<html lang="en"' in p and 'name="viewport"' in p
+    for svg in re.findall(r"<svg[^>]*>", p):
+        assert 'role="img"' in svg and "aria-label=" in svg, svg
+    assert "prefers-reduced-motion:reduce" in p and "flex-wrap:wrap" in p and "auto-fit" in p and "<script" not in p
+    for fg, bg in dashboard.PAIRS:
+        assert dashboard.contrast(dashboard.TOK[fg], dashboard.TOK[bg]) >= 4.5, (fg, bg)
+
+
+def test_clean_and_deterministic(tmp_path):  # 9
+    a, b = page(tmp_path / "a"), page(tmp_path / "b")
+    assert a == b
+    assert "MOCK-UP" not in a and "/Users/" not in a and not re.search(r"[\w.]+@[\w-]+\.\w+", a)
+    urls = set(re.findall(r"""(?:href|src)=["'](https?://[^"']+)""", a))
+    assert all(u.startswith(dashboard.REPO_URL) for u in urls) and not re.search(r"url\(|@import|<link", a)
+
+
+def test_planted_bad_input_is_refused(tmp_path):  # 10
+    with pytest.raises(ValueError, match="chronicle.md.*home path"):
+        page(tmp_path / "a", chron="# C\n\n## 2026-12-20 — X\nSee /Users/someone/x.\n")
+    with pytest.raises(ValueError, match="email"):
+        page(tmp_path / "b", chron="# C\n\n## 2026-12-20 — X\nWrite to a.b@example.com\n")
+    rep, repo = make(tmp_path / "c")
+    (repo / "decisions/2026-12-22-bad.md").write_text("# 2026-12-22 — Look in /Users/x\n")
+    with pytest.raises(ValueError, match="heading"):
+        dashboard.build(rep, repo, tmp_path / "c" / "s")

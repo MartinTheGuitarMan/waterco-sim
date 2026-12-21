@@ -20,3 +20,10 @@ TLDR: Setting the checks for the night run's push of reports to a `reports` bran
 
 ## Amendment 1 (2026-12-21)
 TLDR: The allow-list matches `.md` files one folder below `reports/` instead of naming the rumour-log folder, because the existing guard test (`test_the_guard`) forbids that word in any module except the two it names, and the owner's rule is that the sim code never reads that log; the truth files are `.json`, so they still never match. The token scan also ignores hyphens, because it flagged the status page's decision links. Result file and morning report: the night writes `reports-push.json`; `scripts/morning.sh` prints it. The push stays off until the owner creates `~/waterco-data/reports-push.on` and `~/waterco-data/reports-remote` on the night host (the credential step).
+
+## Amendment 2 (2026-12-21)
+TLDR: Taking the rumour log and the KPI truth column out of what the night run publishes, because the owner agreed with the recommendation: the dashboard rule says only lines marked shareable and no ground truth may be public, and the raw files broke it.
+- **Allow-list:** `reports/weekly/*.md` and `reports/kpi/*.md` by folder name; the rumour log no longer matches. A later step may publish its `[shareable]` lines only, through the same kind of filter.
+- **KPI filter (`public_text`):** the published KPI table has two columns (KPI, from the log) and only the rows MTBF, MTTR, labour, spares and total cost; the "from the truth" column, the spares missing / wrong row and the footer counts (failures, trips) stay on the night host.
+- **New checks (`tests/test_reportspush.py`):** (11) a planted truth value, the discrepancy row and the footer never reach the remote while the log values do; (12) a planted rumour file with a `[shareable]` line is not pushed. Check 1's file set no longer contains the rumour log. The week 1 versions already on the branch stay in its history (invented data; public history is not rewritten); the next push removes the files from the branch's tip.
+- **Dashboard:** its KPI reader accepts the two-column table (the log column is the last one).

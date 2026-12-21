@@ -62,8 +62,8 @@ def parse_kpi(t):
     out = {}
     for line in t.splitlines():
         cells = [c.strip() for c in line.strip().strip("|").split("|")]
-        if len(cells) == 3 and cells[0] not in ("KPI", "---", "") and not set(cells[0]) <= set("-"):
-            v = cells[2].replace(",", "")
+        if len(cells) in (2, 3) and cells[0] not in ("KPI", "---", "") and not set(cells[0]) <= set("-"):
+            v = cells[-1].replace(",", "")  # the log column is always the last one
             try:
                 out[cells[0]] = float(v)
             except ValueError:

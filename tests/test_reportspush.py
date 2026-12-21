@@ -31,7 +31,9 @@ def env(tmp_path, monkeypatch):
     for rel, txt in {
         "reports/weekly/2027-W01.md": "# Shift report\nSupply 100 %\n",
         "reports/grapevine/2027-W01.md": "Leif says it always sounded like that\n",
-        "reports/kpi/2027-W01.md": "MTTR 3.2 h\n",
+        "reports/kpi/2027-W01.md": ("# KPIs, sim week 1\n\n| KPI | From the truth | From the log |\n|---|---|---|\n| MTTR (hours) | 2.5 | 3.2 |\n"
+                                    "| Labour cost (SEK) | 2,925.0 | 7,800.0 |\n| of which spares missing / wrong (SEK) | - | 0.0 missing, 0.0 wrong |\n"
+                                    "\n3 jobs, 1 failures, 0 trips; spares recorded on 100 % of jobs.\n"),
         "status.md": "week 1\n",
         "inbox/2026-12-21-x.md": "Waiting for the owner\n",
     }.items():
@@ -48,7 +50,7 @@ def heads(remote):
     return g(remote, "for-each-ref", "--format=%(refname) %(objectname)", "refs/heads/main", "refs/heads/other")
 
 
-GOOD = ["inbox/2026-12-21-x.md", "reports/grapevine/2027-W01.md", "reports/kpi/2027-W01.md", "reports/weekly/2027-W01.md", "status.md"]
+GOOD = ["inbox/2026-12-21-x.md", "reports/kpi/2027-W01.md", "reports/weekly/2027-W01.md", "status.md"]  # the rumour log stays home
 
 
 def test_pushes_exactly_the_allow_listed_files(env):  # 1
@@ -133,3 +135,20 @@ def test_result_file_is_written(env):  # 8 (the morning script prints it)
     src, remote, _ = env
     assert reportspush.main(["--src", str(src), "--remote", remote]) == 0
     assert json.loads((src / "reports-push.json").read_text())["result"] == "pushed"
+
+
+def test_kpi_truth_column_and_discrepancies_stay_home(env):  # amendment 2
+    src, remote, _ = env
+    reportspush.push(src, remote)
+    kpi = g(remote, "show", "reports:reports/kpi/2027-W01.md")
+    assert "3.2" in kpi and "7,800.0" in kpi
+    for hidden in ("2.5", "2,925.0", "From the truth", "missing", "wrong", "failures", "trips"):
+        assert hidden not in kpi, hidden
+
+
+def test_rumour_log_never_leaves(env):  # amendment 2
+    src, remote, _ = env
+    (src / "reports/rumours").mkdir(parents=True)
+    (src / "reports/rumours/2027-W01.md").write_text("## Amir\n- Amir noticed pump 2 is leaking [shareable]\n")
+    reportspush.push(src, remote)
+    assert not any("rumours" in f for f in tree(remote, "reports"))

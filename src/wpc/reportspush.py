@@ -16,8 +16,8 @@ from pathlib import Path
 
 BRANCH = "reports"
 ALLOW = [  # relative to the night output dir; matched on the whole path, never on what is forbidden.
-    # Only .md files one folder below reports/ (shift report, KPI table, rumour log): the sim's truth files are .json and never match.
-    re.compile(r"^reports/[a-z]+/[\w.-]+\.md$"),
+    # Named folders only (amendment 2): the shift report and the KPI table. The rumour log and the truth files never match.
+    re.compile(r"^reports/(weekly|kpi)/[\w.-]+\.md$"),
     re.compile(r"^minutes/[\w.-]+\.md$"),
     re.compile(r"^inbox/[\w.-]+\.md$"),
     re.compile(r"^status\.md$"),
@@ -37,6 +37,27 @@ def candidates(src):
     src = Path(src)
     return sorted(str(p.relative_to(src)) for p in src.rglob("*")
                   if p.is_file() and any(a.match(str(p.relative_to(src))) for a in ALLOW))
+
+
+KPI_ROWS = ("MTBF", "MTTR", "Labour cost", "Spares cost", "Maintenance cost, total")
+
+
+def public_text(rel, text):
+    """What may leave of a file. A KPI table keeps only the log column and the rows built from the log alone;
+    the 'from the truth' column, the discrepancy row and the footer counts stay on the night host."""
+    if not rel.startswith("reports/kpi/"):
+        return text
+    out = []
+    for line in text.splitlines():
+        if line.startswith("# "):
+            out.append(line)
+            continue
+        cells = [c.strip() for c in line.strip().strip("|").split("|")]
+        if len(cells) == 3 and (cells[0] == "KPI" or cells[0].startswith(KPI_ROWS)):
+            out.append(f"| {cells[0]} | {cells[2]} |")
+            if cells[0] == "KPI":
+                out.append("|---|---|")
+    return "\n".join(out) + "\n"
 
 
 def leak(path):
@@ -79,7 +100,7 @@ def push(src, remote, label="reports"):
                 shutil.rmtree(old) if old.is_dir() else old.unlink()
         for rel in ok:
             (w / rel).parent.mkdir(parents=True, exist_ok=True)
-            shutil.copy2(src / rel, w / rel)
+            (w / rel).write_text(public_text(rel, (src / rel).read_text()))
         _git(w, "add", "-A")
         if not _git(w, "status", "--porcelain").stdout.strip():
             return {**out, "files": ok}

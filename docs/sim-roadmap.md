@@ -87,7 +87,7 @@ Beyond that, the line between how the sim evolves and how the company evolves is
 - Locked study seeds are never part of a public scenario pack.
 
 ## Seeing the plant
-- **[sim] [for ch. 4]** **Public dashboard.** A static page built every morning from the `reports` branch: KPIs, the plant map by
+- **[sim]** **Public dashboard — v0 now, grows with the chapters** (`decisions/2026-12-21-public-dashboard-v0.md`). A static page built every morning from the `reports` branch: KPIs, the plant map by
   criticality, maturity radar, chronicle, coffee-machine quotes, and a separate "Behind the matrix" panel for the sim layer. No hidden
   states (morale, true wear, floor credibility) outside a chapter's director's cut. Mock-up: the WaterCo live dashboard design.
 - **[sim] [for ch. 5]** **3D view.** The plant as a navigable model in the browser: click a pump for its history, class and latest work

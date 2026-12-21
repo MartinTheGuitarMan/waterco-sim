@@ -86,6 +86,22 @@ Beyond that, the line between how the sim evolves and how the company evolves is
   hardware; any pace (real time, one week per night, or faster); clear docs; the clean-room rules apply to every fork.
 - Locked study seeds are never part of a public scenario pack.
 
+## Community timelines
+- **[sim]** **Submit an initiative, see it play out.** No fork needed: anyone opens a pull request with an initiative card, the night run
+  plays it on the canon seed as its own timeline (e.g. `community/<handle>-bs4-pdm`), and the dashboard shows it next to canon WaterCo the
+  next morning: same plant, same failures, their decision. A counterfactual, not a comment-thread opinion.
+- **Cards are data, never code.** A YAML card shaped like the Experiment Card: outcome, success metric, constraints, the levers pulled,
+  start sim week. Validated by schema; contributors never touch the engine. "The company owns levers, the sim owns states" holds — nobody
+  can PR their way to morale = 100.
+- **Every lever has a price.** Money, install time, people's hours, and the cast's reaction (Leif has opinions about new sensors). An
+  initiative that costs nothing wins every time and teaches nothing.
+- **Owner curates.** The owner merges cards into the queue and decides which results, if any, become canon. Not a leaderboard; a record of
+  who proposed what and what happened, same as "Other people's WaterCo". Promoted ideas are credited in the chronicle.
+- **Guard rails:** a run budget per night (community timelines queue behind canon and the studies); locked study seeds are never used;
+  clean-room rules apply to every card; cards carrying real company data are rejected.
+- **Order:** after the owner's run has shaken the sim down, alongside Autopilot WaterCo. On a buggy sim, community timelines would mostly
+  measure the bugs.
+
 ## Seeing the plant
 - **[sim]** **Public dashboard — v0 now, grows with the chapters** (`decisions/2026-12-21-public-dashboard-v0.md`). A static page built every morning from the `reports` branch: KPIs, the plant map by
   criticality, maturity radar, chronicle, coffee-machine quotes, and a separate "Behind the matrix" panel for the sim layer. No hidden

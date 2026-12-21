@@ -18,3 +18,6 @@ TLDR: Setting the checks for the asset walkdown before any code, because the own
   10. **Planted bad output is caught:** a duplicate id, an orphan parent, a valve group without a count and a found asset that is also listed each make validation fail.
 - **Real check:** the first walkdown report is read by the owner; the numbers in it (completeness, found, missing, unknown) match a hand count of the gap table.
 - **Open for the owner:** (a) when in sim time the walkdown happens (this step produces the report on demand; the story date is Chat's); (b) whether the starting list in the nightly run switches to the true plant after the walkdown, which would change the historian and needs its own decision and checks.
+
+## Amendment 1 (2026-12-21)
+TLDR: Open question (a) is answered by Chat's schedule (`decisions/2026-12-21-walkdown.md`, "When"): the walkdown runs in sim week 2 (the next night, tonight's 23:30 run) and its report and completeness figure belong to sim week 3. No check changes. Engineering consequence: the true plant and `walkdown.py` need to exist before the week 3 night, not before tonight; if they do not, the decision itself says the report follows when the data exists. Open question (b), whether the nightly sim switches to the true plant, stays open.

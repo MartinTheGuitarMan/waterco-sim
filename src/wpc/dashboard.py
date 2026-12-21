@@ -133,7 +133,7 @@ def build_model(reports, repo):
             is_sim = f.name in simfiles or '"done" means' in h.group(2) or "checks set before" in h.group(2)
             (sim if is_sim else decs).append(row)
     m["decisions"] = decs[:8]
-    m["sim_decisions"] = sim[:8]
+    m["sim_decisions"] = sim[:12]
     roles = parse_roles(_read(repo / "org" / "characters.md", used)) if (repo / "org" / "characters.md").exists() else {}
     quotes = []
     qdirs = [d for d in sorted((reports / "reports").glob("*")) if d.is_dir()] if (reports / "reports").exists() else []

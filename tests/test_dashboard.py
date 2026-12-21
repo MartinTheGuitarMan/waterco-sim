@@ -157,3 +157,12 @@ def test_company_and_sim_are_kept_apart(tmp_path):  # 11 (amendment 1)
     assert "Founding" in company and "A decision" in company and "Historian restarted" not in company
     assert "what &quot;done&quot; means" not in company and "Listed sim decision" not in company
     assert "Historian restarted" in sim and "Listed sim decision" in sim and "what &quot;done&quot; means" in sim and "A decision" not in sim
+
+
+def test_sim_list_shows_twelve(tmp_path):  # amendment 1: the sim list is capped at twelve, the company list at eight
+    rep, repo = make(tmp_path)
+    for i in range(15):
+        (repo / f"decisions/2026-12-{10 + i:02d}-s{i}.md").write_text(f'# 2026-12-{10 + i:02d}: S{i}, what "done" means (set before the code)\n')
+        (repo / f"decisions/2026-11-{10 + i:02d}-c{i}.md").write_text(f"# 2026-11-{10 + i:02d} — C{i}\n")
+    m = dashboard.build_model(rep, repo)
+    assert len(m["sim_decisions"]) == 12 and len(m["decisions"]) == 8

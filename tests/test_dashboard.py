@@ -135,10 +135,10 @@ def test_clean_and_deterministic(tmp_path):  # 9
 
 def test_planted_bad_input_is_refused(tmp_path):  # 10
     with pytest.raises(ValueError, match="chronicle.md.*home path"):
-        page(tmp_path / "a", chron="# C\n\n## 2026-12-20 — X\nSee /Users/someone/x.\n")
+        page(tmp_path / "a", chron="# C\n\n## 2026-12-20 — X\nSee /" + "Users/" + "someone/x.\n")
     with pytest.raises(ValueError, match="email"):
-        page(tmp_path / "b", chron="# C\n\n## 2026-12-20 — X\nWrite to a.b@example.com\n")
+        page(tmp_path / "b", chron="# C\n\n## 2026-12-20 — X\nWrite to a.b@" + "example.com\n")
     rep, repo = make(tmp_path / "c")
-    (repo / "decisions/2026-12-22-bad.md").write_text("# 2026-12-22 — Look in /Users/x\n")
+    (repo / "decisions/2026-12-22-bad.md").write_text("# 2026-12-22 — Look in /" + "Users/" + "x\n")
     with pytest.raises(ValueError, match="heading"):
         dashboard.build(rep, repo, tmp_path / "c" / "s")

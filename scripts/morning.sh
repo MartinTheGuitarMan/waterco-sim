@@ -11,6 +11,7 @@ rsync -a --exclude lock --exclude '.tmp-*' "$HOST:waterco-data/company/" runs/co
 .venv/bin/python -m wpc.incidents apply --root . --from runs/company/incidents.jsonl
 latest=$(ls -t runs/company/reports/weekly/*.md | head -1)
 echo "== $latest"; cat "$latest"
+echo; echo "== reports push:"; cat runs/company/reports-push.json 2>/dev/null || echo "(no push result yet)"
 echo; echo "== inbox:"; ls runs/company/inbox/*.md 2>/dev/null || echo "(nothing waiting)"
 # keep the README status block in step with the night host (only the text between its markers changes)
 week=$(python3 -c "import json; print(json.load(open('runs/company/state.json'))['week'])")

@@ -1,0 +1,132 @@
+import json
+import subprocess
+from pathlib import Path
+
+import pytest
+
+from wpc import reportspush
+
+NOREPLY = "1234+someone@users.noreply.github.com"
+
+
+def g(cwd, *a):
+    return subprocess.run(["git", *a], cwd=cwd, capture_output=True, text=True, check=True).stdout.strip()
+
+
+@pytest.fixture
+def env(tmp_path, monkeypatch):
+    cfg = tmp_path / "gitconfig"
+    cfg.write_text(f"[user]\n\tname = Test Person\n\temail = {NOREPLY}\n[init]\n\tdefaultBranch = main\n[protocol \"file\"]\n\tallow = always\n")
+    monkeypatch.setenv("GIT_CONFIG_GLOBAL", str(cfg))
+    monkeypatch.setenv("GIT_CONFIG_NOSYSTEM", "1")
+    remote = tmp_path / "remote.git"
+    g(tmp_path, "init", "-q", "--bare", str(remote))
+    seed = tmp_path / "seed"
+    g(tmp_path, "init", "-q", str(seed))
+    (seed / "README.md").write_text("main\n")
+    g(seed, "add", "."); g(seed, "commit", "-q", "-m", "main"); g(seed, "branch", "-M", "main")
+    g(seed, "push", "-q", str(remote), "main")
+    g(seed, "checkout", "-q", "-b", "other"); g(seed, "push", "-q", str(remote), "other")
+    src = tmp_path / "night"
+    for rel, txt in {
+        "reports/weekly/2027-W01.md": "# Shift report\nSupply 100 %\n",
+        "reports/grapevine/2027-W01.md": "Leif says it always sounded like that\n",
+        "reports/kpi/2027-W01.md": "MTTR 3.2 h\n",
+        "status.md": "week 1\n",
+        "inbox/2026-12-21-x.md": "Waiting for the owner\n",
+    }.items():
+        (src / rel).parent.mkdir(parents=True, exist_ok=True)
+        (src / rel).write_text(txt)
+    return src, str(remote), tmp_path
+
+
+def tree(remote, branch):
+    return sorted(g(remote, "ls-tree", "-r", "--name-only", branch).splitlines())
+
+
+def heads(remote):
+    return g(remote, "for-each-ref", "--format=%(refname) %(objectname)", "refs/heads/main", "refs/heads/other")
+
+
+GOOD = ["inbox/2026-12-21-x.md", "reports/grapevine/2027-W01.md", "reports/kpi/2027-W01.md", "reports/weekly/2027-W01.md", "status.md"]
+
+
+def test_pushes_exactly_the_allow_listed_files(env):  # 1
+    src, remote, _ = env
+    r = reportspush.push(src, remote)
+    assert r["result"] == "pushed" and tree(remote, "reports") == GOOD
+    assert g(remote, "rev-list", "--count", "reports") == "1"
+
+
+def test_planted_extras_never_leave(env):  # 2, 9
+    src, remote, _ = env
+    for rel in ["historian.csv", ".env", "creds-company", "night.log", "data/series.csv", "locked/seed-101.md",
+                "reports/grapevine/2027-W01.truth.json", "reports/weekly/2027-W01.csv"]:
+        (src / rel).parent.mkdir(parents=True, exist_ok=True)
+        (src / rel).write_text("x\n")
+    reportspush.push(src, remote)
+    assert tree(remote, "reports") == GOOD
+
+
+def test_guard_removed_would_leak(env, monkeypatch):  # 9: the test above fails without the allow-list
+    src, remote, _ = env
+    (src / "historian.csv").write_text("x\n")
+    monkeypatch.setattr(reportspush, "ALLOW", reportspush.ALLOW + [__import__("re").compile(r"^historian\.csv$")])
+    reportspush.push(src, remote)
+    assert "historian.csv" in tree(remote, "reports")
+
+
+@pytest.mark.parametrize("text,why", [
+    ("see /Users/someone/Code/x", "home path"), ("mail a.b@example.com", "email"),
+    ("key ghp_" + "a" * 30, "token"), ("sha " + "ab12" * 12, "token")])
+def test_leaky_report_is_refused(env, text, why):  # 3
+    src, remote, _ = env
+    (src / "reports/weekly/2027-W02.md").write_text(text + "\n")
+    r = reportspush.push(src, remote)
+    assert r["refused"] == {"reports/weekly/2027-W02.md": why}
+    assert tree(remote, "reports") == GOOD
+
+
+def test_main_and_others_untouched(env):  # 4
+    src, remote, _ = env
+    before = heads(remote)
+    reportspush.push(src, remote)
+    assert heads(remote) == before
+
+
+def test_author_is_the_noreply_identity(env):  # 5
+    src, remote, _ = env
+    reportspush.push(src, remote)
+    assert g(remote, "log", "-1", "--format=%ae", "reports") == NOREPLY
+
+
+def test_other_identity_is_refused(env, tmp_path, monkeypatch):  # 5
+    src, remote, _ = env
+    cfg = tmp_path / "bad"
+    cfg.write_text("[user]\n\temail = me@example.com\n")
+    monkeypatch.setenv("GIT_CONFIG_GLOBAL", str(cfg))
+    assert reportspush.push(src, remote)["result"] == "refused"
+
+
+def test_failed_push_then_backlog_in_one_commit(env):  # 6
+    src, remote, tmp = env
+    r = reportspush.push(src, str(tmp / "missing.git"))
+    assert r["result"] == "push_failed"
+    assert reportspush.main(["--src", str(src), "--remote", str(tmp / "missing.git")]) == 0
+    (src / "reports/weekly/2027-W02.md").write_text("week 2\n")
+    assert reportspush.push(src, remote)["result"] == "pushed"
+    assert g(remote, "rev-list", "--count", "reports") == "1"
+    assert "reports/weekly/2027-W02.md" in tree(remote, "reports")
+
+
+def test_nothing_new_makes_no_commit(env):  # 7
+    src, remote, _ = env
+    reportspush.push(src, remote)
+    assert reportspush.push(src, remote)["result"] == "nothing_new"
+    assert g(remote, "rev-list", "--count", "reports") == "1"
+
+
+def test_result_file_is_written(env):  # 8 (the morning script prints it)
+    src, remote, _ = env
+    assert reportspush.main(["--src", str(src), "--remote", remote]) == 0
+    assert json.loads((src / "reports-push.json").read_text())["result"] == "pushed"

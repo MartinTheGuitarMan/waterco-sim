@@ -127,8 +127,9 @@ Beyond that, the line between how the sim evolves and how the company evolves is
   budget, or double the budget and no plan; a good register from the start; no Copilot.
   - **One change at a time**, same seeds across start states, several seeds per start state, so a difference is not just luck. Start
     states, metrics and seeds are pre-registered before the runs.
-  - **Needs a fast mode.** At one sim week per night a sim year takes 52 nights. Rules and small local models for most roles, larger
-    models only for the hard decisions.
+  - **Not tied to the nightly pace.** One sim week per night is the owner's choice for the story, not a limit of the machine: the plant
+    core runs a sim year in about 17 seconds (see "Efficient first" under Platform). The model calls are what auto runs have to budget
+    for: rules and small local models for most roles, larger models only for the hard decisions.
   - **Read honestly.** The runs show what follows from the assumptions built into the sim, not how real plants behave. Good for
     surprises and questions, not proof that a strategy works.
 
@@ -185,6 +186,27 @@ Beyond that, the line between how the sim evolves and how the company evolves is
   protocols (MQTT → Telegraf → InfluxDB). Run it as a separate service and talk to it only over a protocol, never vendor its code
   (AGPL). Not before the ch. 1 baseline has settled; consider it when the plant model starts limiting the story, at the latest for the
   ch. 3 condition signals.
+- **[sim] [company]** **WNTR for the water network.** [USEPA/WNTR](https://github.com/USEPA/WNTR) (Revised BSD) is a Python package on the
+  EPANET engine: hydraulics, water quality, leaks and repairs. The same tool can sit on both sides, with different data:
+  - **Sim:** true pressures, flows and chlorine in every pipe, leaks and breaks as events, the true network with coordinates.
+  - **Company:** its own hydraulic model, built from its own drawings and register, errors included; what-if and resilience analysis;
+    repair strategies. Only if someone in the story decides they need it.
+  - **Bridge:** only what an instrument reads. The company's model never sees the sim's network file, and the gap between the two is
+    part of the story.
+  - The network is invented here; no real or published network is copied. New hydraulics change every number, so it comes between
+    chapters with acceptance checks set first, and with a start week on the list of dated changes.
+  - Alternative: [EPyT-Flow](https://github.com/WaterFutures/EPyT-Flow) (MIT), same engine, with ready-made sensor faults. Pick one.
+- **[sim]** **Open source first (owner, 2026-12-22).** Before building something general, look for a maintained open-source tool. Check
+  the licence (permissive: a dependency; AGPL: a separate service over a protocol), that it runs offline on the night host, and that it
+  replaces more code than it adds. WaterCo's own rules, characters and story stay our own code.
+- **[sim]** **Efficient first, measured (2026-12-22).** Timed on a small cloud machine, 5-minute steps, seed 1: 1 sim week 0.4 s,
+  4 weeks 1.3 s, 26 weeks 7.9 s, 52 weeks 16.9 s. The nightly replay from week 1 is therefore cheap and worth keeping, because it makes
+  the truth reproducible. So:
+  - **Measure a whole night before optimising**, split into plant core, model calls, historian and reports. Model calls are the likely
+    cost, but nobody has measured them yet.
+  - **Then the largest part first.** For many auto runs: one process per run across the cores; if the core itself becomes the limit,
+    compile its time loop (e.g. Numba) before rewriting anything.
+  - **Same answer, faster.** The replay digests must not change because of a speed-up.
 - **[sim]** **Phone push for tier 3/4 reminders**, if the morning report is not enough.
 - **[sim]** **Inference engine watch**, a periodic check that the local inference stack is still the best available.
 - **[sim]** **Engineering picks up its own work.** Inbox items and decisions addressed to engineering are picked up from the repo and

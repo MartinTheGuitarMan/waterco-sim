@@ -20,3 +20,6 @@ No inbox item was written; the owner asked for all core steps (2026-12-22, "Do a
   9, 15. As before: replay digests and report files of sim weeks 1 to 3 unchanged; no model involved.
   14. A job whose part is not in the ontology is refused, and so is a part without a lead time or a level on the shelf.
 - **If a check fails, it is reported. Nothing is tuned to pass.**
+
+## Amendment 2026-12-22, before any check had been run
+TLDR: The supplier now promises 14 days for bearing sets and seal kits and 75 for a motor, because with 7 and 60 three deliveries in four came late, which would not happen in a real plant. True lead times and all checks are unchanged.

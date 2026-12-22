@@ -8,7 +8,7 @@ import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent.parent
-FACTS_FILE, CREW_FILE = "org/how-we-work.csv", "org/crew.csv"
+FACTS_FILE, CREW_FILE, SPARES_FILE = "org/how-we-work.csv", "org/crew.csv", "org/spares.csv"
 LOG_COLUMNS = ["entry_id", "asset_id", "symptom", "cause", "fix", "time", "spares"]  # what the sim can write in a log
 
 
@@ -97,7 +97,8 @@ def _table(root, file, header, key):
 
 
 class Company:
-    def __init__(self, facts, crew):
+    def __init__(self, facts, crew, spares=None):
+        self.spares = spares or {}  # {part: {week: how many to keep on the shelf}}
         self.facts, self.crew = facts, crew  # {fact: {week: text}}, {person: {week: row}}
         self._read = {k: {w: KINDS[k](v) for w, v in ws.items()} for k, ws in facts.items()}
 
@@ -121,21 +122,27 @@ class Company:
     def person(self, name, hour=0.0):
         return self._at(self.crew[name], hour)
 
+    def keep(self, part, hour=0.0):
+        """How many of a part the company keeps on the shelf."""
+        return self._at(self.spares[part], hour)
+
     def table(self):
         """Everything as plain text for the night's memory: {name: {week: value}}."""
         out = {f"fact {k}": {str(w): v for w, v in ws.items()} for k, ws in self.facts.items()}
         out.update({f"person {k}": {str(w): "; ".join(r[c] for c in CREW_HEADER[1:-1]) for w, r in ws.items()} for k, ws in self.crew.items()})
+        out.update({f"spares {k}": {str(w): str(v) for w, v in ws.items()} for k, ws in self.spares.items()})
         return out
 
 
 FACTS_HEADER = ["fact", "value", "from_week", "note"]
 CREW_HEADER = ["person", "role", "mechanical", "electrical", "on-call habit", "from_week"]
+SPARES_HEADER = ["part", "keep on the shelf", "from_week", "note"]
 _cache = {}
 
 
 def load(root=ROOT):
-    """The two files, checked. Every problem is reported at once."""
-    paths = [Path(root) / FACTS_FILE, Path(root) / CREW_FILE]
+    """The three files, checked. Every problem is reported at once."""
+    paths = [Path(root) / FACTS_FILE, Path(root) / CREW_FILE, Path(root) / SPARES_FILE]
     key = tuple((str(p), p.stat().st_mtime_ns, p.stat().st_size) if p.is_file() else str(p) for p in paths)
     if key in _cache:
         return _cache[key]
@@ -162,8 +169,17 @@ def load(root=ROOT):
                 bad.append(f"{CREW_FILE}: {name}: role must be one of {', '.join(ROLES)}, got {r['role']!r}")
             if not {r["mechanical"], r["electrical"]} <= {"yes", "no"}:
                 bad.append(f"{CREW_FILE}: {name}: mechanical and electrical must be yes or no")
+    spares, more = _table(root, SPARES_FILE, SPARES_HEADER, "part")
+    bad += [f"{SPARES_FILE}: {b}" for b in more]
+    for part, weeks in spares.items():
+        if 1 not in weeks:
+            bad.append(f"{SPARES_FILE}: {part!r} has no value for week 1")
+        for r in weeks.values():
+            if not re.fullmatch(r"[0-9]+", r["keep on the shelf"]):
+                bad.append(f"{SPARES_FILE}: {part!r}: keep on the shelf must be a whole number from 0 up, got {r['keep on the shelf']!r}")
     if not bad:
-        co = Company({k: {w: r["value"] for w, r in ws.items()} for k, ws in raw.items()}, crew)
+        co = Company({k: {w: r["value"] for w, r in ws.items()} for k, ws in raw.items()}, crew,
+                     {k: {w: int(r["keep on the shelf"]) for w, r in ws.items()} for k, ws in spares.items()})
         for w in sorted({w for t in (raw, crew) for ws in t.values() for w in ws}):
             h = 168.0 * (w - 1)
             for e in co.fact("on-call rota", h):

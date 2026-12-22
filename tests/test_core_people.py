@@ -26,7 +26,7 @@ def crew(co=CO, **trades):
         if ws[1]["role"] == "tech":
             t = trades.get(p)
             ws[1].update(role="tech" if t else "left", mechanical="yes" if t and "m" in t else "no", electrical="yes" if t and "e" in t else "no")
-    return company.Company(co.facts, rows)
+    return company.Company(co.facts, rows, co.spares)
 
 
 @pytest.fixture(scope="module")

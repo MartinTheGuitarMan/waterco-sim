@@ -94,7 +94,7 @@ def test_5_broken_files_are_refused(tmp_path, swap, add, crew, why):
         company.load(firm(tmp_path, *([swap] if swap else []), add=add, crew=crew))
 
 
-@pytest.mark.parametrize("name", (company.FACTS_FILE, company.CREW_FILE))
+@pytest.mark.parametrize("name", (company.FACTS_FILE, company.CREW_FILE, company.SPARES_FILE))
 def test_5_a_missing_file_is_refused(tmp_path, name):
     (firm(tmp_path) / name).unlink()
     with pytest.raises(company.CompanyError, match="is missing"):

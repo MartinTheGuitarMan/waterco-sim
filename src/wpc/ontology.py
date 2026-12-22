@@ -35,8 +35,11 @@ def check(o):
     for j, d in jobs.items():
         bad += [f"job {j!r}: {k} is missing" for k in ("renews", "age_left", "hours") if k not in d]
         bad += [f"job {j!r}: unknown failure mode {m!r}" for m in d.get("renews", []) if m not in modes]
+        if d.get("part") is not None and d["part"] not in o.get("parts", {}):
+            bad.append(f"job {j!r}: unknown part {d['part']!r}")
         if set(d.get("age_left", {})) != {"good", "poor"}:
             bad.append(f"job {j!r}: age_left needs good and poor")
+    bad += [f"part {p!r} has no {k}" for p, d in o.get("parts", {}).items() for k in ("lead_days", "promised_days") if k not in d]
     return bad
 
 

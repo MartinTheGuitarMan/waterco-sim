@@ -81,7 +81,7 @@ def test_reminders(tmp_path):
     steps = [report.reminders(9, 0, 9, False, skipped3=k)[0] for k in range(6)]
     assert len(set(steps[:4])) == 4 and steps[4] == steps[5] == steps[3]
     (tmp_path / "org").mkdir()
-    for f in (company.FACTS_FILE, company.CREW_FILE):
+    for f in (company.FACTS_FILE, company.CREW_FILE, company.SPARES_FILE):
         (tmp_path / f).write_text((ROOT / f).read_text().replace("tier 3 meetings,2,", "tier 3 meetings,5,"))
     assert report.reminders(2, 0, 0, False, co=company.load(tmp_path)) == []
 

@@ -12,7 +12,7 @@ import numpy as np
 
 from . import company, ontology, worklog
 
-STEPS = {1: "core-1-ageing", 2: "core-2-noticing", 3: "core-3-people"}
+STEPS = {1: "core-1-ageing", 2: "core-2-noticing", 3: "core-3-people", 4: "core-4-parts"}
 NOT_COMPARABLE = "Key figures from this week on are not comparable with earlier weeks."
 
 
@@ -57,6 +57,9 @@ class Core:
         self.people = people or ontology.people()
         self.crew_rng, self.jobs, self.finished, self.backlog = random.Random(f"core crew {seed}"), [], [], []
         self.seed, self._busy, self._away = seed, {}, {}
+        self.part_rng, self.shelf, self.orders, self.delivered = random.Random(f"core parts {seed}"), None, [], []
+        if missing := set(self.o["parts"]) - set(self.co.spares):
+            raise company.CompanyError(f"{company.SPARES_FILE}: no level for {', '.join(sorted(missing))}")
         self._pm_day = -1
 
     def on(self, step, t):
@@ -248,6 +251,56 @@ class Core:
             x["states"].append(("assessed", t, assessed[0], "it got worse while it waited: " + assessed[1]))
         else:
             d["job"] = self.add_job(t, d["i"], mode, hours, ready, who, why, urgent, d, assessed)
+            if self.on(4, t) and spec.get("part"):
+                self.claim(d["job"], spec["part"], t)
+
+    # step 4: parts
+    def claim(self, x, part, t):
+        """Set a part aside for a job, or let the job wait for one. What is used is ordered again."""
+        x["part"] = part
+        if self.shelf[part] > 0:
+            self.shelf[part] -= 1
+            x["got_part"] = t
+        else:
+            x["got_part"] = None
+            x["states"].append(("waiting", t, "the store", f"no {part} on the shelf"))
+        self.restock(part, t)
+
+    def restock(self, part, t):
+        """Order up to the level the company keeps, counting what is already promised to waiting jobs."""
+        short = sum(1 for x in self.jobs if x.get("part") == part and x["got_part"] is None)
+        coming = sum(1 for o in self.orders if o["part"] == part)
+        for _ in range(self.co.keep(part, t) + short - self.shelf[part] - coming):
+            p = self.o["parts"][part]
+            self.orders.append(dict(part=part, ordered=t, promised=t + 24 * p["promised_days"], arrives=t + 24 * self.part_rng.uniform(*p["lead_days"])))
+
+    def deliveries(self, t):
+        if self.shelf is None:
+            self.shelf = {p: self.co.keep(p, t) for p in self.o["parts"]}
+        elif t // 168 != self._week:   # the company may have changed what it keeps
+            for p in self.shelf:
+                self.restock(p, t)
+        self._week = t // 168
+        for o in [o for o in self.orders if o["arrives"] <= t]:
+            self.orders.remove(o)
+            self.delivered.append(o)
+            wait = [x for x in self.jobs if x.get("part") == o["part"] and x["got_part"] is None]
+            if wait:
+                x = min(wait, key=lambda x: (not x["urgent"], x["told"]))
+                x["got_part"] = t
+                x["states"].append(("waiting", t, "the store", f"the {o['part']} has come, now for a tech"))
+            else:
+                self.shelf[o["part"]] += 1
+
+    def waiting_for_parts(self):
+        """What the company knows: pump, part and the supplier's promise. The first job in line gets the first promise."""
+        out, promises = [], {}
+        for o in sorted(self.orders, key=lambda o: o["promised"]):
+            promises.setdefault(o["part"], []).append(o["promised"])
+        for x in sorted((x for x in self.jobs if x.get("part") and x["got_part"] is None), key=lambda x: (not x["urgent"], x["told"])):
+            dates = promises.get(x["part"], [])
+            out.append((x["asset_id"], x["part"], dates.pop(0) if dates else None))
+        return out
 
     def on_shift(self, t):
         return (t // 24) % 7 < 5 and company.wait_for_day_shift(t, self.co) == 0
@@ -269,7 +322,7 @@ class Core:
 
     def dispatch(self, t):
         """Urgent jobs first, then in the order they became ready. Nobody ranks the rest."""
-        waiting = sorted((x for x in self.jobs if x["person"] is None and x["ready"] <= t), key=lambda x: (not x["urgent"], x["ready"], x["told"]))
+        waiting = sorted((x for x in self.jobs if x["person"] is None and x["ready"] <= t and x.get("got_part", t) is not None), key=lambda x: (not x["urgent"], x["ready"], x["told"]))
         if not waiting:
             return
         on = self.on_shift(t)
@@ -356,6 +409,8 @@ class Core:
 
     def step(self, t, dt):
         self.now = t
+        if self.on(4, t):
+            self.deliveries(t)
         if self.on(3, t):
             self.people_work(t, dt)
             if t // 24 != (t - dt) // 24:

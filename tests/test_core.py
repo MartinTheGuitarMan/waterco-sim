@@ -19,7 +19,7 @@ def firm(*changes_):
     facts = copy.deepcopy(CO.facts)
     for name, value, week in changes_:
         facts[name] = {w: v for w, v in facts[name].items() if w < week} | {week: str(value)}
-    return company.Company(facts, CO.crew)
+    return company.Company(facts, CO.crew, CO.spares)
 
 
 NO_PM = firm(("PM interval (days)", 0, 1))

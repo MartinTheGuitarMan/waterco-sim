@@ -315,3 +315,13 @@ Jobs waiting, by quarter: full crew 0.3, 0.5, 0.6, 0.6; one tech per trade with 
 **Read honestly.** With the full crew there is hardly any queue, because half a day on 34 pumps is plenty; whether half is right is the owner's to say. The traits and the travel times are guesses.
 Weekends count as ordinary days for the on-call rule, as before: it can say "next day shift" on a Friday, and nobody comes until Monday.
 **Decision.** Step 4 next.
+
+
+## 2026-12-22: matrix core step 4, parts and waiting (build session)
+TLDR: A repair now needs its part, and an empty shelf means waiting for the supplier, because until now every part was always there.
+**Built.** Shelf, orders, promises and true lead times in `wpc.core`; what is kept on the shelf in `org/spares.csv`; "Waiting for parts" in the shift report. Checks first, in `decisions/matrix-core-step-4-acceptance.md`, with one amendment made after a first look at the deliveries and before any check was run.
+**Result.** All checks pass. No motor on the shelf against one: 585 pump-days out of service a year against 330 (77 % more), failures 85 against 88. Sim weeks 1 to 3 are unchanged.
+**Read honestly.** Parts now dominate the downtime: without step 4 it was 26 pump-days a year. Nearly all of it is motors: eight burn out a year, a new one takes 40 to 110 days, and one is kept.
+With two, three and four kept (5 seeds), windings cost 148, 31 and 13 pump-days a year. The lead times and the level are both guesses, so this says how the sim behaves, not what WaterCo should buy. That is the company's to find and decide.
+The failures check passed at 4.1 % against a limit of 5 %: pumps that stand still do not wear.
+**Decision.** Step 5 next.

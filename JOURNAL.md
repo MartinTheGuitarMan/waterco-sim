@@ -260,3 +260,14 @@ TLDR: Checked Viktor's work order against the truth and fixed the KPI, dashboard
 **Finding 3, and what it hid.** The subheadings are published. The dashboard had the same confusion: its card read the second table, so it showed the Copilot arm's 21,650 SEK as the log's cost.
 **Finding 5.** The shift report says the walkdown is under way until its report is in the repo. The dashboard now waits for the same report; it would otherwise have shown the walkdown's numbers after tonight's run.
 **Not done.** The walkdown report itself is run by hand in sim week 3.
+
+
+## 2026-12-22: level pilot built and smoke-run on dev seeds 41-45 (build session)
+TLDR: Built the pilot station, arms, scoring and verdict code and ran them on dev seeds 41-45, because the approved criteria want a smoke before any locked seed; the chain works, no locked seed was run, and the smoke points the way I predicted.
+**Built (branch `pilot/level-virtual-sensors`).** `wpc.pilotsim` (the station), `wpc.pilot` (arms L and R), `wpc.pilotscore`, `wpc.pilotverdict`; the nine tests of section 8 and more, 324 green. The study simulator got optional inputs; its output for studies 1 and 1b is byte-identical.
+**Smoke.** 2026-12-22, night host, own checkout at 87d4b7e, 120 runs, about 40 s for five seeds in parallel. Run twice: the first showed arm R counting an alarm as open across a restart, fixed with a test (arm L unchanged). Arm L, company, first wear: D 20 % 10/10 in 4.3 d, D 10 % 9/10 in 12.7 d, right pump 68 %, 0.35 false alarms per pump-month. Lab: 10/10, 10/10, right pump 100 %, 0.17. Second wear, company: right pump 33 %, D 20 % delay 10 d. R finds less than L. The labels swapped after 379 of 743 outages that could be judged. Word on dev seeds: "Finds the wear, not the pump" (a code check, not a verdict).
+**Two things found, neither changed.**
+1. **The frozen front end drifts in long runs.** When the source tank falls fast, noise makes some one-minute drops pass 4.5 cm; the cleaning takes them for sensor steps and splices them out. All go the same way, so the measured lift slides, by up to 2.4 m in 140 days in one dev run, and the deficit with it (3-4 %). It is in studies 1 and 1b too, over 63 days, inside their scored results. It explains the lab's false alarms I looked at. The pilot tests 1b's method as frozen, so it stays; `docs/recipe-pump-wear-from-levels.md` has the same rule in step 1 and should get a warning.
+2. **The 3-day limit for a stale alarm is tight.** A pump makes 2-4 runs in 3 days and an alarm needs 3 healthy ones to clear, so the limit is partly a coin flip. It adds about 0.03 false alarms per pump-month. My rule, approved, kept.
+**Read honestly.** Five seeds, 10 worn runs per level: wide intervals, nothing here counts. Nothing was tuned.
+**Decision.** Ready for the one locked run of seeds 401-430. It waits for the owner's go.

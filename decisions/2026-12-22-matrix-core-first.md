@@ -2,16 +2,18 @@
 
 Decided by: the owner. Sim layer only; the company never sees this. Basis: `docs/design/matrix-core-v2.md`.
 
-TLDR: Building the maintenance physics before other new sim capabilities, because today maintenance cannot prevent a failure and
-everything built on top would rest on that.
+TLDR: Building a solid sim core before other new sim capabilities, because today maintenance cannot prevent a failure, work has no flow, and
+people only appear when the log is written.
 
 ## Decision
-1. **Matrix core v2 is approved as the direction.** Steps 1 (virtual age, PM that works) and 2 (inspections, early repair) are in place before chapter 2.
-2. **Order:** step 1, step 2, then crew hours and backlog, spares and lead times, and root causes that return. One item at a time.
-3. **Other new sim capabilities wait until steps 1 and 2 are in:** WNTR, the sim ontology, the map and 3D views, Miravo, Autopilot and reruns from
-   other start states. They stay on the roadmap.
-4. **Not affected:** bug fixes, the list of dated changes (the core needs it), and what the company has already decided.
-5. **Built switched off.** Each step gets its start week from the owner. No week that has already run changes.
+1. **What the core is:** one that enables a proper maintenance flow and system. Physics, flow and people, not physics alone.
+2. **Realistic things and people are a main pillar of the Matrix.** A new capability that makes either less believable does not go in.
+3. **Matrix core v2 is approved as the direction,** in five steps, one item at a time: ageing and PM that works; noticing, inspections and early repair;
+   the work-order flow with people; parts and waiting; root causes that return.
+4. **The core comes before chapter 2, and before other new sim capabilities:** WNTR, the sim ontology, the map and 3D views, Miravo, Autopilot and
+   reruns from other start states. They stay on the roadmap.
+5. **Not affected:** bug fixes, the list of dated changes (the core needs it), and what the company has already decided.
+6. **Built switched off.** Each step gets its start week from the owner. No week that has already run changes.
 
 ## Open
 - The level pilot (`decisions/2026-12-22-tier3-level-pilot.md`) measures wear, and the core changes how wear behaves. The owner decides whether

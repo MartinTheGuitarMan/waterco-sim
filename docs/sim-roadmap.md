@@ -133,12 +133,14 @@ Beyond that, the line between how the sim evolves and how the company evolves is
   - **Read honestly.** The runs show what follows from the assumptions built into the sim, not how real plants behave. Good for
     surprises and questions, not proof that a strategy works.
 
-## Maintenance physics (matrix core v2)
+## Matrix core v2: physics, flow and people
 - **[sim]** **First in line (owner, 2026-12-22): [`docs/design/matrix-core-v2.md`](design/matrix-core-v2.md).** Other new sim capabilities wait
-  until steps 1 and 2 are in (`decisions/2026-12-22-matrix-core-first.md`). Today maintenance cannot prevent a
+  until the core is done (`decisions/2026-12-22-matrix-core-first.md`). Today maintenance cannot prevent a
   failure; the new core builds failures from age, work quality, inspections, crew hours, parts and root causes, on published models.
-- **Order:** (1) virtual age and PM effect, (2) inspections and early repair, (3) crew hours and backlog, (4) spares and lead times,
-  (5) root causes that return. Steps 1 and 2 before any Autopilot comparison.
+- **Main pillar (owner, 2026-12-22):** things and people in the company are realistic. The core carries a proper maintenance flow, done by people
+  with skills, shifts, habits and bad days.
+- **Order:** (1) ageing, and PM that works, (2) noticing, inspections and early repair, (3) the work-order flow with people, (4) parts and
+  waiting, (5) root causes that return. All before chapter 2 and any Autopilot comparison.
 - **Later:** standby pumps that do not start, secondary damage, waiting for new equipment (approval, delivery, planned stop, IT/OT clearance).
 - **[company]** **A real CMMS** ([Atlas](https://github.com/Grashjs/cmms), AGPL, as a separate service), only when someone at WaterCo has
   outgrown the Excel log.

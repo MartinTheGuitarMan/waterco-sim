@@ -1,8 +1,9 @@
-# Matrix core v2: maintenance physics
+# Matrix core v2: physics, flow and people
 
-TLDR: In today's sim, maintenance cannot prevent a failure, so a good strategy and a bad one score almost the same. This proposes a core
-where failures follow from what the company does, built on published models. A small sketch of it behaves as hoped in three ways and misses
-in one. Status: **approved as the direction 2026-12-22** (`decisions/2026-12-22-matrix-core-first.md`). Sim layer only; the company never sees this document.
+TLDR: In today's sim, maintenance cannot prevent a failure, and people only appear when the log is written. This describes a core that carries
+a proper maintenance system: **physics** (failures follow from what is done), **flow** (work travels from first sign to lesson learned) and
+**people** (who behave like people). Realistic things and people are a main pillar of the Matrix (owner, 2026-12-22).
+Status: **approved as the direction 2026-12-22** (`decisions/2026-12-22-matrix-core-first.md`). Sim layer only; the company never sees this document.
 
 ## 1. What the core does today
 Read from `src/wpc/world.py`, `worklog.py` and `kpi.py`:
@@ -15,6 +16,9 @@ Read from `src/wpc/world.py`, `worklog.py` and `kpi.py`:
 | Every fault runs its full course before it is repaired | Nobody can gain from finding it early |
 | Every repair removes the fault completely | Nothing comes back; a root cause analysis has nothing to find |
 | Parts and people are always available | No waiting for parts; no backlog |
+| The repair happens first; a technician is then drawn at random to sign it (`author_for`) | One person can be in two places; skill, shift and workload change nothing |
+| A person's traits shape the log text and whether Copilot is believed, not the work | Leif's 28 years make no pump run longer |
+| Work has no states: no request, plan, schedule or follow-up | No flow to improve, and nothing to learn from |
 
 The idea to replace the first row with is DuPont's: a figure like MTBF is the result of management decisions, not a fixed parameter [1].
 
@@ -42,6 +46,37 @@ supplier's promise; the true date stays in the sim.** Approval, delivery, a plan
 
 **2.7 The loops.** Less prevention frees hours now and brings more failures later. Pressure to fix fast crowds out improvement; Repenning
 and Sterman describe this for process improvement in general [11]. It should *emerge* from 2.1 to 2.6, not be coded in.
+
+## 2b. The flow
+Every job is one work order that moves through states, and each move has a person, a time and a reason:
+
+| State | Who | What can go wrong |
+|---|---|---|
+| Noticed | operator on a round, tech, alarm, inspection | missed, or noticed and never reported |
+| Reported | the person who noticed | vague, late, wrong asset |
+| Assessed | duty engineer, tier 1 | wrong priority; safety gate |
+| Planned | engineer or tech | no plan, wrong part, wrong estimate |
+| Waiting | nobody, and that is the point | part, planned stop, access, approval, people |
+| Scheduled | tier 1, with production | moved again and again |
+| Done | tech with the right skill, on shift | rushed, half done, new defect planted |
+| Closed | the same tech | "fixed" |
+| Learned from | engineer | never happens |
+
+The company sees only what gets written down. The true states and times stay in the sim, so the gap between them is measurable. MTTR then has real
+parts: noticing, deciding, waiting and working. Which states WaterCo formally *uses* is the company's decision; in chapter 1 it has an Excel log.
+
+## 2c. The people
+The cast file stays the only source: the same sheet drives the meetings and the data.
+- **Time.** Shifts, working hours, travel to stations, leave and sick days. One person does one job at a time.
+- **Skill per kind of work,** not one number. It sets the time a job takes, its quality and the chance of the right diagnosis. Leif hears a bearing early
+  and writes "fixed"; Viktor writes well and needs help with the coupling. Doing and writing are separate traits.
+- **Judgement and habit.** What someone notices, whether they say so, when they call for help, which corners go when the day is full.
+- **State.** Workload, fatigue, morale and floor credibility (already on the roadmap) move slowly and act through the points above.
+- **Learning.** Skill grows with practice and with working in pairs, and leaves when a person leaves.
+- **Rules first.** Traits and states act through seeded rules. Language models write and speak for the characters; they do not decide how a repair went.
+- **Fair people.** Traits come from the person's background and experience in the cast file, never from age, gender or origin as such.
+
+The structure in 2b and 2c is our own design, to be checked by the owner against his experience, not taken from a paper.
 
 ## 3. Does it behave? A sketch
 [`matrix_core_sketch.py`](matrix_core_sketch.py): 40 pumps, four failure modes, day steps, 10 years, 20 seeds, invented numbers. It is not
@@ -89,15 +124,19 @@ parameters were not tuned towards the DuPont result.
 7. **Limits.** With β = 1 and a = 1, the failure rate matches today's constant rate, within a tolerance set in advance.
 8. **Independent check.** Virtual-age results agree with RePyability [12] on a single-pump case.
 9. **History kept.** Replay digests of all weeks before the start week are unchanged.
-10. **No leaks.** No company report, KPI or dashboard text shows virtual age, root cause or the true delivery date.
+10. **One fault, end to end.** Any fault can be traced from first sign to closed job, with a person, a time and a reason at each step.
+11. **Nobody in two places.** No person works outside their shift (unless called in), on two jobs at once, or without the skill the job needs.
+12. **People matter.** The same week with a different crew gives a different result, in the direction the cast file says.
+13. **It reads true.** The owner reads a week of traced work orders and marks what would not happen in a real plant. This is a judgement, recorded as one.
+14. **No leaks.** No company report, KPI or dashboard text shows virtual age, root cause or the true delivery date.
 
 ## 5. How it gets in
 - **Own core, borrowed structure.** WOMBAT [13] (Apache 2.0) simulates wind farm maintenance with Weibull failures, crews, travel and
   mobilisation. In its code we found no spare-part stock or repair quality, and it is built around turbines. Learn from its layout; do not depend on it.
-- **In steps,** each with a start week on the list of dated changes: (1) virtual age and PM effect, (2) inspections and early repair, (3) crew
-  hours and backlog, (4) parts and lead times, (5) root causes.
-- **When:** between chapters. It changes every failure from its start week on, so KPIs before and after are not comparable.
-- **Before Autopilot.** Comparing strategies means little until steps 1 and 2 are in.
+- **In steps,** each with a start week on the list of dated changes: (1) ageing, and PM that works, (2) noticing, inspections and early repair, (3) the
+  work-order flow with people, hours, skills and backlog, (4) parts and waiting, (5) root causes that return. The core is done when all five are in.
+- **When:** before chapter 2. It changes every failure from its start week on, so KPIs before and after are not comparable.
+- **Before Autopilot.** Comparing strategies means little until the core is done.
 
 ## 6. Limits
 - The equations are published; every parameter is invented. Results show what follows from our assumptions, not how real pumps behave.

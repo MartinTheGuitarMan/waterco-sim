@@ -133,6 +133,15 @@ Beyond that, the line between how the sim evolves and how the company evolves is
   - **Read honestly.** The runs show what follows from the assumptions built into the sim, not how real plants behave. Good for
     surprises and questions, not proof that a strategy works.
 
+## Maintenance physics (matrix core v2)
+- **[sim]** **Proposal: [`docs/design/matrix-core-v2.md`](design/matrix-core-v2.md)**, waiting for the owner. Today maintenance cannot prevent a
+  failure; the proposal builds failures from age, work quality, inspections, crew hours, parts and root causes, on published models.
+- **Order:** (1) virtual age and PM effect, (2) inspections and early repair, (3) crew hours and backlog, (4) spares and lead times,
+  (5) root causes that return. Steps 1 and 2 before any Autopilot comparison.
+- **Later:** standby pumps that do not start, secondary damage, waiting for new equipment (approval, delivery, planned stop, IT/OT clearance).
+- **[company]** **A real CMMS** ([Atlas](https://github.com/Grashjs/cmms), AGPL, as a separate service), only when someone at WaterCo has
+  outgrown the Excel log.
+
 ## Two ontologies and a bridge
 - **[sim] [for ch. 4]** **They are already emerging.** Nobody designed them; they came out of the work. Write them down once, from
   what exists, not from a blank page.

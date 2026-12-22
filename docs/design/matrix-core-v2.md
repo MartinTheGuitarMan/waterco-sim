@@ -1,0 +1,119 @@
+# Matrix core v2: maintenance physics (proposal)
+
+TLDR: In today's sim, maintenance cannot prevent a failure, so a good strategy and a bad one score almost the same. This proposes a core
+where failures follow from what the company does, built on published models. A small sketch of it behaves as hoped in three ways and misses
+in one. Status: **proposal, waiting for the owner.** Sim layer only; the company never sees this document.
+
+## 1. What the core does today
+Read from `src/wpc/world.py`, `worklog.py` and `kpi.py`:
+
+| Today | Consequence |
+|---|---|
+| Every pump draws faults at the same constant rate (4.25 per pump and year, about one per 2,060 h) | MTBF is mostly an input. The sim week 2 report showed 1,904 h |
+| Preventive jobs are written in the log but do not touch the pump | PM has no effect, good or bad |
+| Install year, running hours and starts do not affect faults | A pump from 1994 fails as often as one from 2022 |
+| Every fault runs its full course before it is repaired | Nobody can gain from finding it early |
+| Every repair removes the fault completely | Nothing comes back; a root cause analysis has nothing to find |
+| Parts and people are always available | No waiting for parts; no backlog |
+
+The idea to replace the first row with is DuPont's: a figure like MTBF is the result of management decisions, not a fixed parameter [1].
+
+## 2. The proposed core
+**2.1 Defects arrive with age, per failure mode.** Each pump keeps a *virtual age* v per failure mode. Defects arrive with a Weibull hazard,
+h(v) = (β/η)(v/η)^(β−1). β > 1 wears out, β = 1 is random, β < 1 is early-life trouble. Nowlan and Heap found several distinct patterns, most of them
+not related to age [2]; their percentages describe one airline's items in 1968 [3], so we borrow the shapes, never the numbers.
+
+**2.2 Work changes the age.** After a job, v becomes a·v: a = 0 is as good as new, a = 1 as bad as old. This is Kijima's general repair
+[4], later extended to cover preventive and corrective work together [5]. The factor depends on how the work was done: planned or rushed,
+right part or not, who did it.
+
+**2.3 A defect takes time to become a failure.** Delay-time modelling splits the process in two: new to detectable defect, then
+defect to failure [6, 7]. This is the P-F interval, and the core already has the second stage. New: an inspection can find the defect in time.
+
+**2.4 Inspections and jobs are done by people.** Published versions cover false alarms, missed defects and shortcuts under pressure [8], and
+defects planted by the inspection itself [9]. This is where `log_quality`, morale and "PM done" meet the physics.
+
+**2.5 Causes that come back.** Each defect may carry a root cause (misalignment, wrong seal material, standstill between doses). If only the
+part is changed, the cause stays and keeps η short. This part is our own design, not taken from a paper.
+
+**2.6 Parts, people and waiting.** Jobs compete for crew hours and parts. The shelf follows simple order-up-to rules, which one review
+recommends over the complicated optimisation models it surveys [10]. Lead times vary and are seeded. **The company sees the
+supplier's promise; the true date stays in the sim.** Approval, delivery, a planned stop and installation are separate waits, for spares and new equipment alike.
+
+**2.7 The loops.** Less prevention frees hours now and brings more failures later. Pressure to fix fast crowds out improvement; Repenning
+and Sterman describe this for process improvement in general [11]. It should *emerge* from 2.1 to 2.6, not be coded in.
+
+## 3. Does it behave? A sketch
+[`matrix_core_sketch.py`](matrix_core_sketch.py): 40 pumps, four failure modes, day steps, 10 years, 20 seeds, invented numbers. It is not
+the sim. ± is two standard errors.
+
+**Keeping against cutting PM and inspections after year 3** (difference per year):
+
+| Time after the cut | Failures | Crew hours |
+|---|---|---|
+| 0–3 months | +13 ±8 | −801 ±128 |
+| 12–24 months | +44 ±4 | −243 ±71 |
+| 4–7 years | +55 ±2 | −18 ±41 |
+
+The saving is real in the first quarter and gone after four years, while the failures stay. **Behaves as hoped.**
+
+**One policy at a time** (uptime against a purely reactive plant, percentage points):
+
+| Policy | Normal crew (26 h/day) | Stretched crew (8 h/day) |
+|---|---|---|
+| Inspect more, only | +1.40 ±0.18 | +1.47 ±0.25 |
+| Plan, only | 0 | 0 |
+| PM, only | +0.85 ±0.18 | +2.08 ±0.29 |
+| All together | +1.64 ±0.17 | +3.02 ±0.24 |
+
+All together is best, as in DuPont's model. **But two things are missing.** In DuPont's model, more predictive and preventive work *alone* lowered
+uptime by 2.4 %, because inspections took mechanics from repairs and what they found was not scheduled [1]. Here it helps. DuPont also reports
+strong synergy; here the whole is not more than the sum of its parts. The likely reason: the sketch always puts repairs before inspections,
+so nothing is crowded out. In the real core, priority must be a decision somebody makes. ("Plan, only" is zero by construction: with no
+inspections there is nothing to plan.)
+
+**No spare motor on the shelf:** pump-days down per year go from 132 to 349, with about the same number of failures. **Behaves as hoped.**
+Lead time shows up in downtime, not in MTBF.
+
+The first run gave wrong answers (80 % uptime) because of an ordering bug in the sketch; the numbers above are after the fix. The
+parameters were not tuned towards the DuPont result.
+
+## 4. Acceptance checks, before any code
+1. **PM matters.** With the same seeds, removing PM changes the failure count.
+2. **The slow slide.** Cutting prevention saves hours in the first quarter, and the saving is gone within a set number of years.
+3. **DuPont's puzzle.** With a stretched crew and inspections put first, inspecting more without planning is worse than doing nothing. If this
+   cannot be shown, say so in the journal; do not tune until it appears.
+4. **Early beats late.** A defect found early costs less in hours and downtime than the same defect run to failure.
+5. **Causes return.** Changing a seal without removing its cause gives a new seal failure sooner than removing the cause.
+6. **Parts matter.** A missing long-lead part lengthens downtime and leaves the failure count about the same.
+7. **Limits.** With β = 1 and a = 1, the failure rate matches today's constant rate, within a tolerance set in advance.
+8. **Independent check.** Virtual-age results agree with RePyability [12] on a single-pump case.
+9. **History kept.** Replay digests of all weeks before the start week are unchanged.
+10. **No leaks.** No company report, KPI or dashboard text shows virtual age, root cause or the true delivery date.
+
+## 5. How it gets in
+- **Own core, borrowed structure.** WOMBAT [13] (Apache 2.0) simulates wind farm maintenance with Weibull failures, crews, travel and
+  mobilisation. In its code we found no spare-part stock or repair quality, and it is built around turbines. Learn from its layout; do not depend on it.
+- **In steps,** each with a start week on the list of dated changes: (1) virtual age and PM effect, (2) inspections and early repair, (3) crew
+  hours and backlog, (4) parts and lead times, (5) root causes.
+- **When:** between chapters. It changes every failure from its start week on, so KPIs before and after are not comparable.
+- **Before Autopilot.** Comparing strategies means little until steps 1 and 2 are in.
+
+## 6. Limits
+- The equations are published; every parameter is invented. Results show what follows from our assumptions, not how real pumps behave.
+- Sources marked (abstract) were not read in full. Read them before building the part that rests on them.
+
+## Sources
+1. W. Ledet, *The Manufacturing Game*, talk at the Goal/QPC TQM Conference, Boston, 1994. [reliabilityweb.com](https://reliabilityweb.com/articles/entry/the_manufacturing_game). Also W. Ledet and M. Paich, 1994.
+2. F. S. Nowlan and H. F. Heap, *Reliability-Centered Maintenance*, United Airlines / US Department of Defense, 1978, AD-A066579. Read through [3].
+3. Reliable Media, *The Six Failure Patterns: Nowlan and Heap Explained*, 2026. [reliamag.com](https://reliamag.com/guides/six-failure-patterns-nowlan-heap/)
+4. M. Kijima, "Some results for repairable systems with general repair", *Journal of Applied Probability* 26(1), 89–102, 1989. [cambridge.org](https://cambridge.org/core/journals/journal-of-applied-probability/article/abs/some-results-for-repairable-systems-with-general-repair/5C7C34E2AA37E1908CCFC85FE5921EB4) (abstract)
+5. "Imperfect maintenance in a generalized competing risks framework", *Journal of Applied Probability*. [cambridge.org](https://resolve-he.cambridge.org/core/journals/journal-of-applied-probability/article/imperfect-maintenance-in-a-generalized-competing-risks-framework/3361B3EA3AA1328BB84445F4E951AF23) (abstract)
+6. A. H. Christer and W. M. Waller, "Delay Time Models of Industrial Inspection Maintenance Problems", *Journal of the Operational Research Society* 35, 401–406, 1984. [doi:10.1057/jors.1984.80](https://doi.org/10.1057/jors.1984.80) (abstract)
+7. W. Wang, "An overview of the recent advances in delay-time-based maintenance modelling", *Reliability Engineering & System Safety* 106, 165–178, 2012. [ideas.repec.org](https://ideas.repec.org/a/eee/reensy/v106y2012icp165-178.html) (abstract)
+8. J. P. C. Driessen, H. Peng and G. J. van Houtum, "Constrained maintenance optimization under non-constant probabilities of imperfect inspections", draft. [cordis.europa.eu](https://cordis.europa.eu/docs/results/321/321868/final1-20150213paper-driessen-ress.pdf) (the draft has no results section; used for the model only)
+9. M. Carr and A. H. Christer, "Incorporating the potential for human error in maintenance models", *Journal of the Operational Research Society* 54(12), 1249–1253, 2003. [research.manchester.ac.uk](https://research.manchester.ac.uk/en/publications/incorporating-the-potential-for-human-error-in-maintenance-models/) (abstract)
+10. P. A. Scarf, A. A. Syntetos and R. H. Teunter, "Joint maintenance and spare-parts inventory models: a review and discussion of practical stock-keeping rules", *IMA Journal of Management Mathematics* 35(1), 83–109, 2024. [doi:10.1093/imaman/dpad020](https://doi.org/10.1093/imaman/dpad020)
+11. N. P. Repenning and J. D. Sterman, "Nobody Ever Gets Credit for Fixing Problems that Never Happened", *California Management Review* 43(4), 64–88, 2001. [doi:10.2307/41166101](https://doi.org/10.2307/41166101) (abstract)
+12. D. Knife, *RePyability*, MIT licence. [pypi.org](https://pypi.org/project/repyability/)
+13. R. Hammond and A. Cooperman, *WOMBAT*, NREL/TP-5000-83712, 2022. [doi:10.2172/1894867](https://doi.org/10.2172/1894867), [code](https://github.com/WISDEM/WOMBAT)

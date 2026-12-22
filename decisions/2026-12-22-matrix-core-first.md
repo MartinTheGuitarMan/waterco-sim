@@ -11,8 +11,15 @@ physics. It never says what WaterCo should do, never rewards a good strategy and
 the limits.
 
 **Model and enable. Never interfere** (owner, 2026-12-22). The Matrix models the world and makes things possible in it. It does not steer, help, punish or
-smooth over. So what is WaterCo's to decide does not belong in the sim's code: PM intervals, mandates, priorities, stock levels. They live in the
-company's own files, and the sim reads them and lets the consequences follow. People may follow a policy badly; the sim may not improve it for them.
+smooth over. People may follow a policy badly; the sim may not improve it for them.
+
+**No company facts in the Matrix's code** (owner, 2026-12-22). How WaterCo works is written in WaterCo's own files, and the sim reads them. The test: *could the
+maintenance manager change this with a decision?* Then it is a company fact.
+- **Company facts, in company files:** who works there and with what, shifts, on-call rota, mandates, PM intervals, priorities, stock levels, setpoints,
+  meeting rhythm, how KPIs are counted, what the log looks like.
+- **Matrix facts, in the sim:** how things wear, what a pump can deliver, how much water people use, what a part costs and how long it takes to arrive, how
+  well a person really does the job, how the plant really looks when the register is wrong.
+- **A company file may be wrong.** The sim reads what the company believes and compares it with nothing. The gap shows in what happens.
 
 **The loop.** Something happens in WaterCo that would not happen in a real plant → the Matrix is corrected → WaterCo gets more realistic → the next
 unrealistic thing shows. The question is always "would this happen in a real plant?" If no, it is the Matrix's to fix. If yes, it stays, however

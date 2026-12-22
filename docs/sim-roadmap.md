@@ -86,6 +86,22 @@ Beyond that, the line between how the sim evolves and how the company evolves is
   hardware; any pace (real time, one week per night, or faster); clear docs; the clean-room rules apply to every fork.
 - Locked study seeds are never part of a public scenario pack.
 
+## Community timelines
+- **[sim]** **Submit an initiative, see it play out.** No fork needed: anyone opens a pull request with an initiative card, the night run
+  plays it on the canon seed as its own timeline (e.g. `community/<handle>-bs4-pdm`), and the dashboard shows it next to canon WaterCo the
+  next morning: same plant, same failures, their decision. A counterfactual, not a comment-thread opinion.
+- **Cards are data, never code.** A YAML card shaped like the Experiment Card: outcome, success metric, constraints, the levers pulled,
+  start sim week. Validated by schema; contributors never touch the engine. "The company owns levers, the sim owns states" holds — nobody
+  can PR their way to morale = 100.
+- **Every lever has a price.** Money, install time, people's hours, and the cast's reaction (Leif has opinions about new sensors). An
+  initiative that costs nothing wins every time and teaches nothing.
+- **Owner curates.** The owner merges cards into the queue and decides which results, if any, become canon. Not a leaderboard; a record of
+  who proposed what and what happened, same as "Other people's WaterCo". Promoted ideas are credited in the chronicle.
+- **Guard rails:** a run budget per night (community timelines queue behind canon and the studies); locked study seeds are never used;
+  clean-room rules apply to every card; cards carrying real company data are rejected.
+- **Order:** after the owner's run has shaken the sim down, alongside Autopilot WaterCo. On a buggy sim, community timelines would mostly
+  measure the bugs.
+
 ## Seeing the plant
 - **[sim]** **Public dashboard — v0 now, grows with the chapters** (`decisions/2026-12-21-public-dashboard-v0.md`). A static page built every morning from the `reports` branch: KPIs, the plant map by
   criticality, maturity radar, chronicle, coffee-machine quotes, and a separate "Behind the matrix" panel for the sim layer. No hidden
@@ -95,6 +111,37 @@ Beyond that, the line between how the sim evolves and how the company evolves is
 - **[sim] [for ch. 5]** **Telemetry on the map and the model.** Near-live on the public page (updated each morning from the reports
   branch; the historian is never exposed); live in the private Grafana on the night host.
 - **[sim]** **Director's cut in 3D.** At a chapter's end, switch on the hidden layer: true wear next to what the organisation believed.
+
+## Autopilot WaterCo
+- **[sim]** **An all-agent timeline as a control arm.** Same seed, two managers: the owner's timeline, and one where an agent plays the
+  maintenance manager and agents play every other role, management included. Compare who caught what, when, and at what cost — and what
+  the agents never do (go to the pump hall, keep a promise of cake). An honest answer to "what do humans add in Smart Maintenance?"
+- **Order:** the owner runs WaterCo first; a human-run timeline is what finds the sim's bugs. Autopilot comes after, on a sim that has
+  been shaken down.
+- **Cost:** local models for most roles (night host; day host only after asking the owner), cloud only for the hard decisions, inside the
+  monthly cap. Measure the token use of one sim week before promising a full year.
+- **Shown side by side** on the dashboard once both exist ("the owner's WaterCo" and "Autopilot WaterCo"), using the rewind button's
+  timelines.
+
+## Two ontologies and a bridge
+- **[sim] [for ch. 4]** **They are already emerging.** Nobody designed them; they came out of the work. Write them down once, from
+  what exists, not from a blank page.
+- **Company ontology** (`ontology/company.yaml`): what WaterCo knows about itself — site → area → unit → asset, asset types,
+  criticality classes, work orders and log entries, roles and characters, meetings and decisions, KPIs. What a real organisation keeps
+  in its maintenance system.
+- **Sim ontology** (`ontology/sim.yaml`): how things really are — true wear and faults, hidden states (morale, floor credibility,
+  fatigue), seeds and timelines, agents and models, sim incidents.
+- **The bridge** (`ontology/bridge.yaml`): how the two connect — *observes* (true wear → a reading, a log entry, a technician's "sounds
+  off"), *plays* (agent → character), *represents* (true asset → register row, or a missing row), *leaks* (grapevine: ground truth
+  filtered through rumour). A formal description of observability.
+- **The dependency runs one way.** The sim may refer to anything in the company; the company never refers to the sim's internals. The
+  no-spoiler rule, the dashboard rule and the director's cut, as ontology — and the same relation a real plant has to its maintenance
+  system.
+- **How:** inventory first (tally the types and links that actually exist in the register, decisions, characters and reports), draft the
+  three files from that, then lint gently: flag drift in the morning report (a new asset type without a class, a link to something that
+  does not exist), never fix it silently.
+- In the story this is chapter 4: WaterCo discovers it already has an ontology — **its own, the company one**. It just never knew.
+  The sim ontology and the bridge never enter the story: nobody at WaterCo finds out about the Matrix.
 
 ## Learning from the runs
 - **[sim]** **Skills from simulated experience.** Distil what WaterCo learns into `SKILL.md` files that agents and people can use, e.g.
@@ -113,5 +160,12 @@ Beyond that, the line between how the sim evolves and how the company evolves is
 - **[sim]** **Another industry**, once WaterCo's smart maintenance journey has run long enough.
 
 ## Platform
+- **[sim]** **Miravo as an optional plant layer.** [litmusautomation/miravo](https://github.com/litmusautomation/miravo) (Litmus,
+  AGPL-3.0) is an open-source plant simulator: asset physics, wear stages, fault precursors and a maintain/reset action, served over
+  OPC UA, Modbus, S7, MQTT and Sparkplug B. It has a water-treatment template with a high-hours duty pump. It has no people, logs or
+  organisation, so it could sit under WaterCo's plant core, not replace the sim. Condition signals would then come over real industrial
+  protocols (MQTT → Telegraf → InfluxDB). Run it as a separate service and talk to it only over a protocol, never vendor its code
+  (AGPL). Not before the ch. 1 baseline has settled; consider it when the plant model starts limiting the story, at the latest for the
+  ch. 3 condition signals.
 - **[sim]** **Phone push for tier 3/4 reminders**, if the morning report is not enough.
 - **[sim]** **Inference engine watch**, a periodic check that the local inference stack is still the best available.

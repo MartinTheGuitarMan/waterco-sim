@@ -34,5 +34,11 @@
     "seal kit": {"lead_days": [3, 20], "promised_days": 14},
     "motor": {"lead_days": [40, 110], "promised_days": 75}
   },
+  "causes": {
+    "misalignment": {"wears": ["bearing", "seal"], "life_left": 0.5, "at_start": {"raw water pump": 0.15, "high-lift pump": 0.15, "booster pump": 0.15, "dosing pump": 0.15, "backwash pump": 0.15, "blower": 0.15},
+      "jobs": ["bearing repair", "motor swap"], "left_by_poor": 0.20, "removed_by_good": 0.30},
+    "wrong seal material": {"wears": ["seal"], "life_left": 0.5, "at_start": {"dosing pump": 0.15, "backwash pump": 0.15}},
+    "standstill between doses": {"wears": ["seal"], "life_left": 0.5, "at_start": {"dosing pump": 0.30}}
+  },
   "travel_hours": {"PL": 0.1, "BS1": 0.3, "BS2": 0.4, "BS3": 0.5, "BS4": 0.6, "BS5": 0.7, "BS6": 0.4, "BS7": 0.9}
 }

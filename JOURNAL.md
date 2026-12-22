@@ -325,3 +325,15 @@ TLDR: A repair now needs its part, and an empty shelf means waiting for the supp
 With two, three and four kept (5 seeds), windings cost 148, 31 and 13 pump-days a year. The lead times and the level are both guesses, so this says how the sim behaves, not what WaterCo should buy. That is the company's to find and decide.
 The failures check passed at 4.1 % against a limit of 5 %: pumps that stand still do not wear.
 **Decision.** Step 5 next.
+
+
+## 2026-12-22: matrix core step 5, causes that come back (build session)
+TLDR: A pump can now carry a root cause that wears its new parts out twice as fast until somebody removes it, because until now every repair solved the problem for good; one check of the design, DuPont's puzzle, is not shown.
+**Built.** Three causes in `ontology/sim.yaml`, how they come and go in `wpc.core`, and the graph of what truly happened in `wpc.graph` (in memory, written after the fact, never read by the core). Checks first, in `decisions/matrix-core-step-5-acceptance.md`.
+**Result.** With the cause left in, the next seal defect comes after 154 days on average; with it removed, 335 (60 pairs; the check itself ran 200, every pair sooner). About 102 failures a year against 88 without causes. Sim weeks 1 to 3 are unchanged.
+**Not shown: check 3, DuPont's puzzle.** A stretched crew that inspects every pump first came out better than one that does not, on both measures set in advance: over two years about 172 failures against 205, and 738 pump-days out of service against 993 (10 seeds).
+Looking closer at three seeds: with inspections first, repairs fall from 84 to 50 a year, PM stops, and the jobs left open at the end go from about 60 to 135. So the work does pile up, but the measures do not see it.
+Two likely reasons: a leaking or blocked pump nobody repairs cannot fail again and does not count as out of service, and a pump that stops is always repaired by call-out, however tired the crew is.
+The test is kept as written and marked as failing. Nothing was tuned, and the measures were not changed after the fact.
+**Read honestly.** The first run of check 5 stopped on a fault in the test (other defects had begun before they were held back); the setup was fixed, the limit was not touched. All numbers are invented, and nobody at WaterCo removes a cause on purpose yet.
+**Decision.** All five steps are built. Whether call-outs should wear people out, and whether an unrepaired leak should count as downtime, goes to the owner.

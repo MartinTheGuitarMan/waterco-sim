@@ -12,7 +12,7 @@ import numpy as np
 
 from . import company, ontology, worklog
 
-STEPS = {1: "core-1-ageing", 2: "core-2-noticing", 3: "core-3-people", 4: "core-4-parts"}
+STEPS = {1: "core-1-ageing", 2: "core-2-noticing", 3: "core-3-people", 4: "core-4-parts", 5: "core-5-causes"}
 NOT_COMPARABLE = "Key figures from this week on are not comparable with earlier weeks."
 
 
@@ -61,9 +61,47 @@ class Core:
         if missing := set(self.o["parts"]) - set(self.co.spares):
             raise company.CompanyError(f"{company.SPARES_FILE}: no level for {', '.join(sorted(missing))}")
         self._pm_day = -1
+        # step 5: what each pump carries, {cause: hour it came}; the past tense is in cause_log
+        self.cause_rng, self.causes, self.cause_log = random.Random(f"core causes {seed}"), [{} for _ in pumps], []
+        self.life_of = np.tile(self.life, (n, 1))
+        for i, p in enumerate(pumps):
+            for c, d in self.o.get("causes", {}).items():
+                if self.cause_rng.random() < d["at_start"].get(p.kind, 0):
+                    self.causes[i][c] = None
 
     def on(self, step, t):
         return t >= self.starts.get(step, math.inf)
+
+    # step 5: causes that come back
+    def set_life(self, i):
+        """Each cause shortens the life of what it wears. The hazard built up so far is kept."""
+        self.life_of[i] = self.life
+        for c in self.causes[i]:
+            d = self.o["causes"][c]
+            for m in d["wears"]:
+                self.life_of[i, self.modes.index(m)] *= d["life_left"]
+
+    def add_cause(self, i, cause, t, by=None):
+        if cause not in self.causes[i]:
+            self.causes[i][cause] = t
+            self.cause_log.append(dict(t=t, asset_id=self.pumps[i].asset_id, cause=cause, what="came", by=by))
+            self.set_life(i)
+
+    def remove_cause(self, i, cause, t, by=None):
+        """Somebody takes the cause away. Nobody at WaterCo does this on purpose yet: that is the company's to start."""
+        if cause in self.causes[i]:
+            del self.causes[i][cause]
+            self.cause_log.append(dict(t=t, asset_id=self.pumps[i].asset_id, cause=cause, what="went", by=by))
+            self.set_life(i)
+
+    def job_and_causes(self, i, job, quality, t):
+        """A bad job can leave a cause behind, a good one can happen to put it right."""
+        for c, d in self.o.get("causes", {}).items():
+            if job in d.get("jobs", []):
+                if quality == "poor" and self.cause_rng.random() < d["left_by_poor"]:
+                    self.add_cause(i, c, t, job)
+                elif quality == "good" and self.cause_rng.random() < d["removed_by_good"]:
+                    self.remove_cause(i, c, t, job)
 
     # what happens to a pump
     def plant(self, i, j, t, planted=False):
@@ -72,6 +110,8 @@ class Core:
         dur = r.uniform(*self.o["modes"][mode]["develops_days"]) * 24
         d = dict(i=i, j=j, onset=t, dur=dur, repair=None, base=r.uniform(4, 48), rec=dict(
             asset_id=p.asset_id, type=mode, onset_h=round(t, 2), fail_h=None, dur_h=round(dur, 2), repair_h=None, planted=planted))
+        if self.on(5, t) and not planted:
+            d["rec"]["causes"] = [c for c in self.causes[i] if mode in self.o["causes"][c]["wears"]]
         self.free[i, j] = False
         p.defects[mode] = d
         self.open.append(d)
@@ -102,6 +142,8 @@ class Core:
         for m in spec["renews"]:
             self.age[i, self.modes.index(m)] *= spec["age_left"][q]
         self.hours.append((t, spec["hours"] * share if took is None else took, job))
+        if self.on(5, t):
+            self.job_and_causes(i, job, q, t)
         if self.work_rng.random() < self.o["work"]["plants_a_defect"][q]:
             j = self.work_rng.randrange(len(self.modes))
             if self.free[i, j]:
@@ -405,10 +447,14 @@ class Core:
         return seen + ([] if "job" not in rec else rec["job"]["states"])
 
     # one step of time
-    now = None
+    now, _causes_on = None, False
 
     def step(self, t, dt):
         self.now = t
+        if self.on(5, t) and not self._causes_on:
+            self._causes_on = True
+            for i in range(len(self.pumps)):
+                self.set_life(i)
         if self.on(4, t):
             self.deliveries(t)
         if self.on(3, t):
@@ -447,7 +493,7 @@ class Core:
         grow = run[:, None] * self.free * dt / 24
         before = self.age
         self.age = before + grow
-        self.cum += (self.age / self.life) ** self.shape - (before / self.life) ** self.shape
+        self.cum += (self.age / self.life_of) ** self.shape - (before / self.life_of) ** self.shape
         self.exposed += float(grow.sum()) / 365 / len(self.modes)
         for i, j in zip(*np.where(self.free & (self.cum >= self.limit))):
             self.plant(int(i), int(j), t)

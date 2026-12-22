@@ -115,12 +115,18 @@ def test_standalone_source():
         assert word not in src
 
 
-def test_oncall_in_the_night_run(tmp_path):
-    from wpc import changes, oncall, world
+def test_oncall_in_the_night_run(tmp_path, monkeypatch):
+    from wpc import changes, company, core, oncall, world
+    co = company.load()
+    low = {**co.facts, "on-call mandate (SEK)": {1: "1000"}}   # so a costly job turns up soon whatever the history
+    co = company.Company(low, co.crew, co.spares)
+    monkeypatch.setattr(company, "load", lambda *a, **k: co)
+    dated = changes.load()
+    live = max(core.start_h(dated, s) for s in core.STEPS) / 168   # with every core step on
     oc = oncall.OnCall(nightrun.SEED)
-    world.run(seed=nightrun.SEED, start=nightrun.START, hours=168 * 40, step_min=5, repair_delay=oc, dated=changes.load())
-    first = next((int(d["hour"] // 168) for d in oc.decisions if d["escalated"]), None)
-    assert first is not None and first < 40
+    world.run(seed=nightrun.SEED, start=nightrun.START, hours=168 * 20, step_min=5, repair_delay=oc, dated=dated)
+    first = next((int(d["hour"] // 168) for d in oc.decisions if d["escalated"] and d["hour"] // 168 >= live), None)
+    assert first is not None
     st = nightrun.load_state(tmp_path)
     st["week"] = first
     st["last_t3"] = first  # so the weekly interval does not fire; only the inbox can

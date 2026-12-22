@@ -40,6 +40,12 @@ def check(o):
         if set(d.get("age_left", {})) != {"good", "poor"}:
             bad.append(f"job {j!r}: age_left needs good and poor")
     bad += [f"part {p!r} has no {k}" for p, d in o.get("parts", {}).items() for k in ("lead_days", "promised_days") if k not in d]
+    for c, d in o.get("causes", {}).items():
+        bad += [f"cause {c!r}: unknown failure mode {m!r}" for m in d.get("wears", []) if m not in modes]
+        bad += [f"cause {c!r}: unknown pump type {k!r}" for k in d.get("at_start", {}) if k not in o.get("pump_types", {})]
+        bad += [f"cause {c!r}: unknown job {j!r}" for j in d.get("jobs", []) if j not in jobs]
+        if not d.get("wears") or not 0 < d.get("life_left", 0) <= 1:
+            bad.append(f"cause {c!r}: needs something it wears and life_left between 0 and 1")
     return bad
 
 

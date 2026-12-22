@@ -6,12 +6,12 @@ Time is a parameter: run(start, hours, step_min). Pacing against the wall clock 
 import csv
 import math
 import random
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 
 import numpy as np
 
-from . import assets, company
+from . import assets, company, core
 
 MEAN_DEMAND = 1000.0   # m3/h
 PEAK_CAP = 1500.0      # m3/h
@@ -57,16 +57,17 @@ class Pump:
     running: bool = False
     fault: dict = None
     next_onset: float = 0.0
+    defects: dict = field(default_factory=dict)  # filled by the matrix core from its start week
 
-    def sev(self, t, name=None):
-        f = self.fault
-        if not f or (name and f["type"] != name):
+    def sev(self, t, name):
+        f = self.fault if self.fault and self.fault["type"] == name else self.defects.get(name)
+        if not f:
             return 0.0
         return min(1.0, max(0.0, (t - f["onset"]) / f["dur"]))
 
     def tripped(self, t):
-        f = self.fault
-        return bool(f and FAULTS[f["type"]]["trips"] and t >= f["onset"] + f["dur"])
+        ongoing = [(self.fault["type"], self.fault)] if self.fault else []
+        return any(FAULTS[m]["trips"] and t >= f["onset"] + f["dur"] for m, f in ongoing + list(self.defects.items()))
 
     def capmult(self, t):
         return 1 - 0.30 * self.sev(t, "blockage") - 0.08 * self.sev(t, "seal") - 0.10 * self.sev(t, "bearing")
@@ -113,14 +114,16 @@ def _pumps(seed):
 
 
 def run(seed=1, start=datetime(2027, 1, 4), hours=168, step_min=5, faults=True,
-        reactive_repair=True, forced=None, record_every=1, fault_assets=None, repair_delay=None, co=None):
+        reactive_repair=True, forced=None, record_every=1, fault_assets=None, repair_delay=None, co=None, dated=None):
     """Simulate. forced = {asset_id: (from_hour, to_hour)} holds a pump tripped (for tests and drills).
     fault_assets = a set of asset ids: only these can get faults (a clean experiment on one pump).
-    repair_delay = optional function(asset_id, fault_type, fail_hour, base_delay_h) -> delay in hours (an on-call decision)."""
+    repair_delay = optional function(asset_id, fault_type, fail_hour, base_delay_h) -> delay in hours (an on-call decision).
+    dated = the list of dated changes; the matrix core starts where it says. Without it the first, constant fault process runs throughout."""
     forced, co = forced or {}, co or company.load()
     dt = step_min / 60.0
     res = Result(start, step_min, record_every)
     res.company = co
+    res.core_from, res.pms = core.start_h(dated, 1), []
     noise = np.random.default_rng(seed)
     pumps = _pumps(seed)
     by_type = {}
@@ -136,6 +139,7 @@ def run(seed=1, start=datetime(2027, 1, 4), hours=168, step_min=5, faults=True,
     setpoint, week = co.fact("storage setpoint (share)"), 0
     V = setpoint * VMAX
     n_steps = int(round(hours / dt))
+    mc = None
 
     def out(p, t):
         a, b = forced.get(p.asset_id, (None, None))
@@ -147,7 +151,17 @@ def run(seed=1, start=datetime(2027, 1, 4), hours=168, step_min=5, faults=True,
         if t // 168 != week:
             week = t // 168
             setpoint = co.fact("storage setpoint (share)", t)
-        for p in pumps:
+        if t >= res.core_from and faults:
+            if mc is None:
+                mc = core.Core(pumps, seed, res.truth, co=co, repair_delay=repair_delay, start=t,
+                               installed={r["asset_id"]: int(r["installed"]) for r in assets.build() if r["installed"]})
+                res.pms, res.core = mc.pms, mc
+                for i, p in enumerate(pumps):
+                    if p.fault:
+                        mc.adopt(i, p.fault, next(e for e in reversed(res.truth) if e["asset_id"] == p.asset_id))
+                        p.fault = None
+            mc.step(t, dt)
+        for p in pumps if mc is None else ():
             if p.fault and t >= p.fault["repair"]:
                 p.fault = None
                 p.next_onset = t + p.rng.expovariate(total_rate) if p.next_onset != math.inf else math.inf

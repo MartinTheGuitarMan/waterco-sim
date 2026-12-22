@@ -12,7 +12,7 @@ import sys
 from datetime import date, datetime, timedelta
 from pathlib import Path
 
-from . import changes, company, incidents, spend, grapevine, historian, kpi, oncall, report, status, world, worklog
+from . import changes, company, core, incidents, spend, grapevine, historian, kpi, oncall, report, status, world, worklog
 
 SEED = 11
 START = datetime(2027, 1, 4)
@@ -128,14 +128,14 @@ def run_night(root, out, night_id, free=free_fraction, writer=None, min_free=MIN
         if strangers:
             raise company.CompanyError(f"{company.CREW_FILE}: no character sheet in org/characters.md for {', '.join(strangers)}")
         oc = oncall.OnCall(seed, dated=dated, co=co)
-        res = world.run(seed=seed, start=START, hours=168 * (w + 1), step_min=5, repair_delay=oc, co=co)
+        res = world.run(seed=seed, start=START, hours=168 * (w + 1), step_min=5, repair_delay=oc, co=co, dated=dated)
         rows, sides = worklog.build_log(res, cast, seed)
         tmp = out / f".tmp-{w}"
         shutil.rmtree(tmp, ignore_errors=True)
         try:
             path, facts = report.write_weekly(res, rows, sides, w, tmp / "reports" / "weekly", root, chapter,
                                               st["last_t3"], st["last_t4"], st["skipped3"], st["skipped4"],
-                                              decisions=oc.decisions, extra_inbox=tmp_in(out, tmp, w, oc),
+                                              decisions=oc.decisions, notes=[core.note(dated, w)], extra_inbox=tmp_in(out, tmp, w, oc),
                                               spend_line=spend.Ledger(Path(out) / "spend.jsonl").summary(datetime.now()))
             gv, _ = grapevine.write_week(res, sides, cast, w, seed, tmp / "reports" / "grapevine")
             k = kpi.compute(res, rows, sides, 168.0 * w, 168.0 * (w + 1))

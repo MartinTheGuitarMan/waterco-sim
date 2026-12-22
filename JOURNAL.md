@@ -284,3 +284,15 @@ TLDR: Moved WaterCo's own facts into two files the maintenance manager can edit,
 **Read honestly.** Only what the item listed, plus who takes which kind of job and who walked the plant. `org/characters.md` and `org/criticality.csv` are company files too, but an edit there still changes finished weeks.
 One line in the incident texts lost a name ("a tech caught it").
 **Decision.** Matrix core step 1 next.
+
+
+## 2026-12-22: matrix core step 1, pumps age and PM works (build session)
+TLDR: Pumps now wear with age and a preventive job takes age off, because until now PM did nothing to the pump and MTBF was an input.
+**Built.** `wpc.core`, `ontology/sim.yaml` with its check, start week 4 on the list of dated changes. Checks first, in `decisions/matrix-core-step-1-acceptance.md`; all passed at the first run and nothing was tuned after they were set.
+**Result.** Core alone, 34 pumps, 5 years, 10 seeds: 91 failures a year with PM every 90 days, 135 without, more in 10 of 10 seeds. Cutting PM saves 41 ± 3 crew hours in the first quarter;
+in years 4 and 5 it costs 20 ± 16 hours a year instead. In the limit the rate is today's 4.25 per pump-year within 5 %. One pump over 1,500 days: 7.74 failures here, 7.72 with surpyval, the library under RePyability.
+Replay digests and report files of sim weeks 1 to 3 are the same.
+**Read honestly.** The parameters were picked so that a 90-day PM is worth having, so this shows what the core can do, not what pumps do. A 15 % share of badly done jobs is a guess.
+Source 4 (Kijima 1989) and source 5 (Doyen and Gaudoin 2006) are not open in full. Read instead: their abstracts, and Lindqvist's review (arXiv 0708.0362), which gives Kijima's model II as a factor times the age just before the repair. That is what is built.
+The independent check needs `surpyval`, which is not a dependency: `uv run --with surpyval pytest tests/test_core.py -k test_8`.
+**Decision.** Step 2 next.

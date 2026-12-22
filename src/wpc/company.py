@@ -169,6 +169,24 @@ def load(root=ROOT):
     return co
 
 
+def pm_due(last, n, day, co):
+    """Is the n-th rotating asset (by asset id) due for PM on this day? `last` remembers the day of each one's latest."""
+    every = co.fact("PM interval (days)", 24.0 * day)
+    if n not in last:
+        first = co.fact("PM interval (days)")
+        last[n] = (n * 7) % first - first if first else 0
+    if every and day - last[n] >= every:
+        last[n] = day
+        return True
+    return False
+
+
+def pm_hours(n, hours, co):
+    """When the n-th rotating asset gets its PM on the calendar, up to `hours`."""
+    last = {}
+    return [d * 24 + 10 for d in range(int((hours - 10) // 24) + 1 if hours >= 10 else 0) if pm_due(last, n, d, co)]
+
+
 def rewrites(before, now, weeks_done):
     """Facts that would now have another value in a finished week. before = Company.table() from the night's state, or None."""
     if before is None:

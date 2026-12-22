@@ -136,18 +136,6 @@ class Copilot:
         return out, invented
 
 
-def pm_hours(n, hours, co):
-    """When the n-th rotating asset gets its PM: once the interval in force has passed since the last one."""
-    every = lambda d: co.fact("PM interval (days)", 24.0 * d)
-    first = every(0)
-    last, out = (n * 7) % first - first if first else 0, []
-    for d in range(int(max(0.0, hours - 10) // 24) + 1 if hours >= 10 else 0):
-        if every(d) and d - last >= every(d):
-            out.append(d * 24 + 10)
-            last = d
-    return out
-
-
 def make_events(res, seed):
     """Sim faults that were repaired inside the run, plus the calendar PMs the company has decided on."""
     hours = res.t[-1] if res.t else 0
@@ -155,7 +143,8 @@ def make_events(res, seed):
           for i, e in enumerate(res.truth) if e["repair_h"] is not None and e["repair_h"] <= hours]
     ids = sorted({a for a, _ in res.series if a != "WC1"})
     for n, a in enumerate(ids):
-        ev += [dict(type="pm", asset_id=a, onset_h=h, work_h=h, idx=-1) for h in pm_hours(n, hours, res.company)]
+        ev += [dict(type="pm", asset_id=a, onset_h=h, work_h=h, idx=-1) for h in company.pm_hours(n, min(hours, res.core_from), res.company) if h < res.core_from]
+    ev += [dict(type="pm", asset_id=p["asset_id"], onset_h=p["due_h"], work_h=p["work_h"], idx=-1) for p in res.pms if p["work_h"] <= hours]
     return sorted(ev, key=lambda e: (e["work_h"], e["asset_id"]))
 
 

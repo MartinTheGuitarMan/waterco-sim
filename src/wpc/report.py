@@ -147,12 +147,12 @@ def verify(text, f):
 
 
 def write_weekly(res, rows, sides, week, outdir, root, chapter=1, last_t3=0, last_t4=0, skipped3=0, skipped4=0,
-                 decisions=None, extra_inbox=None, spend_line=None):
+                 decisions=None, extra_inbox=None, spend_line=None, notes=()):
     f = facts(res, rows, sides, week)
     above = inbox_above_mandate(Path(root) / "inbox") or (extra_inbox is not None and inbox_above_mandate(extra_inbox))
     mine = [d for d in (decisions or []) if f["lo"] <= d["hour"] < f["hi"]]
     text = render(f, res.start, reminders(week, last_t3, last_t4, above, skipped3, skipped4, res.company), lint_docs(root, chapter), mine, spend_line,
-                  walkdown_note(week, root))
+                  "\n\n".join(x for x in (walkdown_note(week, root), *notes) if x))
     start = res.start + timedelta(hours=f["lo"])
     iso = start.isocalendar()
     path = Path(outdir) / f"{iso[0]}-W{iso[1]:02d}.md"

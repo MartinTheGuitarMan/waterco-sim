@@ -1,2 +1,3 @@
 name,week,decision
 oncall-safety,3,decisions/2026-12-20-oncall-acceptance.md
+core-1-ageing,4,decisions/2026-12-22-matrix-core-first.md

@@ -58,11 +58,11 @@ def parse_status(t):
 
 
 def parse_kpi(t):
-    """{row label: log value or None} from one KPI table; the truth column is never read."""
+    """{row label: log value or None} from the first KPI table, the log as written; the truth column is never read."""
     out = {}
     for line in t.splitlines():
         cells = [c.strip() for c in line.strip().strip("|").split("|")]
-        if len(cells) in (2, 3) and cells[0] not in ("KPI", "---", "") and not set(cells[0]) <= set("-"):
+        if len(cells) in (2, 3) and cells[0] not in ("KPI", "---", "") and cells[0] not in out and not set(cells[0]) <= set("-"):
             v = cells[-1].replace(",", "")  # the log column is always the last one
             try:
                 out[cells[0]] = float(v)
@@ -109,6 +109,7 @@ def build_model(reports, repo):
     m["kpi_weeks"] = weeks
     ar = list(csv.DictReader(open(repo / "org" / "assets.csv", newline="")))
     m["assets"] = ar
+    m["walkdown_reported"] = walkdown.reported(repo)
     mat = repo / "org" / "maturity.json"
     m["maturity"] = json.loads(_read(mat, used)) if mat.exists() else None
     chron = repo / "docs" / "chronicle.md"
@@ -216,13 +217,13 @@ KPIS = [("MTTR", "MTTR (hours)", "h", "Mean time to repair, from the maintenance
         ("Specific energy", None, "kWh/m³", "Not measured yet: energy arrives in chapter 2.")]
 
 
-def walkdown_line(rows, week):
-    """One line on the plant panel. The true plant's numbers appear only from sim week 3, when the walkdown report exists."""
+def walkdown_line(rows, week, reported=False):
+    """One line on the plant panel. The true plant's numbers appear only when the walkdown report exists."""
     n = sum(1 for r in rows if r["level"] == "asset")
     if week is None or week < 2:
         return f"{n} assets in the register. A walkdown is planned for sim week 2 to find what the register is missing."
-    if week == 2:
-        return f"{n} assets in the register. The plant is bigger than that — walkdown in progress (sim week 2)."
+    if not reported:
+        return f"{n} assets in the register. The plant is bigger than that — walkdown in progress (sim week {week})."
     c = walkdown.compare()
     return (f"{n} assets in the register before the walkdown, {c['true_weight']} items after, every network valve counted "
             f"(completeness {c['completeness']} %).")
@@ -241,6 +242,8 @@ def kpi_cards(m):
                 extra = spark(name, series)
             else:
                 extra = f'<p class="note">collecting data — week {series[-1][0]}</p>'
+        elif key == "MTTR (hours)" and wk:
+            extra = '<p class="note">not measurable from the log yet: it has one time field</p>'
         elif key and wk:
             extra = f'<p class="note">no failures to measure yet — week {max(wk)}</p>'
         cards.append(f'<div class="card"><p class="label mono">{E_(name)}</p><p class="big mono{' small' if not series else ''}">{E_(val)} <span class="unit">{E_(unit)}</span></p>{extra}<p class="note">{E_(note)}</p></div>')
@@ -305,7 +308,7 @@ figcaption{{font-size:13.5px;color:{TOK['muted']}}}footer{{color:{TOK['muted']};
 <li><strong>How to read this page.</strong> The numbers are real output of the simulation, not samples. When there is not enough data yet, the page says so.</li></ul></section>
 <section aria-labelledby="k"><h2 id="k">The numbers</h2><div class="cards">{kpi_cards(m)}</div></section>
 <div class="row"><section class="panel wide" aria-labelledby="p"><h2 id="p">The plant, by criticality</h2><div class="scroll" tabindex="0" aria-label="Plant map, scrolls sideways on a phone">{plant_svg(rows)}</div>
-<p class="lead2">{E_(walkdown_line(rows, st["week"] if st else None))}</p>
+<p class="lead2">{E_(walkdown_line(rows, st["week"] if st else None, m["walkdown_reported"]))}</p>
 <p class="note">Classes: A safety gate, B real redundancy, C can wait. Now {counts['A']} assets in A, {counts['B']} in B, {counts['C']} in C and {pend} not yet classified. Station and line nodes show the class of their main asset type.</p></section>
 <section class="panel narrow" aria-labelledby="m"><h2 id="m">Smart Maintenance maturity</h2>{mat}
 <p class="note">Chapter 1, {E_(mnote)}. Four dimensions on a scale of 1 to 5, after Bokrantz et al. (2020).</p></section></div>

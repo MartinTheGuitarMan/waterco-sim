@@ -179,13 +179,32 @@ def test_walkdown_line(tmp_path):  # 13 (amendment 3)
     c = walkdown.compare()
     after, pct = str(c["true_weight"]), f"{c['completeness']} %"
 
-    def at(week):
-        rep, repo = make(tmp_path / f"w{week}", weeks=(week,))
-        dashboard.build(rep, repo, tmp_path / f"w{week}" / "s")
-        return (tmp_path / f"w{week}" / "s/index.html").read_text()
-    for w, phrase in ((1, "A walkdown is planned for sim week 2"), (2, "walkdown in progress (sim week 2)")):
+    def at(week, reported=False):
+        d = tmp_path / f"w{week}{reported}"
+        rep, repo = make(d, weeks=(week,))
+        if reported:
+            (repo / "reports").mkdir(exist_ok=True)
+            (repo / "reports/walkdown-x.md").write_text("# Asset walkdown report\n")
+        dashboard.build(rep, repo, d / "s")
+        return (d / "s/index.html").read_text()
+    for w, phrase in ((1, "A walkdown is planned for sim week 2"), (2, "walkdown in progress (sim week 2)"),
+                         (3, "walkdown in progress (sim week 3)")):
         p = at(w)
         assert f"{total} assets in the register." in p and phrase in p
         assert after not in p.split("Classes:")[0].split("The plant, by criticality")[1] and pct not in p
-    p3 = at(3)
+    p3 = at(3, reported=True)
     assert f"{total} assets in the register before the walkdown, {after} items after" in p3 and pct in p3
+
+
+def test_cards_show_the_log_as_written_not_the_copilot_arm():  # 14 (amendment 4)
+    two = ("# KPIs\n\n## Log as written\n\n| KPI | From the log |\n|---|---|\n| Maintenance cost, total (SEK) | 15,900.0 |\n\n"
+           "## With the local Copilot\n\n| KPI | From the log |\n|---|---|\n| Maintenance cost, total (SEK) | 21,650.0 |\n")
+    assert dashboard.parse_kpi(two) == {"Maintenance cost, total (SEK)": 15900.0}
+
+
+def test_mttr_card_says_why_it_has_no_number(tmp_path):  # 15 (amendment 4)
+    rep, repo = make(tmp_path)
+    (rep / "reports/kpi/2027-W01.md").write_text(kpi(1, mttr="not measurable from the log yet (one time field)"))
+    dashboard.build(rep, repo, tmp_path / "s")
+    card = (tmp_path / "s/index.html").read_text().split(">MTTR</p>")[1].split('<div class="card">')[0]
+    assert "not measurable from the log yet" in card and "no failures" not in card

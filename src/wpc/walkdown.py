@@ -11,6 +11,11 @@ from . import assets
 AREAS = ("plant", "network")
 
 
+def reported(root):
+    """True once a walkdown report is in the repo; until then the true plant's numbers stay out of every page."""
+    return any((Path(root) / "reports").glob("walkdown-*.md"))
+
+
 def weight(r):
     return int(r["count"]) if r.get("count") else 1
 

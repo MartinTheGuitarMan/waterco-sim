@@ -2,7 +2,9 @@
 
 Acceptance: decisions/2026-12-20-kpi-acceptance.md. The gap between the two columns is the cost of bad data.
 """
-from . import worklog
+from datetime import datetime
+
+from . import assets, worklog
 
 RATE = 650.0  # SEK per labour hour
 LABOUR_H = {"bearing": 6.0, "seal": 4.0, "winding": 10.0, "blockage": 2.0, "pm": 1.5}
@@ -36,9 +38,33 @@ def jobs(res, rows, sides, lo, hi):
     return out
 
 
+NO_MTTR = "not measurable from the log yet (one time field)"
+PM_FIX = {"PM done", worklog.KNOW["pm"]["fix"]}
+
+
+def _logged_h(row, start):
+    t = row["time"]
+    return float(t[:-1]) if t.endswith("h") else (datetime.fromisoformat(t) - start).total_seconds() / 3600
+
+
+def from_log(rows, start, lo, hi, hours):
+    """The company's own figures: log rows and the register only. It is never given the truth.
+    A job belongs to the window its entry is dated in; hi=None takes every entry from lo on."""
+    mine = [r for r in rows if lo <= _logged_h(r, start) and (hi is None or _logged_h(r, start) < hi)]
+    failures = sum(1 for r in mine if r["fix"] not in PM_FIX)
+    n_assets = sum(1 for r in assets.build() if r["level"] == "asset" and r["rotating"] == "yes")
+    labour = len(mine) * LOG_LABOUR_H * RATE
+    spares = sum(SPARES.get(r["spares"], 0.0) for r in mine)
+    return dict(jobs_log=len(mine), failures_log=failures, mtbf_log_h=(n_assets * hours / failures) if failures else None,
+                labour_log=labour, spares_log=spares, cost_log=labour + spares,
+                spares_recorded=(sum(1 for r in mine if r["spares"]) / len(mine)) if mine else None)
+
+
 def compute(res, rows, sides, lo=0.0, hi=None):
     """KPIs for the window [lo, hi) in sim hours, from the truth and from the log."""
+    log_hi = hi
     lo, hi = _span(res, lo, hi)
+    log = from_log(rows, res.start, lo, log_hi, hi - lo)
     js = jobs(res, rows, sides, lo, hi)
     n_assets = len({a for a, tag in res.series if a != "WC1" and tag == "running"})
     corr = [(r, s, e) for r, s, e in js if s["kind"] == "corrective"]
@@ -50,28 +76,24 @@ def compute(res, rows, sides, lo=0.0, hi=None):
     per_asset = {a: (hi - lo) / len(v) for a, v in per.items() if len(v) >= 2}
     trips = [(s, e) for r, s, e in corr if e["fail_h"] is not None]
     mttr_t = sum(e["repair_h"] - e["fail_h"] for s, e in trips) / len(trips) if trips else None
-    mttr_l = sum(s["logged_h"] - e["fail_h"] for s, e in trips) / len(trips) if trips else None
     lab_t = sum(LABOUR_H[s["true_cause"]] * RATE for r, s, e in js)
-    lab_l = len(js) * LOG_LABOUR_H * RATE
     sp_t = sum(SPARES[worklog.KNOW[s["true_cause"]]["spares"]] for r, s, e in js)
-    sp_l = sum(SPARES.get(r["spares"], 0.0) for r, s, e in js)
     sp_missing = sum(SPARES[worklog.KNOW[s["true_cause"]]["spares"]] for r, s, e in js if not r["spares"])
     sp_wrong = sum(SPARES.get(r["spares"], 0.0) - SPARES[worklog.KNOW[s["true_cause"]]["spares"]] for r, s, e in js if r["spares"])
     return dict(window=(lo, hi), jobs=len(js), failures=failures, assets=n_assets, mtbf_h=mtbf, mtbf_asset_h=per_asset,
-                trips=len(trips), mttr_truth_h=mttr_t, mttr_log_h=mttr_l, labour_truth=lab_t, labour_log=lab_l, spares_truth=sp_t, spares_log=sp_l, spares_missing=sp_missing, spares_wrong=sp_wrong,
-                cost_truth=lab_t + sp_t, cost_log=lab_l + sp_l,
-                spares_recorded=(sum(1 for r, s, e in js if r["spares"]) / len(js)) if js else None)
+                trips=len(trips), mttr_truth_h=mttr_t, labour_truth=lab_t, spares_truth=sp_t, spares_missing=sp_missing,
+                spares_wrong=sp_wrong, cost_truth=lab_t + sp_t, **log)
 
 
 def table(k):
     f = lambda v, u="": "n/a" if v is None else f"{v:,.1f}{u}"
     return "\n".join([
         "| KPI | From the truth | From the log |", "|---|---|---|",
-        f"| MTBF, fleet (hours) | {f(k['mtbf_h'])} | {f(k['mtbf_h'])} |",
-        f"| MTTR (hours) | {f(k['mttr_truth_h'])} | {f(k['mttr_log_h'])} |",
+        f"| MTBF, fleet (hours) | {f(k['mtbf_h'])} | {f(k['mtbf_log_h'])} |",
+        f"| MTTR (hours) | {f(k['mttr_truth_h'])} | {NO_MTTR} |",
         f"| Labour cost (SEK) | {f(k['labour_truth'])} | {f(k['labour_log'])} |",
         f"| Spares cost (SEK) | {f(k['spares_truth'])} | {f(k['spares_log'])} |",
-        f"| of which spares missing / wrong (SEK) | - | {f(k['spares_missing'])} missing, {f(k['spares_wrong'])} wrong |",
+        f"| of which spares missing / wrong (SEK) | {f(k['spares_missing'])} missing, {f(k['spares_wrong'])} wrong | - |",
         f"| Maintenance cost, total (SEK) | {f(k['cost_truth'])} | {f(k['cost_log'])} |",
-        f"\n{k['jobs']} jobs, {k['failures']} failures, {k['trips']} trips; spares recorded on "
-        f"{'n/a' if k['spares_recorded'] is None else format(100 * k['spares_recorded'], '.0f') + ' %'} of jobs."])
+        f"\n{k['jobs']} jobs, {k['failures']} failures, {k['trips']} trips; {k['jobs_log']} log entries, spares recorded on "
+        f"{'n/a' if k['spares_recorded'] is None else format(100 * k['spares_recorded'], '.0f') + ' %'} of them."])

@@ -2,7 +2,7 @@ import copy
 import random
 import statistics
 
-from wpc import kpi, world, worklog
+from wpc import kpi, report, reportspush, world, worklog
 
 CAST = worklog.load_cast()
 
@@ -23,26 +23,50 @@ def test_truth_matches_hand_calculation():
     assert abs(k["mtbf_h"] - k["assets"] * res.t[-1] / len(done)) < 1e-6
 
 
-def test_log_mttr_gap_is_the_logging_delay():
+LOG_KEYS = ("jobs_log", "failures_log", "mtbf_log_h", "labour_log", "spares_log", "cost_log", "spares_recorded")
+
+
+def published(k):
+    return reportspush.public_text("reports/kpi/x.md", "# KPIs\n\n" + kpi.table(k))
+
+
+def test_log_figures_never_read_the_truth():  # 8
+    res, rows, sides = run()
+    k = kpi.compute(res, rows, sides, 0, 24 * 60)
+    res2, rows2, sides2 = copy.deepcopy((res, rows, sides))
+    for e in res2.truth:
+        e["type"] = "winding"
+        for f in ("onset_h", "fail_h", "repair_h", "dur_h"):
+            e[f] = e[f] * 0.9 + 3 if e[f] is not None else None
+    for r, s in zip(rows2, sides2):
+        r["_onset_h"] = -1.0
+        s.update(work_h=s["work_h"] * 0.9, onset_h=0.0, logged_h=0.0, invented=True, cause_true=None,
+                 true_cause="winding" if s["kind"] == "corrective" else "pm")
+    k2 = kpi.compute(res2, rows2, sides2, 0, 24 * 60)
+    assert k["failures_log"] > 0 and all(k[x] == k2[x] for x in LOG_KEYS)
+    assert published(k) == published(k2)
+    assert k["mttr_truth_h"] != k2["mttr_truth_h"] and k["cost_truth"] != k2["cost_truth"]
+
+
+def test_log_figures_count_the_entries_the_shift_report_lists():  # 9
+    res, rows, sides = run()
+    for week in range(12):
+        lo, hi = 168.0 * week, 168.0 * (week + 1)
+        assert kpi.compute(res, rows, sides, lo, hi)["jobs_log"] == len(report.facts(res, rows, sides, week)["logged"])
+
+
+def test_log_mttr_is_not_measurable():  # 10
     res, rows, sides = run()
     k = kpi.compute(res, rows, sides)
-    trips = [s for s in sides if s["kind"] == "corrective" and res.truth[s["event_idx"]]["fail_h"] is not None]
-    delay = statistics.mean(s["logged_h"] - s["work_h"] for s in trips)
-    assert k["mttr_log_h"] >= k["mttr_truth_h"]
-    assert abs((k["mttr_log_h"] - k["mttr_truth_h"]) - delay) < 1e-9
-    prompt = copy.deepcopy(CAST)
-    for p in prompt.values():
-        p["log_delay"] = 0.0
-    res2, rows2, sides2 = run(cast=prompt)
-    k2 = kpi.compute(res2, rows2, sides2)
-    assert abs(k2["mttr_log_h"] - k2["mttr_truth_h"]) < 1e-9
+    assert k["trips"] > 0 and "mttr_log_h" not in k
+    assert f"| MTTR (hours) | {kpi.NO_MTTR} |" in published(k)
 
 
 def test_none_not_errors():
     res = world.run(seed=1, hours=24 * 10, step_min=60, record_every=24, faults=False)
     rows, sides = worklog.build_log(res, CAST, 1)
     k = kpi.compute(res, rows, sides)
-    assert k["mtbf_h"] is None and k["mttr_truth_h"] is None and k["mttr_log_h"] is None
+    assert k["mtbf_h"] is None and k["mttr_truth_h"] is None and k["mtbf_log_h"] is None
     res, rows, sides = run()
     k = kpi.compute(res, rows, sides)
     assert all(v is not None for v in k["mtbf_asset_h"].values())

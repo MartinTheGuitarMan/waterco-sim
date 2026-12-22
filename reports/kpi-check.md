@@ -12,6 +12,8 @@ Criteria set first: `decisions/2026-12-20-kpi-acceptance.md` (two same-day amend
 | of which spares wrong | | 216,800 | 260,500 |
 | Total (SEK) | 904,175 | 1,155,850 | 1,387,950 |
 
+**Update 2026-12-22 (amendment 3):** the log figures below used the truth in places: the trip time in the MTTR, what counts as a failure, and the week a job belongs to. They now come from the log rows alone, and the log's MTTR reads "not measurable from the log yet". The table is kept as it was run.
+
 Read honestly:
 - **MTBF is right** because every repaired fault gets an entry, so the count is the count. This is the one KPI the bad log does not hurt.
 - **MTTR is more than twice the truth** (56 h against 26 h). The gap equals the mean logging delay, an identity the test checks: the log time is when somebody wrote it down, not when the pump came back.

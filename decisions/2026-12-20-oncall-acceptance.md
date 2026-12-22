@@ -16,3 +16,16 @@
   8. **Planted bad.** A decision record that calls a job above 20,000 SEK within mandate is rejected by `check_decisions`.
   9. **Night launcher.** The night run uses the on-call engineer, still passes its checks, and writes above-mandate items to its own `inbox/` that the tier 3 reminder reads.
 - **Not in scope:** a model-backed engineer, production-manager joint decisions, safety or quality incidents, the owner's answers coming back.
+
+## Amendment 2026-12-22: the safety gate (set before the code)
+
+TLDR: Adding a safety check to the on-call rule, because this acceptance missed it: in sim week 2 a fault on a class A chlorine dosing pump was booked for the day shift on cost alone (`inbox/2026-12-22-matrix-findings-week-2.md`, item 1).
+
+- **The gap.** The mandate above says safety and water quality are always acted on, "not triggered by any fault in the current sim". That was wrong: a dosing pump fault affects water safety, and none of the nine checks looked at the asset.
+- **Rule.** A fault on a class A asset that can affect water safety (dosing pump, analyser, level transmitter, telemetry unit) is acted on now (a tech is called in, within 2 to 8 hours), at any hour, whoever is on call and whatever the spare costs. The reason is logged. Above the mandate it is not held for the owner; the engineer messages the owner afterwards. An asset without a class is not covered.
+- **From sim week 3 (sim hour 336).** The night run replays the sim from week 1, so an earlier start would rewrite weeks already reported.
+- **Added checks (all must pass):**
+  10. **Week 2 case.** The week 2 decision (line 2 hypochlorite pump booked for the day shift) is rejected by `check_decisions` when the gate applies.
+  11. **Acted on.** Every fault type on a safety asset, day or night, either engineer, is called in within 2 to 8 hours and never held for the owner, also above the mandate.
+  12. **Others unchanged.** Decisions on other assets are as before.
+  13. **History kept.** Before sim hour 336 every decision is as before, and the replay digests of weeks 1 and 2 do not change.

@@ -14,3 +14,6 @@
   6. The doc lint flags a planted dead link and a planted wrong chapter, and leaves every file byte for byte unchanged.
   7. The module's source never mentions the grapevine.
 - **Not in scope:** MTTR and MTBF (step 6), the on-call decisions, the README status block generator, the grapevine, a chat voice for the report.
+
+## Amendment, 2026-12-22 (set before the code)
+TLDR: The shift report carries one line while the asset walkdown runs, because the owner confirmed it is under way (`inbox/2026-12-22-matrix-findings-week-2.md`, item 5). Check 8: from sim week 2 until a walkdown report (`reports/walkdown-*.md`) exists the report says "Asset walkdown under way, report in week 3." ("report outstanding" after week 3); before week 2 and once the report exists it says nothing; no number from the true plant appears.

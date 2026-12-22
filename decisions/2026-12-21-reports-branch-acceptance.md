@@ -27,3 +27,6 @@ TLDR: Taking the rumour log and the KPI truth column out of what the night run p
 - **KPI filter (`public_text`):** the published KPI table has two columns (KPI, from the log) and only the rows MTBF, MTTR, labour, spares and total cost; the "from the truth" column, the spares missing / wrong row and the footer counts (failures, trips) stay on the night host.
 - **New checks (`tests/test_reportspush.py`):** (11) a planted truth value, the discrepancy row and the footer never reach the remote while the log values do; (12) a planted rumour file with a `[shareable]` line is not pushed. Check 1's file set no longer contains the rumour log. The week 1 versions already on the branch stay in its history (invented data; public history is not rewritten); the next push removes the files from the branch's tip.
 - **Dashboard:** its KPI reader accepts the two-column table (the log column is the last one).
+
+## Amendment 3 (2026-12-22, set before the code)
+TLDR: The published KPI file keeps its `## ` subheadings, because without them the two tables ("Log as written", "With the local Copilot") look like one table printed twice (`inbox/2026-12-22-matrix-findings-week-2.md`, item 3). Check 13: a file with both tables is published with both subheadings, each above its own table; the truth column, the discrepancy row and the counters still stay home.

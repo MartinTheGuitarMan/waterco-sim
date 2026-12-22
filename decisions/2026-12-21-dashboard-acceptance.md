@@ -28,3 +28,9 @@ TLDR: Long decision lists now show five items and fold the rest into a "Show n m
 ## Amendment 3 (2026-12-21)
 TLDR: The plant panel gets one line with the register total and the walkdown's status, because the owner asked for it through the consultancy (`inbox/2026-12-21-dashboard-asset-total.md`); the true plant's numbers stay hidden until the walkdown report exists.
 - Check 13: before sim week 2 the line says the register total and that a walkdown is planned; in sim week 2 it says "walkdown in progress (sim week 2)"; from sim week 3 it gives the register total before, the item count after (network valves counted one by one) and the completeness, all computed by script from the two registers; before week 3 none of the true plant's numbers (the after-count, the completeness) appear on the page; the register total equals the count of asset rows in `org/assets.csv`.
+
+## Amendment 4 (2026-12-22, set before the code)
+TLDR: Three corrections found while fixing the week 2 findings: the KPI cards read the wrong table, the MTTR card gave the wrong reason for having no number, and the walkdown's numbers would have appeared before its report.
+- **Check 14:** when a KPI file holds two tables, the cards show the first ("Log as written"). Until now the second overwrote it, so the page showed the Copilot arm's cost as the log's.
+- **Check 15:** an MTTR without a number says it is not measurable from the log yet, not that there were no failures.
+- **Check 13, changed:** the true plant's numbers appear when a walkdown report (`reports/walkdown-*.md`) exists, not when sim week 3 begins. That is what amendment 3's TLDR says; the week was a stand-in for it. Until then the line says the walkdown is in progress, with the current week.

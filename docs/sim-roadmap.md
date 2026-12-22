@@ -142,6 +142,15 @@ Beyond that, the line between how the sim evolves and how the company evolves is
   does not exist), never fix it silently.
 - In the story this is chapter 4: WaterCo discovers it already has an ontology — **its own, the company one**. It just never knew.
   The sim ontology and the bridge never enter the story: nobody at WaterCo finds out about the Matrix.
+- **Timing (owner, 2026-12-22): the sim first, the company not yet.**
+  - **The sim ontology may come now.** It already exists implicitly in `assets.py` (what exists, what feeds what, what belongs to which
+    station). Written down, it becomes the sim's one source of truth: later the network geography, drive times to the remote stations,
+    the map and the 3D view are drawn from it, not invented beside it.
+  - **The company ontology waits.** WaterCo has nothing to build it from yet: a 44-row register it does not trust and a log with a
+    dropdown. It has to grow out of the company's own work (walkdown, work orders, RCAs, Leif's notes by asset ID). Earliest trigger:
+    when the company trusts its own register, i.e. after the walkdown and the sim week 3 workshop.
+  - **The gap is a measure.** How far the company ontology is from the sim's is measurable, like the walkdown's completeness, and
+    closing it is part of the story.
 
 ## Learning from the runs
 - **[sim]** **Skills from simulated experience.** Distil what WaterCo learns into `SKILL.md` files that agents and people can use, e.g.

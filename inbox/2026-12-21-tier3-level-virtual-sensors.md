@@ -1,6 +1,6 @@
 # Tier 3 agenda item: "Can the tanks tell us how the pumps are doing?" (proposed by Sara)
 
-Waiting for: the Maintenance Manager, at the next tier 3.
+**Decided 2026-12-22: approved as a pilot, with a sandbox for Viktor** (`decisions/2026-12-22-tier3-level-pilot.md`). Engineering: close this item once the pre-registration is committed.
 
 ## The proposal (Sara Lindqvist, reliability engineer)
 "We already log the level in every reservoir and the water tower. A tank keeps its own books: level change × area = inflow − outflow.

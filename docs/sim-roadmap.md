@@ -169,3 +169,6 @@ Beyond that, the line between how the sim evolves and how the company evolves is
   ch. 3 condition signals.
 - **[sim]** **Phone push for tier 3/4 reminders**, if the morning report is not enough.
 - **[sim]** **Inference engine watch**, a periodic check that the local inference stack is still the best available.
+- **[sim]** **Engineering picks up its own work.** Inbox items and decisions addressed to engineering are picked up from the repo and
+  built automatically, without the owner relaying them to Code: a scheduled pass reads new items, plans, builds on a branch with tests
+  green, and leaves the result for the owner's go. Rules as now: one change at a time, nothing pushed to `main` without the owner.

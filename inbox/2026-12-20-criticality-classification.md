@@ -7,3 +7,5 @@ Still without a class: the 8 booster pumps at the single-standby stations (BS2, 
 **How to answer (Chat):** add rows to `org/criticality.csv` (`scope,class,source`), for example `booster pump@BS2,B,decisions/<the decision>.md`. The most specific row wins; `python -m wpc.assets` rebuilds the register, and the three tests in `tests/test_assets.py` that pin the open list move with the new rows (engineering updates them). `assets.unclassified()` lists what is still open.
 
 Also coming: the walkdown's 60 found assets start unclassified and get their own workshop in sim week 3.
+
+**Owner, 2026-12-22:** the 8 booster pumps go into the same workshop as the walkdown's found assets in sim week 3. Fewer meetings, more effective ones.

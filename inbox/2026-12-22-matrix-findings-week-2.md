@@ -14,7 +14,7 @@ These are Matrix items. The company side of item 1 comes as a separate decision.
   as a dated amendment (the acceptance missed it), not an in-place edit.
 - Log it both ways: `JOURNAL.md` (what the code did) and `docs/chronicle.md` marked *(sim incident)*.
 
-**Engineering, 2026-12-22:** item 1 built, from sim week 3. Items 2-5 are open.
+**Engineering, 2026-12-22:** items 1-5 done, nothing open here. Item 1 applies from sim week 3; the answer to item 2 is in `JOURNAL.md` only.
 
 ## 2. Viktor's work order (WO-00008) — check against the truth
 - Text: "low flow and high differential pressure on line 2 hypochlorite dosing pump; worn mechanical seal; replaced the mechanical seal

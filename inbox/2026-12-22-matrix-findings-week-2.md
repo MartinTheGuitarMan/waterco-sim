@@ -37,7 +37,7 @@ These are Matrix items. The company side of item 1 comes as a separate decision.
 - Add a test that no "from the log" figure reads a truth field.
 
 ## 5. Walkdown
-- `wpc/walkdown.py` exists and the report is due in sim week 3, run by hand. Fine. Optional: one line in the week 2 shift report
-  ("walkdown under way, report in week 3") so the company story shows it.
+- `wpc/walkdown.py` exists and the report is due in sim week 3, run by hand. The owner confirms the walkdown is under way: from now on,
+  the shift report carries one line while it runs ("walkdown under way, report in week 3"), so the company story shows it.
 
 Each fix: one logical change per commit, tests green, acceptance set before the code where it is new.

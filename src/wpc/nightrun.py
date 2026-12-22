@@ -12,7 +12,7 @@ import sys
 from datetime import date, datetime, timedelta
 from pathlib import Path
 
-from . import incidents, spend, grapevine, historian, kpi, oncall, report, status, world, worklog
+from . import changes, incidents, spend, grapevine, historian, kpi, oncall, report, status, world, worklog
 
 SEED = 11
 START = datetime(2027, 1, 4)
@@ -112,13 +112,17 @@ def run_night(root, out, night_id, free=free_fraction, writer=None, min_free=MIN
         st = load_state(out)
         if night_id in st["done"]:
             return dict(ran=False, reason="already ran this night", week=st["week"])
+        dated = changes.load(root)
+        late = changes.rewrites(st.get("changes"), dated.weeks, st["week"])
+        if late:
+            raise changes.ChangeError("; ".join(late))
         f = free()
         if f < min_free:
             incidents.record(out, "memory_skip", night_id, st["week"])
             return dict(ran=False, reason=f"free memory {f:.0%} is under {min_free:.0%}", week=st["week"])
         w, seed = st["week"], st["seed"]
         cast = cast or worklog.load_cast(root / "org" / "characters.md")
-        oc = oncall.OnCall(seed)
+        oc = oncall.OnCall(seed, dated=dated)
         res = world.run(seed=seed, start=START, hours=168 * (w + 1), step_min=5, repair_delay=oc)
         rows, sides = worklog.build_log(res, cast, seed)
         tmp = out / f".tmp-{w}"
@@ -163,6 +167,7 @@ def run_night(root, out, night_id, free=free_fraction, writer=None, min_free=MIN
         st["skipped3"] = st["skipped3"] + 1 if "Tier 3" in text else 0
         st["skipped4"] = st["skipped4"] + 1 if "Tier 4" in text else 0
         st["week"] = w + 1
+        st["changes"] = dated.weeks
         st["done"] = (st["done"] + [night_id])[-60:]
         save_state(out, st)
         return dict(ran=True, week=w, report=str(out / "reports" / "weekly" / path.name), points=points)
@@ -191,7 +196,11 @@ def main(argv=None):
     if a.creds:
         c = dict(l.strip().split("=", 1) for l in open(a.creds) if "=" in l)
         writer = historian.influx_writer(c)
-    r = run_night(a.root, a.out, a.night, writer=writer, copilot_factory=None if a.no_copilot else local_copilot)
+    try:
+        r = run_night(a.root, a.out, a.night, writer=writer, copilot_factory=None if a.no_copilot else local_copilot)
+    except changes.ChangeError as e:
+        print(json.dumps(dict(ran=False, reason=f"dated changes: {e}")))
+        return 1
     print(json.dumps(r))
     return 0 if r["ran"] or "already" in r["reason"] or "memory" in r["reason"] else 1
 

@@ -5,12 +5,12 @@ fault waits for repair; above the mandate the job waits for the owner and an inb
 """
 import random
 
-from . import assets, kpi, world, worklog
+from . import assets, changes, kpi, world, worklog
 
 MANDATE_SEK = 20000.0
 FYI = 0.05
 SAFETY_TYPES = {"dosing pump", "analyser", "level transmitter", "telemetry unit"}
-SAFETY_FROM_H = 168.0 * 2  # sim week 3; earlier weeks are replayed as they were reported
+SAFETY_RULE = "oncall-safety"  # its start week is in decisions/dated-changes.csv
 _ROWS = assets.build()
 SAFETY = {r["asset_id"] for r in _ROWS if r["criticality"] == "A" and r["asset_type"] in SAFETY_TYPES}
 STANDBY = {r["asset_id"]: any(o["duty"] == "standby" and o["parent_id"] == r["parent_id"] for o in _ROWS)
@@ -24,10 +24,10 @@ def wait_for_day_shift(hour):
 
 
 class OnCall:
-    def __init__(self, seed=0, mandate=MANDATE_SEK, fyi=FYI, safety_from=SAFETY_FROM_H):
+    def __init__(self, seed=0, mandate=MANDATE_SEK, fyi=FYI, dated=None):
         self.rng = random.Random(seed * 31337 + 5)
         self.mandate, self.fyi, self.decisions = mandate, fyi, []
-        self.safety_from = safety_from
+        self.dated = dated or changes.load()
 
     @staticmethod
     def engineer(t):
@@ -39,7 +39,7 @@ class OnCall:
         h = t_fail % 24
         night = h >= 22 or h < 6
         trips = world.FAULTS[ftype]["trips"]
-        safety = asset_id in SAFETY and t_fail >= self.safety_from
+        safety = asset_id in SAFETY and self.dated.applies(SAFETY_RULE, t_fail)
         escalated = spares > self.mandate and not safety
         if safety:
             action = "call in a tech now"
@@ -67,13 +67,13 @@ class OnCall:
         return delay
 
 
-def check_decisions(decisions, mandate=MANDATE_SEK, safety_from=SAFETY_FROM_H):
-    bad = []
+def check_decisions(decisions, mandate=MANDATE_SEK, dated=None):
+    bad, dated = [], dated or changes.load()
     for d in decisions:
         for k in ("engineer", "hour", "asset_id", "action", "reason"):
             if d.get(k) in (None, ""):
                 bad.append(f"{d.get('asset_id')}: missing {k}")
-        safety = d["asset_id"] in SAFETY and d["hour"] >= safety_from
+        safety = d["asset_id"] in SAFETY and dated.applies(SAFETY_RULE, d["hour"])
         if safety and (d["action"] != "call in a tech now" or d["escalated"]):
             bad.append(f"{d['asset_id']}: a safety asset fault was not acted on at once")
         if d["spares_sek"] > mandate and not d["escalated"] and not safety:

@@ -1,6 +1,7 @@
 # The engineering pass
 
 How engineering picks up its own work. One pass takes one item and ends with a pull request or a question. The owner's merge is the gate.
+`scripts/engineering-pass.sh` starts it once a day on the day host, in a worktree of its own, and only if there is work (`--look` shows what it would do).
 The rules in `CLAUDE.md` hold. Criteria for this machinery: `decisions/2026-12-22-engineering-pickup-acceptance.md`.
 
 1. **Look.** `git fetch`, `git status -sb`. If the checkout has uncommitted work or another session is on it, work in a worktree of your own.

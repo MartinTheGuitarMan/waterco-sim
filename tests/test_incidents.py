@@ -32,7 +32,7 @@ def test_both_logs_and_idempotent(tmp_path):
     assert incidents.apply(r, tmp_path / "incidents.jsonl") == 2
     j, c = (r / "JOURNAL.md").read_text(), (r / "docs" / "chronicle.md").read_text()
     assert "sim incident, copilot down" in j and "Count: 3" in j and "not a result" in j
-    assert c.count("*(sim incident)*") == 2 and c.index("2026-12-21 *(sim incident)*") > 0
+    assert c.count("*(sim incident)*") == old_chron.count("*(sim incident)*") + 2 and c.index("2026-12-21 *(sim incident)*") > 0
     assert c.index("*(sim incident)*") < c.index("## 2026-12-20 — Founding")  # above older entries
     assert c.startswith(old_chron.split("\n## ")[0])  # header kept
     assert incidents.apply(r, tmp_path / "incidents.jsonl") == 0

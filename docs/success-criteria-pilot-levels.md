@@ -1,8 +1,7 @@
 # Level pilot pre-registration: does study 1b's result hold up in a living organisation?
 
-**PROPOSED 2026-12-22, NOT APPROVED. No code for it exists and nothing has been run.** The pilot itself is approved
-(`decisions/2026-12-22-tier3-level-pilot.md`); these criteria take effect when the owner approves them, recorded under *Amendments*.
-Until then the file may be edited. After that, changes go only in *Amendments*, dated, with a reason.
+**APPROVED 2026-12-22 by the owner, before any code existed or anything was run.** The pilot is decided in
+`decisions/2026-12-22-tier3-level-pilot.md`. From here on changes go only in *Amendments*, dated, with a reason.
 
 TLDR: The pilot runs study 1b's level-only method unchanged on a pilot station with company conditions (repairs, failing transmitters, a dropping link, weather, a human log), on 30 new locked seeds, because 1b only showed that it works in a lab; my own prediction is that it finds the wear but often names the wrong pump.
 
@@ -135,4 +134,5 @@ and logs, never truth files or locked seeds.
 no unit with two tanks and two alternating pumps. The criteria do not depend on the answer.
 
 ## Amendments
-None.
+- 2026-12-22: approved by the owner ("Yes", to "Do you approve the level pilot's criteria with both defaults"). Question 1: the method must name the
+  right pump to pass. Question 2: no arm that repairs the turn count. No threshold, seed or prediction changed.

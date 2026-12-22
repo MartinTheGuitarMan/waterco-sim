@@ -10,6 +10,10 @@ people only appear when the log is written.
 physics. It never says what WaterCo should do, never rewards a good strategy and never rescues a bad one. Results come from what the company does within
 the limits.
 
+**Model and enable. Never interfere** (owner, 2026-12-22). The Matrix models the world and makes things possible in it. It does not steer, help, punish or
+smooth over. So what is WaterCo's to decide does not belong in the sim's code: PM intervals, mandates, priorities, stock levels. They live in the
+company's own files, and the sim reads them and lets the consequences follow. People may follow a policy badly; the sim may not improve it for them.
+
 **The loop.** Something happens in WaterCo that would not happen in a real plant → the Matrix is corrected → WaterCo gets more realistic → the next
 unrealistic thing shows. The question is always "would this happen in a real plant?" If no, it is the Matrix's to fix. If yes, it stays, however
 annoying, and it is the company's problem.

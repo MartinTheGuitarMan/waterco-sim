@@ -19,6 +19,8 @@ Its start week goes on the list of dated changes: the next sim week that has not
   week on are not comparable with earlier ones, without saying why the plant behaves differently.
 - No report, KPI or dashboard text shows virtual age or job quality (check 16).
 - Job quality comes in through one function that step 3 can later drive from the person who did the job. In this step it may be a seeded draw.
+- The PM interval is read from one plain company file under `org/`, starting at today's 90 days. It is the company's to change, from a given week; the
+  code holds no interval of its own.
 - Sources 4 and 5 in the design have been read in full, or the pull request says which could not be.
 - Pump types, failure modes and jobs, and the links between them, are in a first small `ontology/sim.yaml` that the new code reads; a test refuses a
   mode or job with a missing link (check 14). Nothing more goes in it in this step, and no graph yet.

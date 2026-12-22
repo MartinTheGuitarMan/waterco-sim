@@ -122,6 +122,15 @@ Beyond that, the line between how the sim evolves and how the company evolves is
   monthly cap. Measure the token use of one sim week before promising a full year.
 - **Shown side by side** on the dashboard once both exist ("the owner's WaterCo" and "Autopilot WaterCo"), using the rewind button's
   timelines.
+- **Different start states, rerun on auto (owner, 2026-12-22).** Once the owner's run is done, Autopilot WaterCo reruns the company from
+  different starting points. Candidates: Leif already retired with no knowledge transfer; low floor credibility from day one; half the
+  budget, or double the budget and no plan; a good register from the start; no Copilot.
+  - **One change at a time**, same seeds across start states, several seeds per start state, so a difference is not just luck. Start
+    states, metrics and seeds are pre-registered before the runs.
+  - **Needs a fast mode.** At one sim week per night a sim year takes 52 nights. Rules and small local models for most roles, larger
+    models only for the hard decisions.
+  - **Read honestly.** The runs show what follows from the assumptions built into the sim, not how real plants behave. Good for
+    surprises and questions, not proof that a strategy works.
 
 ## Two ontologies and a bridge
 - **[sim] [for ch. 4]** **They are already emerging.** Nobody designed them; they came out of the work. Write them down once, from

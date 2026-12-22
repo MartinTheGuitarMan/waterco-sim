@@ -10,8 +10,8 @@ people only appear when the log is written.
 2. **Realistic things and people are a main pillar of the Matrix.** A new capability that makes either less believable does not go in.
 3. **Matrix core v2 is approved as the direction,** in five steps, one item at a time: ageing and PM that works; noticing, inspections and early repair;
    the work-order flow with people; parts and waiting; root causes that return.
-4. **The core comes before chapter 2, and before other new sim capabilities:** WNTR, the sim ontology, the map and 3D views, Miravo, Autopilot and
-   reruns from other start states. They stay on the roadmap.
+4. **The core comes before chapter 2, and before other new sim capabilities:** WNTR, the map and 3D views, Miravo, Autopilot and reruns
+   from other start states. They stay on the roadmap. **The sim ontology is the exception:** it grows with the core, one step at a time.
 5. **Not affected:** bug fixes, the list of dated changes (the core needs it), and what the company has already decided.
 6. **Built switched off.** Each step gets its start week from the owner. No week that has already run changes.
 

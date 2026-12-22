@@ -165,7 +165,7 @@ Beyond that, the line between how the sim evolves and how the company evolves is
 - In the story this is chapter 4: WaterCo discovers it already has an ontology — **its own, the company one**. It just never knew.
   The sim ontology and the bridge never enter the story: nobody at WaterCo finds out about the Matrix.
 - **Timing (owner, 2026-12-22): the sim first, the company not yet.**
-  - **The sim ontology may come now.** It already exists implicitly in `assets.py` (what exists, what feeds what, what belongs to which
+  - **The sim ontology comes with matrix core v2,** a small piece per step (design section 2d). It already exists implicitly in `assets.py` (what exists, what feeds what, what belongs to which
     station). Written down, it becomes the sim's one source of truth: later the network geography, drive times to the remote stations,
     the map and the 3D view are drawn from it, not invented beside it.
   - **The company ontology waits.** WaterCo has nothing to build it from yet: a 44-row register it does not trust and a log with a

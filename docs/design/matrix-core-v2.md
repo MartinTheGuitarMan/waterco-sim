@@ -78,6 +78,19 @@ The cast file stays the only source: the same sheet drives the meetings and the 
 
 The structure in 2b and 2c is our own design, to be checked by the owner against his experience, not taken from a paper.
 
+## 2d. The ontology and the graph
+Two different jobs, kept apart:
+- **The ontology says what can exist and connect** (`ontology/sim.yaml`): a pump *has* failure modes; a mode *is caused by* a root cause; a job *needs* a skill,
+  a part and a stopped pump; a person *has* skills and *works* a shift; a station *is* so many minutes away. The code reads these links from
+  here instead of from tables spread over several files, and a check refuses what does not fit: a failure mode with no part, a job nobody can do.
+- **The graph says what happened.** Each run leaves its events linked: cause → defect → noticed by → work order → part, person, wait → result → next
+  defect. Check 10 (one fault, end to end) is then one walk through the graph, and "why did this seal fail again?" has a true answer to compare with
+  the company's root cause analysis.
+- **The graph is written by the core, never read by it.** The next event comes from rules and seeds. That keeps runs reproducible and the core fast.
+- **Small first.** The ontology grows with the steps, only with what the step needs. A YAML file and an in-memory graph (e.g. NetworkX) are enough; no
+  graph database until a question needs one.
+- **It holds the truth,** so it stays on the night host with the rest of the hidden state. The company gets its own ontology later, from its own work.
+
 ## 3. Does it behave? A sketch
 [`matrix_core_sketch.py`](matrix_core_sketch.py): 40 pumps, four failure modes, day steps, 10 years, 20 seeds, invented numbers. It is not
 the sim. ± is two standard errors.
@@ -128,7 +141,8 @@ parameters were not tuned towards the DuPont result.
 11. **Nobody in two places.** No person works outside their shift (unless called in), on two jobs at once, or without the skill the job needs.
 12. **People matter.** The same week with a different crew gives a different result, in the direction the cast file says.
 13. **It reads true.** The owner reads a week of traced work orders and marks what would not happen in a real plant. This is a judgement, recorded as one.
-14. **No leaks.** No company report, KPI or dashboard text shows virtual age, root cause or the true delivery date.
+14. **The model is whole.** Every asset type, failure mode, job, part and skill the core uses is in the ontology, with the links it needs.
+15. **No leaks.** No company report, KPI or dashboard text shows virtual age, root cause or the true delivery date.
 
 ## 5. How it gets in
 - **Own core, borrowed structure.** WOMBAT [13] (Apache 2.0) simulates wind farm maintenance with Weibull failures, crews, travel and

@@ -183,3 +183,14 @@ def test_no_state_no_file_and_leaky_state_refused(env):  # j, k
     _state(src, done=["a.b@" + "example.com"])
     r = reportspush.push(src, remote)
     assert r["refused"] == {"sim-state.json": "email"} and "sim-state.json" not in tree(remote, "reports")
+
+
+def test_kpi_subheadings_tell_the_two_tables_apart(env):  # 13 (amendment 3)
+    src, remote, _ = env
+    t = "| KPI | From the truth | From the log |\n|---|---|---|\n| Spares cost (SEK) | 3,250.0 | {} |\n"
+    (src / "reports/kpi/2027-W02.md").write_text("# KPIs, sim week 2\n\n## Log as written\n\n" + t.format("300.0")
+                                                 + "\n## With the local Copilot\n\n" + t.format("6,050.0") + "\nCopilot counters: 3 valid\n")
+    reportspush.push(src, remote)
+    out = g(remote, "show", "reports:reports/kpi/2027-W02.md")
+    a, b = out.split("## Log as written")[1].split("## With the local Copilot")
+    assert "| 300.0 |" in a and "| 6,050.0 |" in b and "3,250.0" not in out and "counters" not in out

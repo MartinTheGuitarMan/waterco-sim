@@ -49,7 +49,7 @@ def public_text(rel, text):
         return text
     out = []
     for line in text.splitlines():
-        if line.startswith("# "):
+        if line.startswith(("# ", "## ")):  # the subheadings say which table is which
             out.append(line)
             continue
         cells = [c.strip() for c in line.strip().strip("|").split("|")]

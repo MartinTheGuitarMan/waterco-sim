@@ -260,3 +260,10 @@ TLDR: Checked Viktor's work order against the truth and fixed the KPI, dashboard
 **Finding 3, and what it hid.** The subheadings are published. The dashboard had the same confusion: its card read the second table, so it showed the Copilot arm's 21,650 SEK as the log's cost.
 **Finding 5.** The shift report says the walkdown is under way until its report is in the repo. The dashboard now waits for the same report; it would otherwise have shown the walkdown's numbers after tonight's run.
 **Not done.** The walkdown report itself is run by hand in sim week 3.
+
+
+## 2026-12-22: engineering pickup (build session)
+TLDR: Built the rules that let engineering find its own work and check a branch before it leaves the machine, because the owner asked for more automation; nothing is scheduled and nothing can push yet.
+**Built (branch `eng/pickup`).** `inbox/engineering/` with its format, `docs/engineering-pass.md`, `wpc.pickup next` (what to build) and `wpc.pickup guard` (may it leave), checks set first in `decisions/2026-12-22-engineering-pickup-acceptance.md`.
+**Read honestly.** The guard refuses this very branch, because it touches the guard itself; that is by design, and the owner reads it instead. The guard catches mistakes, not a hostile session.
+**Decision.** Waits for the owner: merge, a standing OK to push `eng/*`, branch protection on GitHub, and the schedule.

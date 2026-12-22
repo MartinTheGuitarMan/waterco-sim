@@ -1,0 +1,174 @@
+"""The engineering pickup (decisions/2026-12-22-engineering-pickup-acceptance.md). Test numbers follow that list."""
+import subprocess
+
+import pytest
+
+from wpc import pickup
+
+ME = "1+me@" + "users.noreply.github.com"
+
+
+def g(cwd, *a):
+    return subprocess.run(["git", *a], cwd=cwd, capture_output=True, text=True, check=True).stdout.strip()
+
+
+def item(status="ready", kind="sim", needs="", want="A thing."):
+    return f"status: {status}\nkind: {kind}\n" + (f"needs: {needs}\n" if needs else "") + f"\n# T\n\n## Want\n{want}\n\n## Done when\nIt works.\n\n## Limits\nnone\n"
+
+
+@pytest.fixture
+def repo(tmp_path, monkeypatch):
+    cfg = tmp_path / "cfg"
+    cfg.write_text(f"[user]\n\tname = T\n\temail = {ME}\n[init]\n\tdefaultBranch = main\n")
+    monkeypatch.setenv("GIT_CONFIG_GLOBAL", str(cfg))
+    monkeypatch.setenv("GIT_CONFIG_NOSYSTEM", "1")
+    g(tmp_path, "init", "-q", "--bare", "remote.git")
+    r = tmp_path / "r"
+    g(tmp_path, "clone", "-q", str(tmp_path / "remote.git"), "r")
+    put(r, "decisions/2026-01-01-a.md", "# A\nold text\n")
+    put(r, "docs/success-criteria.md", "bars\n")
+    save(r, "main")
+    return r
+
+
+def put(r, path, text):
+    (r / path).parent.mkdir(parents=True, exist_ok=True)
+    (r / path).write_text(text)
+
+
+def save(r, push=None, msg="x"):
+    g(r, "add", "-A")
+    g(r, "commit", "-q", "-m", msg)
+    if push:
+        g(r, "push", "-q", "origin", f"HEAD:{push}")
+        g(r, "fetch", "-q")
+
+
+def add(r, name, text, ref="main"):
+    g(r, "checkout", "-q", "-B", "tmp", "origin/main")
+    put(r, f"inbox/engineering/{name}.md", text)
+    save(r, ref)
+    g(r, "checkout", "-q", "main")
+    g(r, "reset", "-q", "--hard", "origin/main")
+
+
+def test_1_only_complete_ready_items(repo):
+    add(repo, "2026-01-01-draft", item("draft"))
+    add(repo, "2026-01-02-thin", item(want=""))
+    add(repo, "2026-01-03-good", item())
+    out = pickup.next_item(repo)
+    assert out["item"]["name"] == "2026-01-03-good" and out["item"]["branch"] == "eng/2026-01-03-good"
+    assert out["incomplete"] == {"2026-01-02-thin": ["Want"]} and "draft" not in str(out)
+
+
+def test_2_only_main_and_chat_branches_count(repo):
+    add(repo, "2026-01-01-stranger", item(), "patch-1")
+    put(repo, "inbox/engineering/2026-01-01-local.md", item())
+    assert pickup.next_item(repo)["item"] is None
+    add(repo, "2026-01-02-chat", item(), "chat/2026-01-02")
+    assert pickup.next_item(repo)["item"]["from"] == "origin/chat/2026-01-02"
+
+
+def test_2_an_old_chat_branch_does_not_undo_what_main_says(repo):
+    add(repo, "2026-01-01-x", item())
+    g(repo, "push", "-q", "origin", "main:chat/2026-01-01")
+    g(repo, "fetch", "-q")
+    add(repo, "2026-01-01-x", item("hold"))
+    assert pickup.next_item(repo)["item"] is None
+
+
+@pytest.mark.parametrize("where", ("local", "remote"))
+def test_3_started_items_are_not_offered_again(repo, where):
+    add(repo, "2026-01-02-b", item())
+    add(repo, "2026-01-01-a", item())
+    assert pickup.next_item(repo)["item"]["name"] == "2026-01-01-a"
+    if where == "local":
+        g(repo, "branch", "eng/2026-01-01-a")
+    else:
+        g(repo, "push", "-q", "origin", "main:eng/2026-01-01-a")
+        g(repo, "fetch", "-q")
+    out = pickup.next_item(repo)
+    assert out["item"]["name"] == "2026-01-02-b" and out["in_progress"] == ["2026-01-01-a"]
+
+
+def test_4_waits_for_its_decision(repo):
+    add(repo, "2026-01-01-a", item(needs="decisions/2026-01-01-a.md, decisions/2026-02-02-later.md"))
+    out = pickup.next_item(repo)
+    assert out["item"] is None and out["waiting"] == {"2026-01-01-a": ["decisions/2026-02-02-later.md"]}
+
+
+@pytest.mark.parametrize("kind", ("company", "mixed"))
+def test_5_company_matters_go_back(repo, kind):
+    add(repo, "2026-01-01-a", item(kind=kind))
+    out = pickup.next_item(repo)
+    assert out["item"] is None and out["to_owner"] == ["2026-01-01-a"]
+
+
+def start(repo, name="eng/work"):
+    g(repo, "checkout", "-q", "-b", name, "origin/main")
+
+
+def test_6_7_clean_branch_passes_and_a_wrong_name_does_not(repo):
+    start(repo)
+    put(repo, "src/new.py", "x = 1\n")
+    put(repo, "decisions/2026-01-01-a.md", "# A\nold text\n\n## Amendment\nmore\n")
+    save(repo, msg="Add x\n\nCo-Authored-By: C <noreply@" + "anthropic.com>")
+    out = pickup.guard(repo)
+    assert out["ok"] and out["checked"] == {"commits": 1, "files": 2}
+    g(repo, "branch", "-m", "feature")
+    assert pickup.guard(repo)["problems"] == ["not an eng/ branch"]
+    assert pickup.main(["guard", "--repo", str(repo)]) == 1
+
+
+@pytest.mark.parametrize("path,text,why", [
+    ("docs/success-criteria.md", "easier bars\n", "guarded path"), ("org/criticality.csv", "x\n", "guarded path"),
+    (".github/workflows/x.yml", "x\n", "guarded path"), ("src/wpc/pickup.py", "x\n", "guarded path"),
+    ("decisions/2026-01-01-a.md", "# A\nnew text\n", "existing decision edited")])
+def test_6_guarded_paths(repo, path, text, why):
+    start(repo)
+    put(repo, path, text)
+    save(repo)
+    out = pickup.guard(repo)
+    assert not out["ok"] and why in out["problems"][0]
+
+
+@pytest.mark.parametrize("leak,why", [("/" + "Users/" + "someone/x", "home path"), ("a.b@" + "example.com", "email"), ("gh" + "p_" + "a" * 30, "token")])
+def test_6_leaks_are_found_also_when_removed_later_or_in_a_message(repo, leak, why):
+    start(repo)
+    put(repo, "a.txt", leak + "\n")
+    save(repo)
+    put(repo, "a.txt", "clean\n")
+    save(repo)
+    assert any(why in p for p in pickup.guard(repo)["problems"])
+    start(repo, "eng/two")
+    put(repo, "b.txt", "ok\n")
+    save(repo, msg="see " + leak)
+    assert any(why in p for p in pickup.guard(repo)["problems"])
+
+
+def test_6_wrong_author_and_behind_main(repo):
+    start(repo)
+    put(repo, "a.txt", "x\n")
+    g(repo, "add", "-A")
+    g(repo, "-c", "user.email=me@" + "example.com", "commit", "-q", "-m", "x")
+    assert any("no-reply" in p for p in pickup.guard(repo)["problems"])
+    add(repo, "2026-01-01-a", item())
+    assert "behind main" in pickup.guard(repo, "eng/work")["problems"]
+
+
+def test_8_nothing_is_written(repo):
+    add(repo, "2026-01-01-a", item())
+    start(repo)
+    put(repo, "a.txt", "x\n")
+    save(repo)
+    state = lambda: (g(repo, "for-each-ref"), g(repo, "status", "--porcelain"), g(repo, "ls-remote", "origin"))
+    before = state()
+    pickup.next_item(repo)
+    pickup.guard(repo)
+    assert state() == before
+
+
+def test_the_readme_example_is_a_valid_draft():
+    from pathlib import Path
+    text = (Path(__file__).parent.parent / "inbox/engineering/README.md").read_text().split("```")[1].lstrip("\n")
+    assert pickup.parse(text)["status"] == "draft" and pickup.parse(text)["missing"] == []

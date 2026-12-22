@@ -16,7 +16,7 @@ Build it switched off, with its start week on the list of dated changes. If that
 - With no wear-out and no effect of repairs, the failure rate matches today's constant rate within the set tolerance (check 7).
 - Virtual age agrees with RePyability on a single-pump case (check 8). It is a test-only dependency, and the test is skipped if it is not installed.
 - While the step is switched off, replay digests of all weeks are the same as before (check 9).
-- No report, KPI or dashboard text shows virtual age or job quality (check 15).
+- No report, KPI or dashboard text shows virtual age or job quality (check 16).
 - Job quality comes in through one function that step 3 can later drive from the person who did the job. In this step it may be a seeded draw.
 - Sources 4 and 5 in the design have been read in full, or the pull request says which could not be.
 - Pump types, failure modes and jobs, and the links between them, are in a first small `ontology/sim.yaml` that the new code reads; a test refuses a

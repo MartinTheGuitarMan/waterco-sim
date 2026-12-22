@@ -14,6 +14,12 @@ people only appear when the log is written.
    from other start states. They stay on the roadmap. **The sim ontology is the exception:** it grows with the core, one step at a time.
 5. **Not affected:** bug fixes, the list of dated changes (the core needs it), and what the company has already decided.
 6. **Built switched off.** Each step gets its start week from the owner. No week that has already run changes.
+7. **It is a sim, not a glorified chat.** With every language model switched off, the company still runs. Models may write, speak and
+   propose; rules decide what happens.
+8. **Colour, never facts.** A character may add tone and opinion. Anything said about a pump, a part, a job or a measurement comes from the sim, seen
+   the way that person could see it. If the sim does not know, neither do they.
+9. **Physics just is.** It needs no story reason and no company decision, so engineering can always have physics to work on. It still comes as one queued
+   item at a time, with checks before code, built switched off, and the owner's merge and start week.
 
 ## Open
 - The level pilot (`decisions/2026-12-22-tier3-level-pilot.md`) measures wear, and the core changes how wear behaves. The owner decides whether

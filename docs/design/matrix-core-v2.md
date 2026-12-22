@@ -73,7 +73,8 @@ The cast file stays the only source: the same sheet drives the meetings and the 
 - **Judgement and habit.** What someone notices, whether they say so, when they call for help, which corners go when the day is full.
 - **State.** Workload, fatigue, morale and floor credibility (already on the roadmap) move slowly and act through the points above.
 - **Learning.** Skill grows with practice and with working in pairs, and leaves when a person leaves.
-- **Rules first.** Traits and states act through seeded rules. Language models write and speak for the characters; they do not decide how a repair went.
+- **Rules first.** Traits and states act through seeded rules. Language models write and speak for the characters; they do not decide how a repair went. In meetings the cast
+  may add colour, never facts.
 - **Fair people.** Traits come from the person's background and experience in the cast file, never from age, gender or origin as such.
 
 The structure in 2b and 2c is our own design, to be checked by the owner against his experience, not taken from a paper.
@@ -142,7 +143,10 @@ parameters were not tuned towards the DuPont result.
 12. **People matter.** The same week with a different crew gives a different result, in the direction the cast file says.
 13. **It reads true.** The owner reads a week of traced work orders and marks what would not happen in a real plant. This is a judgement, recorded as one.
 14. **The model is whole.** Every asset type, failure mode, job, part and skill the core uses is in the ontology, with the links it needs.
-15. **No leaks.** No company report, KPI or dashboard text shows virtual age, root cause or the true delivery date.
+15. **Models off.** With every language model switched off, a week runs to the end and every work order still moves, waits and closes. A model never sets
+    the state of a pump, a part or a job. It can only reach them the way it would in a real plant: someone reads what it wrote, or takes its
+    advice, and acts on it.
+16. **No leaks.** No company report, KPI or dashboard text shows virtual age, root cause or the true delivery date.
 
 ## 5. How it gets in
 - **Own core, borrowed structure.** WOMBAT [13] (Apache 2.0) simulates wind farm maintenance with Weibull failures, crews, travel and

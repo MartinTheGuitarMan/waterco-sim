@@ -2,6 +2,8 @@
 
 All characters are fictional. Chat uses these sheets for meetings and conversations; sim agents read the same sheets so behaviour in the data matches behaviour in the story.
 
+Colour, never facts (2026-12-22): a character may add tone and opinion, but what they say about a pump, a part or a job comes from the sim, as that person could see it.
+
 Sim parameters per person (0–1 unless stated):
 - `log_quality`: how complete and accurate their log entries are
 - `log_delay`: 0 = logs immediately, 1 = logs days later from memory

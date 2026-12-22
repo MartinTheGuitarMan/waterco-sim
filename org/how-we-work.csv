@@ -1,0 +1,17 @@
+fact,value,from_week,note
+on-call rota,Sara; Jocke,1,one week each in this order
+on-call mandate (SEK),20000,1,a dearer spare waits for the maintenance manager
+safety asset types,dosing pump; analyser; level transmitter; telemetry unit,1,class A assets of these types are acted on at once
+day shift starts (hour),7,1,
+day shift ends (hour),15,1,
+night starts (hour),22,1,
+night ends (hour),6,1,
+PM interval (days),90,1,every rotating asset; 0 means no PM
+storage setpoint (share),0.60,1,how full production keeps the reservoirs
+labour rate (SEK per hour),650,1,
+hours booked per job,4,1,the log has no labour time so every job is booked the same
+weeks between tier 3 meetings,2,1,
+weeks between tier 4 meetings,4,1,
+log fields,entry_id; asset_id; symptom; cause; fix; time; spares,1,columns of the maintenance log
+jobs for electrical techs,winding; dosing pump; blower,1,fault types and asset types; the rest goes to mechanical techs
+walkdown team,"Sara Lindqvist and Amir Haddad, with Maria Ekström (instruments and analysers) and Johan ""Jocke"" Bergström (electrical and control)",1,who walked the plant in sim week 2

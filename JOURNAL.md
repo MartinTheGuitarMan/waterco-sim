@@ -275,3 +275,12 @@ TLDR: Built one list of what changes in the sim and from which week, because the
 **Result.** Replay digests of sim weeks 1, 2 and 3 are the same as before (seed 11).
 **Read honestly.** A test caught that the refusal would have ended as a normal skip, because its message holds the word "already" and the launcher looks for that word; it now ends as an error. The first night has no memory of the list, so that one night accepts it as it stands.
 **Decision.** Next is the company's facts out of the code, then matrix core step 1.
+
+
+## 2026-12-22: company facts out of the code (build session)
+TLDR: Moved WaterCo's own facts into two files the maintenance manager can edit, because the owner decided the sim's code holds no company facts; nothing in the story changed.
+**Built.** `org/how-we-work.csv` and `org/crew.csv`, read by `wpc.company`; a new value is a new line with a later week. The night refuses a file that would change a finished week.
+**Result.** Same history: the replay digests of sim weeks 1 to 3 and all their report files are byte for byte the same.
+**Read honestly.** Only what the item listed, plus who takes which kind of job and who walked the plant. `org/characters.md` and `org/criticality.csv` are company files too, but an edit there still changes finished weeks.
+One line in the incident texts lost a name ("a tech caught it").
+**Decision.** Matrix core step 1 next.

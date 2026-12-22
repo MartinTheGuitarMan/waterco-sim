@@ -9,10 +9,9 @@ import re
 from datetime import timedelta
 from pathlib import Path
 
-from . import assets
+from . import assets, company
 
 ORG = Path(__file__).resolve().parent.parent.parent / "org"
-FIELDS = ["entry_id", "asset_id", "symptom", "cause", "fix", "time", "spares"]
 CONTENT = ["symptom", "cause", "fix", "spares"]
 
 # what is really true for each kind of job: detailed symptom, terse symptom, cause, terse cause, fix, spares
@@ -35,8 +34,7 @@ WRONG = {  # plausible but wrong causes an over-creative helper might propose
     "winding": ["failed contactor", "supply voltage dip", "worn bearing"],
     "blockage": ["worn impeller", "air in the suction line", "faulty level sensor"],
 }
-MECH = ["Leif", "Amir", "Pelle", "Linda"]
-ELEC = ["Maria", "Viktor", "Pelle", "Linda"]
+TYPE_OF = {r["asset_id"]: r["asset_type"] for r in assets.build() if r["level"] == "asset"}
 
 
 def load_cast(path=None):
@@ -138,23 +136,32 @@ class Copilot:
         return out, invented
 
 
+def pm_hours(n, hours, co):
+    """When the n-th rotating asset gets its PM: once the interval in force has passed since the last one."""
+    every = lambda d: co.fact("PM interval (days)", 24.0 * d)
+    first = every(0)
+    last, out = (n * 7) % first - first if first else 0, []
+    for d in range(int(max(0.0, hours - 10) // 24) + 1 if hours >= 10 else 0):
+        if every(d) and d - last >= every(d):
+            out.append(d * 24 + 10)
+            last = d
+    return out
+
+
 def make_events(res, seed):
-    """Sim faults that were repaired inside the run, plus calendar PMs every 90 days per rotating asset."""
+    """Sim faults that were repaired inside the run, plus the calendar PMs the company has decided on."""
     hours = res.t[-1] if res.t else 0
     ev = [dict(type=e["type"], asset_id=e["asset_id"], onset_h=e["onset_h"], work_h=e["repair_h"], idx=i)
           for i, e in enumerate(res.truth) if e["repair_h"] is not None and e["repair_h"] <= hours]
     ids = sorted({a for a, _ in res.series if a != "WC1"})
     for n, a in enumerate(ids):
-        d = (n * 7) % 90
-        while d * 24 + 10 <= hours:
-            ev.append(dict(type="pm", asset_id=a, onset_h=d * 24 + 10, work_h=d * 24 + 10, idx=-1))
-            d += 90
+        ev += [dict(type="pm", asset_id=a, onset_h=h, work_h=h, idx=-1) for h in pm_hours(n, hours, res.company)]
     return sorted(ev, key=lambda e: (e["work_h"], e["asset_id"]))
 
 
-def author_for(event, rng):
-    pool = ELEC if event["type"] == "winding" or event["asset_id"].split("-")[-1][:3] in ("DOS", "BLW") else MECH
-    return rng.choice(pool)
+def author_for(event, rng, co):
+    electrical = {event["type"], TYPE_OF.get(event["asset_id"])} & set(co.fact("jobs for electrical techs", event["work_h"]))
+    return rng.choice(co.names(event["work_h"], "tech", "electrical" if electrical else "mechanical"))
 
 
 def write_entry(event, author, cast, rng, names, copilot=None, accept_all=False, entry_no=0, start=None):
@@ -193,7 +200,9 @@ def build_log(res, cast, seed, copilot=None, accept_all=False):
     names = _names()
     rows, sides = [], []
     for n, ev in enumerate(make_events(res, seed), 1):
-        row, side = write_entry(ev, author_for(ev, rng), cast, rng, names, copilot, accept_all, n, res.start)
+        row, side = write_entry(ev, author_for(ev, rng, res.company), cast, rng, names, copilot, accept_all, n, res.start)
+        for k in set(CONTENT) - set(res.company.fact("log fields", ev["work_h"])):
+            row[k] = ""  # the company's log has no such column
         row["_onset_h"] = ev["onset_h"]
         rows.append(row)
         sides.append(side)
@@ -208,7 +217,7 @@ def validate_log(rows, dropdown):
     """Problems in a log; empty means sound."""
     bad, ok_ids = [], set(dropdown)
     for i, r in enumerate(rows):
-        extra = set(r) - set(FIELDS) - {"_onset_h"}
+        extra = set(r) - set(company.LOG_COLUMNS) - {"_onset_h"}
         if extra:
             bad.append(f"row {i}: extra fields {sorted(extra)}")
         if r.get("asset_id") not in ok_ids:

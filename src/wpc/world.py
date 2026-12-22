@@ -11,14 +11,13 @@ from datetime import datetime, timedelta
 
 import numpy as np
 
-from . import assets
+from . import assets, company
 
 MEAN_DEMAND = 1000.0   # m3/h
 PEAK_CAP = 1500.0      # m3/h
 HL_Q = 500.0           # high-lift pump, nominal m3/h
 RW_Q = 800.0           # raw water pump, nominal m3/h
 VMAX = 24000.0         # storage across reservoirs and tower, m3
-SETPOINT = 0.60
 SHARES = [0.17, 0.12, 0.10, 0.16, 0.11, 0.12, 0.22]  # booster station shares of demand
 
 # per pump and year; trips = pump unavailable when the fault has fully developed
@@ -114,13 +113,14 @@ def _pumps(seed):
 
 
 def run(seed=1, start=datetime(2027, 1, 4), hours=168, step_min=5, faults=True,
-        reactive_repair=True, forced=None, record_every=1, fault_assets=None, repair_delay=None):
+        reactive_repair=True, forced=None, record_every=1, fault_assets=None, repair_delay=None, co=None):
     """Simulate. forced = {asset_id: (from_hour, to_hour)} holds a pump tripped (for tests and drills).
     fault_assets = a set of asset ids: only these can get faults (a clean experiment on one pump).
     repair_delay = optional function(asset_id, fault_type, fail_hour, base_delay_h) -> delay in hours (an on-call decision)."""
-    forced = forced or {}
+    forced, co = forced or {}, co or company.load()
     dt = step_min / 60.0
     res = Result(start, step_min, record_every)
+    res.company = co
     noise = np.random.default_rng(seed)
     pumps = _pumps(seed)
     by_type = {}
@@ -133,7 +133,8 @@ def run(seed=1, start=datetime(2027, 1, 4), hours=168, step_min=5, faults=True,
     stations = {}
     for p in by_type["booster pump"]:
         stations.setdefault(p.asset_id.split("-")[2], []).append(p)
-    V = SETPOINT * VMAX
+    setpoint, week = co.fact("storage setpoint (share)"), 0
+    V = setpoint * VMAX
     n_steps = int(round(hours / dt))
 
     def out(p, t):
@@ -143,6 +144,9 @@ def run(seed=1, start=datetime(2027, 1, 4), hours=168, step_min=5, faults=True,
     for k in range(n_steps):
         t = k * dt
         ts = start + timedelta(hours=t)
+        if t // 168 != week:
+            week = t // 168
+            setpoint = co.fact("storage setpoint (share)", t)
         for p in pumps:
             if p.fault and t >= p.fault["repair"]:
                 p.fault = None
@@ -161,7 +165,7 @@ def run(seed=1, start=datetime(2027, 1, 4), hours=168, step_min=5, faults=True,
                                   "repair_h": None if repair == math.inf else round(repair, 2)})
 
         dem = demand(ts) * (1 + 0.02 * noise.standard_normal())
-        target = max(0.0, dem + (SETPOINT * VMAX - V) / 6.0)
+        target = max(0.0, dem + (setpoint * VMAX - V) / 6.0)
 
         def dispatch(group, want, nominal):
             avail = [p for p in group if not out(p, t)]

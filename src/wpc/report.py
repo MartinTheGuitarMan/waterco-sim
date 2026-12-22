@@ -9,16 +9,15 @@ from pathlib import Path
 
 import numpy as np
 
-from . import walkdown
+from . import company, walkdown
 
-CFG = {"t3_weeks": 2, "t4_weeks": 4}
 T3 = ["Tier 3 due. Agenda in `inbox/`.",
-      "Tier 3 is still due. Sara has added two items to the agenda.",
-      "Tier 3 is overdue. Sara and Jocke both ask for ten minutes this week.",
-      "Tier 3 is overdue and Sara has raised it three times. The plant runs on defaults meanwhile."]
+      "Tier 3 is still due. {engineers[0]} has added two items to the agenda.",
+      "Tier 3 is overdue. {all_engineers} ask for ten minutes this week.",
+      "Tier 3 is overdue and {engineers[0]} has raised it three times. The plant runs on defaults meanwhile."]
 T4 = ["Tier 4 due. Agenda in `inbox/`.",
-      "Tier 4 is still due. Annika is asking again.",
-      "Tier 4 is overdue. Annika has put the review in the board calendar.",
+      "Tier 4 is still due. {ceo} is asking again.",
+      "Tier 4 is overdue. {ceo} has put the review in the board calendar.",
       "Tier 4 is overdue and the board has noticed. The plant runs on defaults meanwhile."]
 
 
@@ -40,12 +39,14 @@ def facts(res, rows, sides, week):
                 trips=sorted(trips, key=lambda x: x["hour"]), still=still, logged=logged)
 
 
-def reminders(week, last_t3, last_t4, inbox_above, skipped3=0, skipped4=0, cfg=CFG):
-    out = []
-    if inbox_above or week - last_t3 >= cfg["t3_weeks"]:
-        out.append(T3[min(skipped3, len(T3) - 1)])
-    if week - last_t4 >= cfg["t4_weeks"]:
-        out.append(T4[min(skipped4, len(T4) - 1)])
+def reminders(week, last_t3, last_t4, inbox_above, skipped3=0, skipped4=0, co=None):
+    out, co, h = [], co or company.load(), 168.0 * week
+    rota = co.fact("on-call rota", h)
+    who = dict(engineers=rota, all_engineers=" and ".join(rota) + (" both" if len(rota) == 2 else ""), ceo=(co.names(h, "CEO") or ["The CEO"])[0])
+    if inbox_above or week - last_t3 >= co.fact("weeks between tier 3 meetings", h):
+        out.append(T3[min(skipped3, len(T3) - 1)].format(**who))
+    if week - last_t4 >= co.fact("weeks between tier 4 meetings", h):
+        out.append(T4[min(skipped4, len(T4) - 1)].format(**who))
     return out
 
 
@@ -145,12 +146,12 @@ def verify(text, f):
     return bad
 
 
-def write_weekly(res, rows, sides, week, outdir, root, chapter=1, last_t3=0, last_t4=0, skipped3=0, skipped4=0, cfg=CFG,
+def write_weekly(res, rows, sides, week, outdir, root, chapter=1, last_t3=0, last_t4=0, skipped3=0, skipped4=0,
                  decisions=None, extra_inbox=None, spend_line=None):
     f = facts(res, rows, sides, week)
     above = inbox_above_mandate(Path(root) / "inbox") or (extra_inbox is not None and inbox_above_mandate(extra_inbox))
     mine = [d for d in (decisions or []) if f["lo"] <= d["hour"] < f["hi"]]
-    text = render(f, res.start, reminders(week, last_t3, last_t4, above, skipped3, skipped4, cfg), lint_docs(root, chapter), mine, spend_line,
+    text = render(f, res.start, reminders(week, last_t3, last_t4, above, skipped3, skipped4, res.company), lint_docs(root, chapter), mine, spend_line,
                   walkdown_note(week, root))
     start = res.start + timedelta(hours=f["lo"])
     iso = start.isocalendar()

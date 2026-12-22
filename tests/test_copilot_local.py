@@ -2,9 +2,9 @@ import json
 
 import pytest
 
-from wpc import assets
-from wpc import copilot_local as cl
-from wpc import kpi, spend, worklog, world
+from wpc import company, assets
+from wpc import company, copilot_local as cl
+from wpc import company, kpi, spend, worklog, world
 
 CAST = worklog.load_cast()
 PUMP = "WC1-PL-HL-HLP01"
@@ -32,7 +32,7 @@ def test_interface_in_build_log(tmp_path):
     c = make(tmp_path, ok)
     rows, sides = worklog.build_log(res, CAST, 4, copilot=c, accept_all=True)
     assert rows and any(s["offered"] for s in sides) and c.stats["valid"] > 0
-    assert all(set(r) - {"_onset_h"} <= set(worklog.FIELDS) for r in rows)
+    assert all(set(r) - {"_onset_h"} <= set(company.LOG_COLUMNS) for r in rows)
     assert worklog.validate_log(rows, assets.dropdown(assets.build())) == []
 
 

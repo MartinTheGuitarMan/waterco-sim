@@ -10,9 +10,6 @@ from pathlib import Path
 
 from . import worklog
 
-MECH = {"Sara", "Leif", "Amir", "Pelle", "Linda"}
-ELEC = {"Jocke", "Maria", "Viktor", "Pelle", "Linda"}
-OPS = {"Erik", "Nadia", "Kent"}
 MECH_TYPES = {"bearing", "seal", "blockage"}
 
 
@@ -29,8 +26,9 @@ def severity(e, hi):
     return min(1.0, max(0.0, (hi - e["onset_h"]) / e["dur_h"]))
 
 
-def in_domain(person, e):
-    return person in OPS or (person in MECH and e["type"] in MECH_TYPES) or (person in ELEC and e["type"] == "winding")
+def in_domain(person, e, co, hour=0.0):
+    p = co.person(person, hour)
+    return p["role"] == "operator" or (p["mechanical"] == "yes" and e["type"] in MECH_TYPES) or (p["electrical"] == "yes" and e["type"] == "winding")
 
 
 def week_lines(res, sides, cast, week, seed, false_rate=0.2, rumour_rate=0.5):
@@ -40,10 +38,10 @@ def week_lines(res, sides, cast, week, seed, false_rate=0.2, rumour_rate=0.5):
     assets = sorted({a for a, tag in res.series if a != "WC1" and tag == "running"})
     quiet = [a for a in assets if not any(e["asset_id"] == a for e in faults)]
     out = []
-    for person in sorted(cast):
+    for person in sorted(set(cast) & set(res.company.names(lo))):
         attn = attentiveness(cast[person])
         for e in faults:
-            if in_domain(person, e) and rng.random() < 0.15 + 0.6 * attn:
+            if in_domain(person, e, res.company, lo) and rng.random() < 0.15 + 0.6 * attn:
                 sev = severity(e, hi)
                 out.append(dict(person=person, week=week, asset_id=e["asset_id"], label="ahead" if sev < 0.3 else "true",
                                 text=f"{person} noticed {names[e['asset_id']].lower()} is {worklog.KNOW[e['type']]['tsym']}"))

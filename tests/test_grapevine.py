@@ -36,7 +36,7 @@ def test_noticed_lines_are_active_in_domain():
         names = worklog._names()
         for l in grapevine.week_lines(res, sides, CAST, w, 2):
             if " noticed " in l["text"]:
-                cand = [e for e in faults if e["asset_id"] == l["asset_id"] and grapevine.in_domain(l["person"], e)]
+                cand = [e for e in faults if e["asset_id"] == l["asset_id"] and grapevine.in_domain(l["person"], e, res.company, lo)]
                 assert cand, (w, l)
 
 

@@ -1,0 +1,13 @@
+person,role,mechanical,electrical,on-call habit,from_week
+Sara,engineer,yes,no,a tripped pump at night waits for the morning if a standby runs,1
+Jocke,engineer,no,yes,a tripped pump is handled at once,1
+Leif,tech,yes,no,,1
+Amir,tech,yes,no,,1
+Maria,tech,no,yes,,1
+Viktor,tech,no,yes,,1
+Pelle,tech,yes,yes,,1
+Linda,tech,yes,yes,,1
+Erik,operator,no,no,,1
+Nadia,operator,no,no,,1
+Kent,operator,no,no,,1
+Annika,CEO,no,no,,1

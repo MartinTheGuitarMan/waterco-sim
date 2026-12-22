@@ -5,75 +5,81 @@ fault waits for repair; above the mandate the job waits for the owner and an inb
 """
 import random
 
-from . import assets, changes, kpi, world, worklog
+from . import assets, changes, company, kpi, world, worklog
 
-MANDATE_SEK = 20000.0
 FYI = 0.05
-SAFETY_TYPES = {"dosing pump", "analyser", "level transmitter", "telemetry unit"}
 SAFETY_RULE = "oncall-safety"  # its start week is in decisions/dated-changes.csv
 _ROWS = assets.build()
-SAFETY = {r["asset_id"] for r in _ROWS if r["criticality"] == "A" and r["asset_type"] in SAFETY_TYPES}
+CLASS_A = {r["asset_id"]: r["asset_type"] for r in _ROWS if r["level"] == "asset" and r["criticality"] == "A"}
+CAN_WAIT = "a tripped pump at night waits for the morning if a standby runs"  # an on-call habit in org/crew.csv
 STANDBY = {r["asset_id"]: any(o["duty"] == "standby" and o["parent_id"] == r["parent_id"] for o in _ROWS)
            for r in _ROWS if r["level"] == "asset"}
 
 
-def wait_for_day_shift(hour):
-    """Hours until a day shift (07:00 to 15:00) is on."""
-    h = hour % 24
-    return 0.0 if 7 <= h < 15 else (7 - h) % 24
+def is_safety(asset_id, hour, co):
+    return CLASS_A.get(asset_id) in co.fact("safety asset types", hour)
+
+
+def wait_for_day_shift(hour, co):
+    """Hours until a day shift is on."""
+    h, a, b = hour % 24, co.fact("day shift starts (hour)", hour), co.fact("day shift ends (hour)", hour)
+    return 0.0 if a <= h < b else (a - h) % 24
 
 
 class OnCall:
-    def __init__(self, seed=0, mandate=MANDATE_SEK, fyi=FYI, dated=None):
+    def __init__(self, seed=0, fyi=FYI, dated=None, co=None):
         self.rng = random.Random(seed * 31337 + 5)
-        self.mandate, self.fyi, self.decisions = mandate, fyi, []
+        self.fyi, self.decisions = fyi, []
+        self.co = co or company.load()
         self.dated = dated or changes.load()
 
-    @staticmethod
-    def engineer(t):
-        return "Sara" if int(t // 168) % 2 == 0 else "Jocke"
+    def engineer(self, t):
+        rota = self.co.fact("on-call rota", t)
+        return rota[int(t // 168) % len(rota)]
 
     def __call__(self, asset_id, ftype, t_fail, base):
-        eng = self.engineer(t_fail)
+        co, eng = self.co, self.engineer(t_fail)
+        mandate, patient = co.fact("on-call mandate (SEK)", t_fail), co.person(eng, t_fail)["on-call habit"] == CAN_WAIT
         spares = kpi.SPARES[worklog.KNOW[ftype]["spares"]]
         h = t_fail % 24
-        night = h >= 22 or h < 6
+        night = h >= co.fact("night starts (hour)", t_fail) or h < co.fact("night ends (hour)", t_fail)
         trips = world.FAULTS[ftype]["trips"]
-        safety = asset_id in SAFETY and self.dated.applies(SAFETY_RULE, t_fail)
-        escalated = spares > self.mandate and not safety
+        safety = is_safety(asset_id, t_fail, co) and self.dated.applies(SAFETY_RULE, t_fail)
+        escalated = spares > mandate and not safety
         if safety:
             action = "call in a tech now"
             reason = "a fault on a class A asset that can affect water safety is acted on at once, whatever the cost"
             delay = self.rng.uniform(2, 8)
         elif escalated:
             action = "status quo; inbox item for the owner"
-            reason = f"the spare costs {spares:,.0f} SEK, above the {self.mandate:,.0f} SEK mandate"
+            reason = f"the spare costs {spares:,.0f} SEK, above the {mandate:,.0f} SEK mandate"
             delay = base + 24 + self.rng.uniform(0, 24)
-        elif trips and eng == "Sara" and night and STANDBY.get(asset_id):
+        elif trips and patient and night and STANDBY.get(asset_id):
             action = "run on the standby pump, call in a tech in the morning"
             reason = "a tripped pump at night with a standby behind it can wait for the day shift"
-            delay = wait_for_day_shift(h) + self.rng.uniform(2, 6)
+            delay = wait_for_day_shift(t_fail, co) + self.rng.uniform(2, 6)
         elif trips:
             action = "call in a tech now"
-            reason = "a tripped pump is handled at once" if eng == "Jocke" else "no standby to lean on, or it is daytime"
+            reason = "a tripped pump is handled at once" if not patient else "no standby to lean on, or it is daytime"
             delay = self.rng.uniform(2, 8)
         else:
             action = "book it for the next day shift"
             reason = "the pump still runs, so it waits for the day shift"
-            delay = wait_for_day_shift(h) + self.rng.uniform(2, 6)
-        fyi = self.rng.random() < self.fyi or (safety and spares > self.mandate)  # explain afterwards
+            delay = wait_for_day_shift(t_fail, co) + self.rng.uniform(2, 6)
+        fyi = self.rng.random() < self.fyi or (safety and spares > mandate)  # explain afterwards
         self.decisions.append(dict(engineer=eng, hour=t_fail, asset_id=asset_id, action=action, reason=reason,
                                    escalated=escalated, spares_sek=spares, fyi=fyi))
         return delay
 
 
-def check_decisions(decisions, mandate=MANDATE_SEK, dated=None):
-    bad, dated = [], dated or changes.load()
+def check_decisions(decisions, dated=None, co=None):
+    bad, dated, co = [], dated or changes.load(), co or company.load()
     for d in decisions:
+        mandate = co.fact("on-call mandate (SEK)", d["hour"])
         for k in ("engineer", "hour", "asset_id", "action", "reason"):
             if d.get(k) in (None, ""):
                 bad.append(f"{d.get('asset_id')}: missing {k}")
-        safety = d["asset_id"] in SAFETY and dated.applies(SAFETY_RULE, d["hour"])
+        safety = is_safety(d["asset_id"], d["hour"], co) and dated.applies(SAFETY_RULE, d["hour"])
         if safety and (d["action"] != "call in a tech now" or d["escalated"]):
             bad.append(f"{d['asset_id']}: a safety asset fault was not acted on at once")
         if d["spares_sek"] > mandate and not d["escalated"] and not safety:

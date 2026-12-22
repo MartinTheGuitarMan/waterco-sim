@@ -43,6 +43,6 @@ annoying, and it is the company's problem.
 9. **Physics just is.** It needs no story reason and no company decision, so engineering can always work on it. The queue is kept filled. It still comes as
    one item at a time, with checks before code and the owner's merge.
 
-## Open
-- The level pilot (`decisions/2026-12-22-tier3-level-pilot.md`) measures wear, and the core changes how wear behaves. The owner decides whether
-  the pilot runs on today's core or waits for step 1. Until then the pilot stands as decided.
+## The level pilot is not affected
+It has already run, on its own station simulator, not on the core that changes here: locked run and verdict 2026-12-22, on branch
+`pilot/level-virtual-sensors`. The verdict stands as run. Merging that branch, and what the company takes from it, are the owner's to decide.

@@ -9,6 +9,8 @@ from pathlib import Path
 
 import numpy as np
 
+from . import walkdown
+
 CFG = {"t3_weeks": 2, "t4_weeks": 4}
 T3 = ["Tier 3 due. Agenda in `inbox/`.",
       "Tier 3 is still due. Sara has added two items to the agenda.",
@@ -82,12 +84,22 @@ def render_decisions(decs, start):
                      + (" Messaged the owner, just so you know." if d.get("fyi") else "") for d in decs)
 
 
-def render(f, start, rem, lint, decisions=None, spend_line=None):
+def walkdown_note(week, root):
+    """One line while the asset walkdown runs: from sim week 2 (week is 0-based) until its report is in the repo."""
+    n = week + 1
+    if n < 2 or walkdown.reported(root):
+        return None
+    return "Asset walkdown under way, report in week 3." if n <= 3 else "Asset walkdown under way, report outstanding."
+
+
+def render(f, start, rem, lint, decisions=None, spend_line=None, note=None):
     iso = lambda h: (start + timedelta(hours=h)).isoformat(timespec="minutes")
     L = [f"# Shift report, sim week {f['week'] + 1}", "",
          f"{iso(f['lo'])[:10]} to {iso(f['hi'] - 1)[:10]}", ""]
     if rem:
         L += [f"> {x}" for x in rem] + [""]
+    if note:
+        L += [note, ""]
     L += ["## Supply",
           f"- Delivered share of demand: {100 * f['delivered']:.2f} %",
           f"- Lowest storage level: {f['min_storage']:.1f} %",
@@ -138,7 +150,8 @@ def write_weekly(res, rows, sides, week, outdir, root, chapter=1, last_t3=0, las
     f = facts(res, rows, sides, week)
     above = inbox_above_mandate(Path(root) / "inbox") or (extra_inbox is not None and inbox_above_mandate(extra_inbox))
     mine = [d for d in (decisions or []) if f["lo"] <= d["hour"] < f["hi"]]
-    text = render(f, res.start, reminders(week, last_t3, last_t4, above, skipped3, skipped4, cfg), lint_docs(root, chapter), mine, spend_line)
+    text = render(f, res.start, reminders(week, last_t3, last_t4, above, skipped3, skipped4, cfg), lint_docs(root, chapter), mine, spend_line,
+                  walkdown_note(week, root))
     start = res.start + timedelta(hours=f["lo"])
     iso = start.isocalendar()
     path = Path(outdir) / f"{iso[0]}-W{iso[1]:02d}.md"

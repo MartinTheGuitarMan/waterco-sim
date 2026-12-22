@@ -114,3 +114,15 @@ def test_real_repo_status_block_matches_chapter():
 
 def test_source_does_not_mention_the_informal_channel():
     assert "grape" not in Path(report.__file__).read_text().lower()
+
+
+def test_walkdown_line_while_it_runs(tmp_path):  # 8 (amendment 2026-12-22)
+    assert report.walkdown_note(0, tmp_path) is None
+    assert report.walkdown_note(1, tmp_path) == report.walkdown_note(2, tmp_path) == "Asset walkdown under way, report in week 3."
+    assert "outstanding" in report.walkdown_note(3, tmp_path)
+    res = world.run(seed=1, hours=24 * 14, step_min=60, record_every=1)
+    path, _ = report.write_weekly(res, [], [], 1, tmp_path / "out", tmp_path)
+    assert "\nAsset walkdown under way, report in week 3.\n" in path.read_text()
+    (tmp_path / "reports").mkdir()
+    (tmp_path / "reports/walkdown-2027-01-18.md").write_text("# Asset walkdown report\n")
+    assert report.walkdown_note(2, tmp_path) is None

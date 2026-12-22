@@ -141,6 +141,12 @@ Beyond that, the line between how the sim evolves and how the company evolves is
   with skills, shifts, habits and bad days.
 - **Order:** (1) ageing, and PM that works, (2) noticing, inspections and early repair, (3) the work-order flow with people, (4) parts and
   waiting, (5) root causes that return. Each goes live from the next sim week after its merge; no waiting for a chapter.
+- **After step 3: maintainability from geometry (owner, 2026-12-22).** How long a job takes, and how well it goes, depends on the machine and the room as well as
+  the person. Today a seal takes four hours on every pump.
+  - **3D for physics, not for show.** The model gives numbers the sim reads: weight, clearance, the order things come apart, tools, lifting, one person or two.
+  - **Types, not assets.** Model each pump type once, then place it in its room. The room decides whether the motor comes out without moving its neighbour.
+  - **Start with one:** a booster pump in its station. Go on only if the numbers differ enough to change what happens.
+  - Invented geometry only; no real product or drawing. The company does not see the model unless someone in the story makes one.
 - **Later:** standby pumps that do not start, secondary damage, waiting for new equipment (approval, delivery, planned stop, IT/OT clearance).
 - **[company]** **A real CMMS** ([Atlas](https://github.com/Grashjs/cmms), AGPL, as a separate service), only when someone at WaterCo has
   outgrown the Excel log.

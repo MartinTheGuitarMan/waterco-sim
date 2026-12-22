@@ -87,3 +87,35 @@ def test_planted_bad_decision_is_rejected():
     bad = copy.deepcopy(oc.decisions)
     bad[0]["escalated"] = False
     assert any("above the mandate" in p for p in oncall.check_decisions(bad))
+
+
+DOSING = "WC1-PL-L2-DOS02"
+
+
+def test_week_2_case_is_rejected():
+    old = oncall.OnCall(11, safety_from=float("inf"))  # the rule as it was in week 2
+    call(old, "seal", 234.7, DOSING)
+    assert old.decisions[0]["action"] == "book it for the next day shift"
+    assert any("safety" in p for p in oncall.check_decisions(old.decisions, safety_from=0))
+
+
+def test_safety_assets_are_acted_on_at_once():
+    assert DOSING in oncall.SAFETY
+    for t0 in (336, 504):  # one week each engineer
+        for ft in worklog.TYPES:
+            for h in (3, 10, 18):
+                oc = oncall.OnCall(6)
+                delay = call(oc, ft, t0 + h, DOSING)
+                d = oc.decisions[0]
+                assert 2 <= delay <= 8 and d["action"] == "call in a tech now" and not d["escalated"]
+                assert "safety" in d["reason"] and oncall.check_decisions(oc.decisions) == []
+                assert d["fyi"] or d["spares_sek"] <= oncall.MANDATE_SEK
+
+
+def test_safety_gate_leaves_the_rest_alone():
+    for asset, hours in (("WC1-PL-HL-HLP01", (10, 234, 400, 600)), (DOSING, (10, 234, 335))):
+        new, old = oncall.OnCall(7), oncall.OnCall(7, safety_from=float("inf"))
+        for t in hours:
+            for ft in worklog.TYPES:
+                assert call(new, ft, t, asset) == call(old, ft, t, asset)
+        assert new.decisions == old.decisions

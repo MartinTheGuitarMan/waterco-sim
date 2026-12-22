@@ -17,7 +17,7 @@ FOLDER = "inbox/engineering/"
 NAME = re.compile(r"^inbox/engineering/(\d{4}-\d{2}-\d{2}-[a-z0-9-]+)\.md$")
 PARTS = ("Want", "Done when", "Limits")
 GUARDED = re.compile(r"^(docs/success-criteria[^/]*\.md|org/.*|CLAUDE\.md|LICENSE|\.github/.*|src/wpc/(pickup|reportspush|sitepush)\.py|tests/test_pickup\.py)$")
-NOREPLY = ("@users.noreply.github.com", "noreply@anthropic.com", "noreply@github.com")
+NOREPLY = ("@users.noreply.github.com", "noreply@anthropic.com")
 
 
 def git(repo, *args, check=True) -> str:

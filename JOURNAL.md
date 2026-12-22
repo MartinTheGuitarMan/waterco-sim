@@ -271,3 +271,12 @@ TLDR: Built the pilot station, arms, scoring and verdict code and ran them on de
 2. **The 3-day limit for a stale alarm is tight.** A pump makes 2-4 runs in 3 days and an alarm needs 3 healthy ones to clear, so the limit is partly a coin flip. It adds about 0.03 false alarms per pump-month. My rule, approved, kept.
 **Read honestly.** Five seeds, 10 worn runs per level: wide intervals, nothing here counts. Nothing was tuned.
 **Decision.** Ready for the one locked run of seeds 401-430. It waits for the owner's go.
+
+
+## 2026-12-22: level pilot locked run and verdict (build session)
+TLDR: Ran the approved rules once on locked seeds 401-430, because the owner said "run it"; the verdict is "Finds the wear, not the pump", and studies 1 and 1b keep theirs.
+**LOCKED RUN LOG.** 2026-12-22 12:54:26 to 12:58:19 on the night host, own checkout at 501871d, started by script (`wpc.pilotscore --allow-locked`, seeds 401-430, five at a time) instead of the night queue. All 30 seeds ok, each run once, nothing tuned or re-run; no code changed since the smoke at 87d4b7e.
+**Result.** `reports/verdict-pilot-levels.md`. Company, first wear: an alarm at the station in 60/60 (D 20 %) and 60/60 (D 10 %); on the worn pump in 47/60 and 50/60; right pump 57 % (bar 90 %); 0.30 false alarms per pump-month (bar 0.5). Lab, same seeds: 97 %, 98 %, right pump 98 %. The company costs 18 points of detection at D 20 % and 41 points of right pump. The labels swapped after 2133 of 4369 judged outages. P4 falsified: restarting from the human log finds less.
+**Predictions.** Hit: lab level (1), right pump 57 % against 60 % (3), false alarms (4), second wear as the first per station (5), R worse than L (6), the verdict word at 50 % (7). Missed: station detection at D 10 % was 100 %, above my 78-98 % (2).
+**Read honestly.** With two pumps, 57 % is close to a coin flip: the method says that something at the station is wearing, not what. Station detection is flattered a little, since an alarm raised for no reason also counts if it falls after an onset. More hours of link lost did not make it clearly worse: a few outages are enough to lose the turn. The known drift and the tight 3-day rule are inside these numbers. One invented station.
+**Decision.** Not grounds to merge the method into how WaterCo works, by the criteria. What the company learns, and how, is for the owner and Chat.

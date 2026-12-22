@@ -6,7 +6,8 @@
 # Rules decide whether there is work; Claude starts only if there is. It works in a worktree of its own, never in this checkout.
 set -eu
 export PATH=$HOME/.local/bin:/opt/homebrew/bin:/usr/bin:/bin:$PATH
-ROOT=$(cd "$(dirname "$0")/.." && pwd)
+# the main checkout, also when this file runs from the pass's own worktree (launchd runs that copy: merged code only)
+ROOT=$(cd "$(git -C "$(dirname "$0")" rev-parse --path-format=absolute --git-common-dir)/.." && pwd)
 WT=$ROOT/.claude/worktrees/engineering-pass
 LOCK=$ROOT/.git/engineering-pass.lock
 cd "$ROOT"
@@ -31,10 +32,15 @@ NEXT=$(.venv/bin/python -m wpc.pickup next)
 ITEM=$(printf '%s' "$NEXT" | .venv/bin/python -c 'import json,sys; i=json.load(sys.stdin)["item"]; print(i["name"] if i else "")')
 OWNER=$(gh repo view --json owner --jq .owner.login)
 # pull requests of ours where the owner said something after the last commit (a pass itself never comments)
-ASKED=$(gh pr list --state open --limit 50 --json number,headRefName,isCrossRepository,comments,reviews,commits --jq "
-  .[] | select((.isCrossRepository | not) and (.headRefName | startswith(\"eng/\"))) | (.commits | last | .committedDate) as \$last
-  | select([(.comments[] | select(.author.login == \"$OWNER\") | .createdAt), (.reviews[] | select(.author.login == \"$OWNER\") | .submittedAt)]
-  | any(. > \$last)) | .number" | tr '\n' ' ')
+ASKED=
+for n in $(gh pr list --state open --limit 100 --json number,headRefName,isCrossRepository \
+    --jq '.[] | select((.isCrossRepository | not) and (.headRefName | startswith("eng/"))) | .number' || echo failed); do
+  [ "$n" != failed ] || { echo "cannot list the pull requests, stopping"; exit 1; }
+  hit=$(gh pr view "$n" --json comments,reviews,commits --jq "(.commits | last | .committedDate) as \$last
+    | [(.comments[] | select(.author.login == \"$OWNER\") | .createdAt), (.reviews[] | select(.author.login == \"$OWNER\") | .submittedAt)]
+    | any(. > \$last)") || { echo "cannot read pull request $n, stopping"; exit 1; }
+  [ "$hit" != true ] || ASKED="$ASKED$n "
+done
 echo "$NEXT"
 echo "item: ${ITEM:-none}; pull requests with new comments from the owner: ${ASKED:-none}"
 case "${1:-}" in

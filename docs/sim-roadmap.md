@@ -134,8 +134,9 @@ Beyond that, the line between how the sim evolves and how the company evolves is
     surprises and questions, not proof that a strategy works.
 
 ## Maintenance physics (matrix core v2)
-- **[sim]** **Proposal: [`docs/design/matrix-core-v2.md`](design/matrix-core-v2.md)**, waiting for the owner. Today maintenance cannot prevent a
-  failure; the proposal builds failures from age, work quality, inspections, crew hours, parts and root causes, on published models.
+- **[sim]** **First in line (owner, 2026-12-22): [`docs/design/matrix-core-v2.md`](design/matrix-core-v2.md).** Other new sim capabilities wait
+  until steps 1 and 2 are in (`decisions/2026-12-22-matrix-core-first.md`). Today maintenance cannot prevent a
+  failure; the new core builds failures from age, work quality, inspections, crew hours, parts and root causes, on published models.
 - **Order:** (1) virtual age and PM effect, (2) inspections and early repair, (3) crew hours and backlog, (4) spares and lead times,
   (5) root causes that return. Steps 1 and 2 before any Autopilot comparison.
 - **Later:** standby pumps that do not start, secondary damage, waiting for new equipment (approval, delivery, planned stop, IT/OT clearance).

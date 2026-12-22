@@ -1,8 +1,8 @@
-# Matrix core v2: maintenance physics (proposal)
+# Matrix core v2: maintenance physics
 
 TLDR: In today's sim, maintenance cannot prevent a failure, so a good strategy and a bad one score almost the same. This proposes a core
 where failures follow from what the company does, built on published models. A small sketch of it behaves as hoped in three ways and misses
-in one. Status: **proposal, waiting for the owner.** Sim layer only; the company never sees this document.
+in one. Status: **approved as the direction 2026-12-22** (`decisions/2026-12-22-matrix-core-first.md`). Sim layer only; the company never sees this document.
 
 ## 1. What the core does today
 Read from `src/wpc/world.py`, `worklog.py` and `kpi.py`:

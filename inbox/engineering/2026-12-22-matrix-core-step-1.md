@@ -1,0 +1,27 @@
+status: ready
+kind: sim
+needs: decisions/2026-12-22-matrix-core-first.md, docs/design/matrix-core-v2.md
+
+# Matrix core, step 1: pumps age, and PM works
+
+## Want
+Defects follow a virtual age per pump and failure mode, and work changes that age (design sections 2.1 and 2.2). Preventive jobs act on
+the pump, not only on the log. A job can be done well or badly: a bad one restores less and can plant a new defect.
+Build it switched off, with its start week on the list of dated changes. If that list is not on `main` yet, stop and say so in the report.
+
+## Done when
+- The checks with their numbers are written in a decision file and committed before the code.
+- With the same seeds, taking PM away changes the number of failures (design section 4, check 1).
+- Taking PM away saves crew hours in the first quarter, and the saving is gone within the number of years set beforehand (check 2).
+- With no wear-out and no effect of repairs, the failure rate matches today's constant rate within the set tolerance (check 7).
+- Virtual age agrees with RePyability on a single-pump case (check 8). It is a test-only dependency, and the test is skipped if it is not installed.
+- While the step is switched off, replay digests of all weeks are the same as before (check 9).
+- No report, KPI or dashboard text shows virtual age or job quality (check 10).
+- Sources 4 and 5 in the design have been read in full, or the pull request says which could not be.
+
+## Limits
+- Every parameter is invented, and says so in the code. No published pump data.
+- No inspections, crew limits, spares or root causes; those are later steps.
+- Do not set the start week. The owner does.
+- Studies 1 and 1b, the level pilot and their seeds are not touched.
+- If a check fails, report it. Do not tune until it passes.

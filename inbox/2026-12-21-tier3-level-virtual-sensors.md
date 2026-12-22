@@ -2,6 +2,8 @@
 
 **Decided 2026-12-22: approved as a pilot, with a sandbox for Viktor** (`decisions/2026-12-22-tier3-level-pilot.md`). Engineering: close this item once the pre-registration is committed.
 
+**Engineering, 2026-12-22:** the pre-registration is proposed in `docs/success-criteria-pilot-levels.md` and waits for the owner's approval. This item closes when it is approved. Open for Chat: which station plays the pilot station (section 9), and Ola's answers, which the sandbox rules start from.
+
 ## The proposal (Sara Lindqvist, reliability engineer)
 "We already log the level in every reservoir and the water tower. A tank keeps its own books: level change × area = inflow − outflow.
 Every pump start leaves a mark in the slope, and the size of the mark is the pump's flow. A worn pump moves less water against the same

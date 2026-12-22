@@ -153,7 +153,8 @@ parameters were not tuned towards the DuPont result.
   mobilisation. In its code we found no spare-part stock or repair quality, and it is built around turbines. Learn from its layout; do not depend on it.
 - **In steps,** each with a start week on the list of dated changes: (1) ageing, and PM that works, (2) noticing, inspections and early repair, (3) the
   work-order flow with people, hours, skills and backlog, (4) parts and waiting, (5) root causes that return. The core is done when all five are in.
-- **When:** before chapter 2. It changes every failure from its start week on, so KPIs before and after are not comparable.
+- **When:** now, step by step. Each step is live from the next sim week after its merge. KPIs before and after are not comparable, so the report
+  marks the week.
 - **Before Autopilot.** Comparing strategies means little until the core is done.
 
 ## 6. Limits

@@ -140,7 +140,7 @@ Beyond that, the line between how the sim evolves and how the company evolves is
 - **Main pillar (owner, 2026-12-22):** things and people in the company are realistic. The core carries a proper maintenance flow, done by people
   with skills, shifts, habits and bad days.
 - **Order:** (1) ageing, and PM that works, (2) noticing, inspections and early repair, (3) the work-order flow with people, (4) parts and
-  waiting, (5) root causes that return. All before chapter 2 and any Autopilot comparison.
+  waiting, (5) root causes that return. Each goes live from the next sim week after its merge; no waiting for a chapter.
 - **Later:** standby pumps that do not start, secondary damage, waiting for new equipment (approval, delivery, planned stop, IT/OT clearance).
 - **[company]** **A real CMMS** ([Atlas](https://github.com/Grashjs/cmms), AGPL, as a separate service), only when someone at WaterCo has
   outgrown the Excel log.

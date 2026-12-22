@@ -305,3 +305,13 @@ TLDR: People can now see a defect before it fails and an early repair is cheaper
 **Read honestly.** Check 2c was written too simply: a false report about a pump that does have a defect is not false, so the measured rate lies under 2 % of rounds and the test allows for it on the low side.
 How visible each mode is, is a guess. The log still counts a false report and an early repair as a failure, since that is how WaterCo counts; the truth side does not. How to count is the company's.
 **Decision.** Step 3 next.
+
+
+## 2026-12-22: matrix core step 3, a real person does the work (build session)
+TLDR: A job now waits until someone with the trade is at work, free and there, and how long and how well it is done depends on them, because until now the repair came first and a name was drawn afterwards.
+**Built.** Jobs with states, shifts, travel, absence, other work and call-outs in `wpc.core`; true traits in `ontology/people.csv` (a proposal for the owner); `docs/design/traced-week.md` to mark. Checks first, in `decisions/matrix-core-step-3-acceptance.md`.
+**Result.** All checks pass at the first run, nothing tuned. Mechanical jobs by Leif only: 7.0 hours per bearing, 6 % done badly, 86 failures a year. By Pelle only: 5.4 hours, 25 %, 93.
+Jobs waiting, by quarter: full crew 0.3, 0.5, 0.6, 0.6; one tech per trade with 90 % other work 12, 32, 38, 45. Sim weeks 1 to 3 are unchanged.
+**Read honestly.** With the full crew there is hardly any queue, because half a day on 34 pumps is plenty; whether half is right is the owner's to say. The traits and the travel times are guesses.
+Weekends count as ordinary days for the on-call rule, as before: it can say "next day shift" on a Friday, and nobody comes until Monday.
+**Decision.** Step 4 next.

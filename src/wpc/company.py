@@ -64,7 +64,7 @@ KINDS = {
     "labour rate (SEK per hour)": _number(0), "hours booked per job": _number(0),
     "weeks between tier 3 meetings": _number(1, whole=True), "weeks between tier 4 meetings": _number(1, whole=True),
     "log fields": _log_fields, "jobs for electrical techs": _names, "walkdown team": _text,
-    "operator rounds (hour and who)": _rounds,
+    "operator rounds (hour and who)": _rounds, "tech time on other work (share)": _number(0, 0.99),
 }
 ROLES = ("engineer", "tech", "operator", "CEO", "left")
 

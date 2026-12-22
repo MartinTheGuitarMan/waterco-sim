@@ -1,10 +1,11 @@
 """Read ontology/sim.yaml: what can exist in the sim and how it connects. Sim layer; nothing the company makes reads it."""
+import csv
 import json
 from pathlib import Path
 
 from . import assets
 
-FILE = "ontology/sim.yaml"
+FILE, PEOPLE = "ontology/sim.yaml", "ontology/people.csv"
 ROOT = Path(__file__).resolve().parent.parent.parent
 
 
@@ -37,6 +38,17 @@ def check(o):
         if set(d.get("age_left", {})) != {"good", "poor"}:
             bad.append(f"job {j!r}: age_left needs good and poor")
     return bad
+
+
+def people(root=ROOT):
+    """What each tech is really like: {person: {trait: number}}. The company's own view of its people is org/crew.csv."""
+    with open(Path(root) / PEOPLE, newline="") as f:
+        rows = list(csv.DictReader(f))
+    out = {r["person"]: {k: float(v) for k, v in r.items() if k not in ("person", "why")} for r in rows}
+    for p, t in out.items():
+        if not all(0 <= v <= 1 for k, v in t.items() if k != "pace") or not 0.2 <= t["pace"] <= 3:
+            raise OntologyError(f"{PEOPLE}: {p} has a trait outside its range")
+    return out
 
 
 def load(root=ROOT):

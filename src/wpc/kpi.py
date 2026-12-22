@@ -78,7 +78,7 @@ def compute(res, rows, sides, lo=0.0, hi=None):
     per_asset = {a: (hi - lo) / len(v) for a, v in per.items() if len(v) >= 2}
     trips = [(s, e) for r, s, e in corr if e["fail_h"] is not None]
     mttr_t = sum(e["repair_h"] - e["fail_h"] for s, e in trips) / len(trips) if trips else None
-    lab_t = sum(LABOUR_H[s["true_cause"]] * share(e) * res.company.fact("labour rate (SEK per hour)", s["work_h"]) for r, s, e in js)
+    lab_t = sum((s.get("hours") or LABOUR_H[s["true_cause"]] * share(e)) * res.company.fact("labour rate (SEK per hour)", s["work_h"]) for r, s, e in js)
     sp_t = sum(SPARES[worklog.KNOW[s["true_cause"]]["spares"]] for r, s, e in js)
     sp_missing = sum(SPARES[worklog.KNOW[s["true_cause"]]["spares"]] for r, s, e in js if not r["spares"])
     sp_wrong = sum(SPARES.get(r["spares"], 0.0) - SPARES[worklog.KNOW[s["true_cause"]]["spares"]] for r, s, e in js if r["spares"])

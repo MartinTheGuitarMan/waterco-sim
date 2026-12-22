@@ -143,13 +143,13 @@ class Copilot:
 def make_events(res, seed):
     """Sim faults that were repaired inside the run, plus the calendar PMs the company has decided on."""
     hours = res.t[-1] if res.t else 0
-    ev = [dict(type=e["type"], asset_id=e["asset_id"], onset_h=e["onset_h"], work_h=e["repair_h"], idx=i, who=e.get("who"))
+    ev = [dict(type=e["type"], asset_id=e["asset_id"], onset_h=e["onset_h"], work_h=e["repair_h"], idx=i, who=e.get("who"), hours=e.get("hours"))
           for i, e in enumerate(res.truth) if e["repair_h"] is not None and e["repair_h"] <= hours]
     ids = sorted({a for a, _ in res.series if a != "WC1"})
     for n, a in enumerate(ids):
         ev += [dict(type="pm", asset_id=a, onset_h=h, work_h=h, idx=-1) for h in company.pm_hours(n, min(hours, res.core_from), res.company) if h < res.core_from]
-    ev += [dict(type="pm", asset_id=p["asset_id"], onset_h=p["due_h"], work_h=p["work_h"], idx=-1, who=p.get("who")) for p in res.pms if p["work_h"] <= hours]
-    ev += [dict(type="check", asset_id=c["asset_id"], onset_h=c["told_h"], work_h=c["work_h"], idx=-1, who=c["who"]) for c in res.checks if c["who"]]
+    ev += [dict(type="pm", asset_id=p["asset_id"], onset_h=p["due_h"], work_h=p["work_h"], idx=-1, who=p.get("who"), hours=p.get("hours")) for p in res.pms if p["work_h"] <= hours]
+    ev += [dict(type="check", asset_id=c["asset_id"], onset_h=c["told_h"], work_h=c["work_h"], idx=-1, who=c["who"], hours=c.get("hours")) for c in res.checks if c["who"]]
     return sorted(ev, key=lambda e: (e["work_h"], e["asset_id"]))
 
 
@@ -162,7 +162,7 @@ def write_entry(event, author, cast, rng, names, copilot=None, accept_all=False,
     e, cause_type = human_entry(event, author, cast, rng, names)
     side = dict(author=author, kind=event["type"] if event["type"] in ("pm", "check") else "corrective", event_idx=event["idx"],
                 true_cause=event["type"], work_h=event["work_h"], onset_h=event["onset_h"], offered=False, accepted=False,
-                invented=False, cause_proposed=False)
+                invented=False, cause_proposed=False, hours=event.get("hours"))
     ld = cast[author]["log_delay"]
     delay = -math.log(max(rng.random(), 1e-9)) * ld * 60.0
     side["logged_h"] = event["work_h"] + delay

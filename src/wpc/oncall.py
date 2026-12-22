@@ -66,7 +66,7 @@ class OnCall:
             delay = company.wait_for_day_shift(t_fail, co) + self.rng.uniform(2, 6)
         fyi = self.rng.random() < self.fyi or (safety and spares > mandate)  # explain afterwards
         self.decisions.append(dict(engineer=eng, hour=t_fail, asset_id=asset_id, action=action, reason=reason,
-                                   escalated=escalated, spares_sek=spares, fyi=fyi))
+                                   escalated=escalated, spares_sek=spares, fyi=fyi, urgent=safety or action == "call in a tech now"))
         return delay
 
 

@@ -27,5 +27,7 @@
   },
   "work": {"standing_day_counts": 0.5, "done_badly": 0.15, "plants_a_defect": {"good": 0.01, "poor": 0.08},
     "early_share_of_hours": 0.6, "false_report_hours": 1.0},
-  "noticing": {"hands_on": 4, "false_report_per_round": 0.02, "without_a_sheet": {"observation": 0.5, "reports": 0.7}, "relief_operator": {"observation": 0.6, "reports": 0.6}}
+  "noticing": {"hands_on": 4, "false_report_per_round": 0.02, "without_a_sheet": {"observation": 0.5, "reports": 0.7}, "relief_operator": {"observation": 0.6, "reports": 0.6}},
+  "people": {"absent_share_of_weeks": 0.08, "slowest": 1.5, "skill_saves": 0.6, "badly": {"skill": 0.45, "care": 0.25, "night": 0.10}},
+  "travel_hours": {"PL": 0.1, "BS1": 0.3, "BS2": 0.4, "BS3": 0.5, "BS4": 0.6, "BS5": 0.7, "BS6": 0.4, "BS7": 0.9}
 }

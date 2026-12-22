@@ -12,7 +12,7 @@ import numpy as np
 
 from . import company, ontology, worklog
 
-STEPS = {1: "core-1-ageing", 2: "core-2-noticing"}
+STEPS = {1: "core-1-ageing", 2: "core-2-noticing", 3: "core-3-people"}
 NOT_COMPARABLE = "Key figures from this week on are not comparable with earlier weeks."
 
 
@@ -31,7 +31,7 @@ class Core:
     """pumps: objects with asset_id, kind, duty, defects (a dict this class fills: mode -> onset and duration)."""
 
     def __init__(self, pumps, seed, truth, co=None, repair_delay=None, onto=None, installed=None, start=0.0,
-                 starts=None, cast=None):
+                 starts=None, cast=None, people=None):
         self.starts, self.cast = starts or {}, cast if cast is not None else worklog.load_cast()
         self.o, self.co = onto or ontology.load(), co or company.load()
         self.pumps, self.truth, self.repair_delay, self.start = pumps, truth, repair_delay, start
@@ -54,6 +54,9 @@ class Core:
         self.last_pm = {}
         self.eye_rng, self.who_rng = random.Random(f"core eyes {seed}"), random.Random(f"core who {seed}")
         self.sights, self.rounds, self.checks, self.down, self._round_h = [], [], [], [], None
+        self.people = people or ontology.people()
+        self.crew_rng, self.jobs, self.finished, self.backlog = random.Random(f"core crew {seed}"), [], [], []
+        self.seed, self._busy, self._away = seed, {}, {}
         self._pm_day = -1
 
     def on(self, step, t):
@@ -81,15 +84,21 @@ class Core:
         self.open.append(d)
 
     def quality(self, job, t, person=None):
-        """Was the job done well? The one place that decides it; step 3 lets the person matter."""
+        """Was the job done well? The one place that decides it."""
+        if person is not None:
+            b, (name, prefix) = self.o["people"]["badly"], person
+            p, trade = self.people[name], "electrical" if prefix or job == "motor swap" else "mechanical"
+            h = t % 24
+            night = h >= self.co.fact("night starts (hour)", t) or h < self.co.fact("night ends (hour)", t)
+            return "poor" if self.work_rng.random() < b["skill"] * (1 - p[trade]) + b["care"] * (1 - p["care"]) + b["night"] * night else "good"
         return "poor" if self.work_rng.random() < self.o["work"]["done_badly"] else "good"
 
-    def work(self, i, job, t, person=None, share=1.0):
+    def work(self, i, job, t, person=None, share=1.0, took=None):
         """What a finished job does to the pump: age off, and sometimes a new defect."""
         spec, q = self.o["jobs"][job], self.quality(job, t, person)
         for m in spec["renews"]:
             self.age[i, self.modes.index(m)] *= spec["age_left"][q]
-        self.hours.append((t, spec["hours"] * share, job))
+        self.hours.append((t, spec["hours"] * share if took is None else took, job))
         if self.work_rng.random() < self.o["work"]["plants_a_defect"][q]:
             j = self.work_rng.randrange(len(self.modes))
             if self.free[i, j]:
@@ -114,7 +123,9 @@ class Core:
             self.look_around(i, d["rec"]["who"], t)
 
     def at_work(self, pump, t):
-        """From step 2 a pump is out while it is being repaired, also when it had not stopped."""
+        """From step 2 a pump is out while it is being worked on, also when it had not stopped."""
+        if any(x["person"] and x["there"] and self.pumps[x["i"]] is pump for x in self.jobs):
+            return True
         return self.on(2, t) and any(d["repair"] is not None and t >= d["repair"] - self.o["jobs"][self.o["modes"][m]["repaired_by"]]["hours"] * (
             self.o["work"]["early_share_of_hours"] if d["repair"] < d["onset"] + d["dur"] else 1.0) for m, d in pump.defects.items())
 
@@ -133,6 +144,8 @@ class Core:
         n, s = self.o["noticing"], self.cast.get(person)
         if s is None:
             return n["relief_operator"]["observation"], n["relief_operator"]["reports"]
+        if self.now is not None and self.on(3, self.now) and person in self.people:
+            return self.people[person]["observation"], self.people[person]["reports"]
         d = n["without_a_sheet"]
         return s.get("observation_quality", d["observation"]), s.get("reports_early", d["reports"])
 
@@ -144,7 +157,7 @@ class Core:
     def visit(self, person, where, t, trades, hands_on=False):
         """A person is at the pumps `where` (indexes). Every growing defect there is seen or missed, told or not."""
         observation, reports = self.eyes(person)
-        for d in [d for d in self.open if d["i"] in where and d["repair"] is None and t < d["onset"] + d["dur"]]:
+        for d in [d for d in self.open if d["i"] in where and d["repair"] is None and "job" not in d and t < d["onset"] + d["dur"]]:
             mode = self.modes[d["j"]]
             if not trades & set(self.o["modes"][mode]["sign"]["seen_by"]):
                 continue
@@ -155,7 +168,10 @@ class Core:
             self.sights.append(dict(t=t, person=person, asset_id=self.pumps[d["i"]].asset_id, type=mode, what=what, severity=sev, defect=d["rec"]))
             if what == "reported":
                 d["rec"]["found_h"], d["rec"]["found_by"] = round(t, 2), person
-                d["repair"] = t + self.decide(d, t, early=True)
+                if self.on(3, t):
+                    self.order_repair(d, t, person, early=True)
+                else:
+                    d["repair"] = t + self.decide(d, t, early=True)
 
     def look_around(self, i, person, t):
         """A tech at a job sees the other pumps in the same unit."""
@@ -180,6 +196,9 @@ class Core:
                     if not self.pumps[i].defects:
                         base = 24 * self.eye_rng.uniform(0.2, 1.0)
                         self.sights.append(dict(t=t, person=person, asset_id=self.pumps[i].asset_id, type=None, what="false", severity=0.0, defect=None))
+                        if self.on(3, t):
+                            self.add_job(t, i, "check", self.o["work"]["false_report_hours"], t + company.wait_for_day_shift(t, self.co), person, "said it does not sound right")
+                            continue
                         self.checks.append(dict(i=i, asset_id=self.pumps[i].asset_id, told_h=t, work_h=t + company.wait_for_day_shift(t, self.co) + base % 6, who=None, by=person))
             self._round_h = h
         for c in self.checks:
@@ -193,8 +212,154 @@ class Core:
         ask = getattr(self.repair_delay, "early", self.repair_delay) if early else self.repair_delay
         return d["base"] if ask is None else ask(self.pumps[d["i"]].asset_id, self.modes[d["j"]], t, d["base"])
 
+    # step 3: jobs are done by people
+    def trade(self, kind, i, t):
+        return "electrical" if {kind, self.pumps[i].kind} & set(self.co.fact("jobs for electrical techs", t)) else "mechanical"
+
+    def add_job(self, t, i, kind, hours, ready, who, why, urgent=False, defect=None, assessed=None):
+        """A new job. `who` noticed it; `assessed` = (engineer, reason) when the on-call engineer has looked at it."""
+        x = dict(i=i, asset_id=self.pumps[i].asset_id, kind=kind, trade=self.trade(kind, i, t), hours=hours, left=None, ready=ready, urgent=urgent, told=t, defect=defect,
+                 person=None, there=False, travel=0.0, called_in=False, begun=None, spent=0.0, stints=[], states=[("reported", t, who, why)])
+        if assessed:
+            x["states"].append(("assessed", t, *assessed))
+        x["states"].append(("waiting", t, assessed[0] if assessed else who, "for a tech" if ready <= t else "for the day shift or an answer"))
+        self.jobs.append(x)
+        return x
+
+    def order_repair(self, d, t, who, early=False):
+        """The on-call engineer decides about a defect somebody reported or a pump that stopped."""
+        mode, spec = self.modes[d["j"]], self.o["jobs"][self.o["modes"][self.modes[d["j"]]]["repaired_by"]]
+        delay, ask = self.decide(d, t, early), getattr(self.repair_delay, "decisions", None)
+        shift = t + company.wait_for_day_shift(t, self.co)
+        if ask:
+            last = ask[-1]
+            urgent, ready = last["urgent"], t if last["urgent"] else t + delay if last["escalated"] else shift
+            assessed = (last["engineer"], last["reason"])
+        else:
+            urgent = not early and self.o["modes"][mode]["stops_the_pump"]
+            ready, assessed = (t if urgent else shift), ("the engineer on call", "the pump has stopped" if urgent else "the pump still runs")
+        why = self.o["modes"][mode]["sign"]["text"] if early else "the pump has stopped" if self.o["modes"][mode]["stops_the_pump"] else "the pump no longer keeps up"
+        hours = spec["hours"] * (self.o["work"]["early_share_of_hours"] if early else 1.0)
+        if "job" in d:   # it failed while the job was waiting: the same job, now worse
+            x = d["job"]
+            x["hours"], x["urgent"], x["ready"] = spec["hours"], x["urgent"] or urgent, min(x["ready"], ready)
+            if x["left"] is not None:
+                x["left"] += spec["hours"] * (1 - self.o["work"]["early_share_of_hours"])
+            x["states"].append(("assessed", t, assessed[0], "it got worse while it waited: " + assessed[1]))
+        else:
+            d["job"] = self.add_job(t, d["i"], mode, hours, ready, who, why, urgent, d, assessed)
+
+    def on_shift(self, t):
+        return (t // 24) % 7 < 5 and company.wait_for_day_shift(t, self.co) == 0
+
+    def away(self, person, t):
+        """Sick or on leave, a week at a time."""
+        k = (person, int(t // 168))
+        if k not in self._away:
+            self._away[k] = random.Random(f"away {self.seed} {k}").random() < self.o["people"]["absent_share_of_weeks"]
+        return self._away[k]
+
+    def elsewhere(self, person, t):
+        """On other work than these pumps, half a shift at a time."""
+        a, b = self.co.fact("day shift starts (hour)", t), self.co.fact("day shift ends (hour)", t)
+        k = (person, int(t // 24), t % 24 >= (a + b) / 2)
+        if k not in self._busy:
+            self._busy[k] = random.Random(f"elsewhere {self.seed} {k}").random() < self.co.fact("tech time on other work (share)", t)
+        return self._busy[k]
+
+    def dispatch(self, t):
+        """Urgent jobs first, then in the order they became ready. Nobody ranks the rest."""
+        waiting = sorted((x for x in self.jobs if x["person"] is None and x["ready"] <= t), key=lambda x: (not x["urgent"], x["ready"], x["told"]))
+        if not waiting:
+            return
+        on = self.on_shift(t)
+        if not on and not waiting[0]["urgent"]:
+            return
+        taken = {x["person"] for x in self.jobs if x["person"]}
+        left_today = self.co.fact("day shift ends (hour)", t) - t % 24
+        for x in waiting:
+            can = [p for p in self.co.names(t, "tech", x["trade"]) if p not in taken and not self.away(p, t) and self.people[p][x["trade"]] > 0]
+            travel = self.o["travel_hours"].get(x["asset_id"].split("-")[2], self.o["travel_hours"]["PL"])
+            free = [p for p in can if on and not self.elsewhere(p, t) and left_today >= travel + 0.5]
+            called = not free and x["urgent"]
+            free = free or (can if called else [])
+            if not free:
+                continue
+            p = self.crew_rng.choice(free)
+            taken.add(p)
+            x.update(person=p, called_in=called and not on, travel=travel, there=False)
+            if x["left"] is None:
+                x["left"] = x["hours"]
+            x["stints"].append([p, t, None, x["called_in"]])
+            x["states"].append(("scheduled", t, p, "called in" if x["called_in"] else "pulled from other work" if called else "free and has the trade"))
+
+    def rate(self, person, x):
+        """How many normal hours this person gets done in an hour."""
+        w = self.o["people"]
+        return self.people[person]["pace"] / (w["slowest"] - w["skill_saves"] * self.people[person][x["trade"]])
+
+    def people_work(self, t, dt):
+        """What the techs got done in the step that ends now."""
+        for x in list(self.jobs):
+            p = x["person"]
+            if p is None:
+                continue
+            if not x["called_in"] and not self.on_shift(t - dt / 2):
+                x["stints"][-1][2] = t - dt
+                x["states"].append(("waiting", t - dt, p, "the shift ended"))
+                x.update(person=None, there=False)
+                continue
+            time = dt
+            if x["travel"] > 0:
+                go = min(time, x["travel"])
+                x["travel"], time = x["travel"] - go, time - go
+            if x["travel"] <= 1e-9 and time > 0:
+                x["there"] = True
+                x["begun"] = t - time if x["begun"] is None else x["begun"]
+                need = x["left"] / self.rate(p, x)
+                x["spent"] += min(time, need)
+                x["left"] -= time * self.rate(p, x)
+                if x["left"] <= 1e-9:
+                    self.finish(x, t)
+
+    def finish(self, x, t):
+        i, p, d = x["i"], x["person"], x["defect"]
+        x["stints"][-1][2] = t
+        x["states"] += [("done", t, p, "the work is finished"), ("closed", t, p, "back in service")]
+        self.jobs.remove(x)
+        self.finished.append(x)
+        prefix = "electrical " if x["trade"] == "electrical" else ""
+        if x["kind"] == "PM":
+            q = self.work(i, "PM", t, person=(p, prefix), took=x["spent"])
+            self.pms.append(dict(asset_id=x["asset_id"], due_h=x["told"], work_h=t, quality=q, who=p, hours=x["spent"]))
+        elif x["kind"] == "check":
+            self.hours.append((t, x["spent"], "check"))
+            self.checks.append(dict(i=i, asset_id=x["asset_id"], told_h=x["told"], work_h=t, who=p, by=x["states"][0][2], hours=x["spent"]))
+        else:
+            j, rec = d["j"], d["rec"]
+            self.open.remove(d)
+            self.pumps[i].defects.pop(self.modes[j])
+            self.free[i, j], self.cum[i, j], self.limit[i, j] = True, 0.0, self.rng[i].expovariate(1.0)
+            early = t < d["onset"] + d["dur"]
+            rec.update(repair_h=round(t, 2), early=early, who=p, hours=x["spent"], job=x)
+            rec["quality"] = self.work(i, self.o["modes"][self.modes[j]]["repaired_by"], t, person=(p, prefix), took=x["spent"])
+            self.down.append(dict(asset_id=x["asset_id"], start=rec["fail_h"] if rec["fail_h"] is not None else x["begun"], end=t, defect=rec))
+        self.look_around(i, p, t)
+
+    def trace(self, rec):
+        """One defect from its first sign to its closed job: [(state, hour, who, why)]."""
+        seen = [("noticed", s["t"], s["person"], s["what"] + ", " + self.o["modes"][s["type"]]["sign"]["text"]) for s in self.sights if s["defect"] is rec and s["what"] != "missed"]
+        return seen + ([] if "job" not in rec else rec["job"]["states"])
+
     # one step of time
+    now = None
+
     def step(self, t, dt):
+        self.now = t
+        if self.on(3, t):
+            self.people_work(t, dt)
+            if t // 24 != (t - dt) // 24:
+                self.backlog.append((t, len(self.jobs)))
         if self.on(2, t):
             self.operators(t)
         for d in list(self.open):
@@ -204,6 +369,13 @@ class Core:
                 if self.o["modes"][self.modes[d["j"]]]["stops_the_pump"]:
                     d["rec"]["fail_h"] = round(fail, 2)
                     d["repair"] = min(d["repair"], fail + self.decide(d, fail))
+            if self.on(3, t) and d["repair"] is None:
+                if t >= fail and "failed" not in d:
+                    d["failed"] = True
+                    if self.o["modes"][self.modes[d["j"]]]["stops_the_pump"]:
+                        d["rec"]["fail_h"] = round(fail, 2)
+                    self.order_repair(d, t, "the control system" if d["rec"]["fail_h"] is not None else "the control room")
+                continue
             if d["repair"] is None and t >= fail:
                 if self.o["modes"][self.modes[d["j"]]]["stops_the_pump"]:
                     d["rec"]["fail_h"] = round(fail, 2)
@@ -211,6 +383,8 @@ class Core:
             if d["repair"] is not None and t >= d["repair"]:
                 self.close(d, t)
         self.preventive(t)
+        if self.on(3, t):
+            self.dispatch(t)
         run = np.array([1.0 if p.running else self.idle for p in self.pumps])
         for d in self.open:
             if self.stopped(d["i"], t):
@@ -231,6 +405,10 @@ class Core:
             d = self._pm_day
             for i, p in enumerate(self.pumps):
                 if company.pm_due(self.last_pm, self.order[p.asset_id], d, self.co) and d * 24 + 10 >= self.start:
+                    if self.on(3, t):
+                        if not any(x["kind"] == "PM" and x["i"] == i for x in self.jobs):
+                            self.add_job(d * 24 + 10, i, "PM", self.o["jobs"]["PM"]["hours"], d * 24 + 10, "the PM calendar", "the interval has passed")
+                        continue
                     pm = dict(asset_id=p.asset_id, due_h=d * 24 + 10, work_h=d * 24 + 10, quality=self.work(i, "PM", t))
                     self.pms.append(pm)
                     if self.on(2, t):

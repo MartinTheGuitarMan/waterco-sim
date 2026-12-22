@@ -126,6 +126,10 @@ def test_stale_alarm_and_alarm_open_at_the_second_onset():
                                         {0: 0, 1: 1}, wear, 120)
     assert run(61)["false"] == 0 and not run(61)["stale"]
     assert run(100)["false"] == 1 and run(100)["stale"] and not run(100)["second"]["detected"]
+    two = [{**seg[0], "to_min": 61 * 1440}, {**seg[0], "from_min": 61 * 1440}]   # arm R started over a day after the repair
+    r = pilotscore.judge({"segments": two, "series": [x for x in series if x[1] < 61 * 1440],
+                          "episodes": [{"label": 0, "start_min": 35 * 1440, "stop_min": 60 * 1440}]}, {0: 0, 1: 1}, wear, 120)
+    assert r["false"] == 0 and not r["stale"]
 
 
 def test_8_the_analysis_imports_neither_simulator_nor_truth():

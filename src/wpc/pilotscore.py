@@ -68,7 +68,9 @@ def judge(arm: dict, pumps: dict, wear: dict | None, days: float) -> dict:
         if name == "first":
             row[name].update(lead=stop - mine[0][0] if mine else None, station_lead=stop - inside[0][0] if inside else None)
     label = next(lab for lab, p in pumps.items() if p == wear["first"]["pump"])
-    stale = open_at(arm["series"], arm["episodes"], label, (wear["repair_day"] + STALE_DAYS) * 1440)
+    at = (wear["repair_day"] + STALE_DAYS) * 1440
+    since = max(s["from_min"] for s in arm["segments"] if s["from_min"] <= at)   # a restart closes every alarm
+    stale = open_at([x for x in arm["series"] if x[1] >= since], [e for e in arm["episodes"] if e["start_min"] >= since], label, at)
     row["stale"] = bool(stale and id(stale) in hits and stale["start_min"] < wear["repair_day"] * 1440)
     row["false"] = len(eps) - len(hits) + row["stale"]
     return row

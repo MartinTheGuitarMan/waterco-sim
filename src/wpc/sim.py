@@ -101,8 +101,9 @@ def ar1(rng: np.random.Generator, n: int, sd: float, tau_s: float) -> np.ndarray
     return lfilter([1.0], [1.0, -phi], e)
 
 
-def draw_demand(streams: dict, days: int) -> tuple[np.ndarray, dict]:
-    """Outflow from the reservoir per internal step (demand, bursts, leak) and what went into it."""
+def draw_demand(streams: dict, days: int, factor: np.ndarray | None = None) -> tuple[np.ndarray, dict]:
+    """Outflow from the reservoir per internal step (demand, bursts, leak) and what went into it.
+    factor = an optional multiplier on the demand itself (the level pilot's weather and events)."""
     n = days * 86400 // STEP_S
     t_h = np.arange(n) * DT_H
     rng = streams["nuisance"]
@@ -113,6 +114,9 @@ def draw_demand(streams: dict, days: int) -> tuple[np.ndarray, dict]:
     out = mean * demand_shape(t_h) * (1 + ar1(streams["demand"], n, 0.08, 3600))
     if growth["on"]:
         out *= 1 + 0.10 * np.clip((t_h / 24 - growth["day"]) / 30, 0, 1)
+
+    if factor is not None:
+        out *= factor
 
     rng = streams["bursts"]
     bursts = []
@@ -127,10 +131,12 @@ def draw_demand(streams: dict, days: int) -> tuple[np.ndarray, dict]:
     return out, {"mean": mean, "leak": leak, "growth": growth, "bursts": bursts}
 
 
-def integrate(p: Plant, base_inflow: float, outflow: np.ndarray, d: np.ndarray, worn: int, swaps: np.ndarray) -> dict:
-    """10 s Euler with exact water balance. Control acts on the true reservoir level at the start of each step."""
+def integrate(p: Plant, base_inflow: float, outflow: np.ndarray, d: np.ndarray, worn: int | None, swaps: np.ndarray) -> dict:
+    """10 s Euler with exact water balance. Control acts on the true reservoir level at the start of each step.
+    d is the wear of pump `worn` per step, or with worn=None one row per pump."""
     n = len(outflow)
-    out, wear = outflow.tolist(), d.tolist()
+    out = outflow.tolist()
+    wear = d.tolist() if worn is None else [d.tolist() if j == worn else [0.0] * n for j in (0, 1)]
     h_r, h_s = p.reservoir_start, p.source_setpoint
     q_in = base_inflow
     step_rate = INFLOW_RATE * DT_H
@@ -154,7 +160,7 @@ def integrate(p: Plant, base_inflow: float, outflow: np.ndarray, d: np.ndarray, 
         q = 0.0
         if pump is not None:
             margin = H0 - H_GEO - h_r + h_s
-            dk = wear[i] if pump == worn else 0.0
+            dk = wear[pump][i]
             q = flow(margin, p.r, p.k[pump], dk)
             run["q"] += q
             run["out"] += out[i]
@@ -218,7 +224,8 @@ def void_reason(result: dict) -> str | None:
     return None
 
 
-def draw_faults(rng: np.random.Generator, days: int, forced: bool = False) -> list[dict]:
+def draw_faults(rng: np.random.Generator, days: int, forced: bool = False, stuck_h: tuple = (1, 12), drift_days: tuple = (1, 3),
+                drift_m_per_h: float = 0.005) -> list[dict]:
     """One fault per 10 days on average, kind drawn evenly. Drift ends with its offset gone; only a step is permanent."""
     faults = []
     for i in range(rng.poisson(days / 10) + int(forced)):
@@ -226,10 +233,10 @@ def draw_faults(rng: np.random.Generator, days: int, forced: bool = False) -> li
         is_forced = forced and i == 0
         start = float(rng.uniform(0, 14 if is_forced else days)) * 1440
         sign = float(rng.choice((-1.0, 1.0)))
-        minutes = {"spike": 1.0, "stuck": float(rng.uniform(1, 12)) * 60, "drift": float(rng.uniform(1, 3)) * 1440,
+        minutes = {"spike": 1.0, "stuck": float(rng.uniform(*stuck_h)) * 60, "drift": float(rng.uniform(*drift_days)) * 1440,
                    "step": 0.0, "dropout": float(rng.uniform(1, 24)) * 60}[kind]
         size = {"spike": sign * float(rng.uniform(0.10, 0.50)), "step": sign * float(rng.uniform(0.05, 0.20)),
-                "drift": sign * 0.005}.get(kind, 0.0)   # m, or m/h for a drift
+                "drift": sign * drift_m_per_h}.get(kind, 0.0)   # m, or m/h for a drift
         faults.append({"kind": kind, "start_min": int(start), "minutes": int(minutes), "size": size, "forced": is_forced})
     return sorted(faults, key=lambda f: f["start_min"])
 
@@ -256,7 +263,7 @@ def sensor_log(level: np.ndarray, noise: np.ndarray, faults: list[dict]) -> np.n
     return y
 
 
-def draw_sensors(streams: dict, n: int, days: int) -> dict:
+def draw_sensors(streams: dict, n: int, days: int, **fault_kw) -> dict:
     """Noise and faults per sensor. The noise is drawn here, once, so a run and its twin share it."""
     forced = bool(streams["nuisance"].random() < 0.5)
     on_reservoir = bool(streams["nuisance"].random() < 0.5)
@@ -264,7 +271,7 @@ def draw_sensors(streams: dict, n: int, days: int) -> dict:
     for name, stream, gets_forced in (("reservoir", "sensor_reservoir", forced and on_reservoir),
                                       ("source", "sensor_source", forced and not on_reservoir)):
         rng = streams[stream]
-        drawn[name] = {"noise": rng.normal(0, NOISE_SD_M, n), "faults": draw_faults(rng, days, gets_forced)}
+        drawn[name] = {"noise": rng.normal(0, NOISE_SD_M, n), "faults": draw_faults(rng, days, gets_forced, **fault_kw)}
     return {"forced_fault": forced, **drawn}
 
 

@@ -15,3 +15,4 @@ weeks between tier 4 meetings,4,1,
 log fields,entry_id; asset_id; symptom; cause; fix; time; spares,1,columns of the maintenance log
 jobs for electrical techs,winding; dosing pump; blower,1,fault types and asset types; the rest goes to mechanical techs
 walkdown team,"Sara Lindqvist and Amir Haddad, with Maria Ekström (instruments and analysers) and Johan ""Jocke"" Bergström (electrical and control)",1,who walked the plant in sim week 2
+operator rounds (hour and who),10 Nadia; 18 Erik; 2 Kent,1,walk the treatment plant every day; relief operators at weekends

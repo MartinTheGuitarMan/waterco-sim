@@ -296,3 +296,12 @@ Replay digests and report files of sim weeks 1 to 3 are the same.
 Source 4 (Kijima 1989) and source 5 (Doyen and Gaudoin 2006) are not open in full. Read instead: their abstracts, and Lindqvist's review (arXiv 0708.0362), which gives Kijima's model II as a factor times the age just before the repair. That is what is built.
 The independent check needs `surpyval`, which is not a dependency: `uv run --with surpyval pytest tests/test_core.py -k test_8`.
 **Decision.** Step 2 next.
+
+
+## 2026-12-22: matrix core step 2, defects can be noticed (build session)
+TLDR: People can now see a defect before it fails and an early repair is cheaper, because until now every fault ran its full course.
+**Built.** Rounds, sights, reports and false reports in `wpc.core`, signs in `ontology/sim.yaml`, the rounds of the day in `org/how-we-work.csv`. Checks first, in `decisions/matrix-core-step-2-acceptance.md`.
+**Result.** All checks pass, nothing tuned. The numbers are in the pull request. Sim weeks 1 to 3 are unchanged.
+**Read honestly.** Check 2c was written too simply: a false report about a pump that does have a defect is not false, so the measured rate lies under 2 % of rounds and the test allows for it on the low side.
+How visible each mode is, is a guess. The log still counts a false report and an early repair as a failure, since that is how WaterCo counts; the truth side does not. How to count is the company's.
+**Decision.** Step 3 next.

@@ -4,9 +4,9 @@ Acceptance: decisions/2026-12-20-kpi-acceptance.md. The gap between the two colu
 """
 from datetime import datetime
 
-from . import assets, company, worklog
+from . import assets, company, ontology, worklog
 
-LABOUR_H = {"bearing": 6.0, "seal": 4.0, "winding": 10.0, "blockage": 2.0, "pm": 1.5}
+LABOUR_H = {"bearing": 6.0, "seal": 4.0, "winding": 10.0, "blockage": 2.0, "pm": 1.5, "check": 1.0}
 SPARES = {"bearing set": 4500.0, "seal kit": 2800.0, "motor": 38000.0, "none": 0.0, "grease": 150.0}
 
 
@@ -67,15 +67,18 @@ def compute(res, rows, sides, lo=0.0, hi=None):
     js = jobs(res, rows, sides, lo, hi)
     n_assets = len({a for a, tag in res.series if a != "WC1" and tag == "running"})
     corr = [(r, s, e) for r, s, e in js if s["kind"] == "corrective"]
-    failures = len(corr)
+    failures = sum(1 for r, s, e in corr if not e.get("early"))
+    share = lambda e: ontology.load()["work"]["early_share_of_hours"] if e and e.get("early") else 1.0
     mtbf = (n_assets * (hi - lo) / failures) if failures else None
     per = {}
     for r, s, e in corr:
+        if e.get("early"):
+            continue
         per.setdefault(r["asset_id"], []).append(s["work_h"])
     per_asset = {a: (hi - lo) / len(v) for a, v in per.items() if len(v) >= 2}
     trips = [(s, e) for r, s, e in corr if e["fail_h"] is not None]
     mttr_t = sum(e["repair_h"] - e["fail_h"] for s, e in trips) / len(trips) if trips else None
-    lab_t = sum(LABOUR_H[s["true_cause"]] * res.company.fact("labour rate (SEK per hour)", s["work_h"]) for r, s, e in js)
+    lab_t = sum(LABOUR_H[s["true_cause"]] * share(e) * res.company.fact("labour rate (SEK per hour)", s["work_h"]) for r, s, e in js)
     sp_t = sum(SPARES[worklog.KNOW[s["true_cause"]]["spares"]] for r, s, e in js)
     sp_missing = sum(SPARES[worklog.KNOW[s["true_cause"]]["spares"]] for r, s, e in js if not r["spares"])
     sp_wrong = sum(SPARES.get(r["spares"], 0.0) - SPARES[worklog.KNOW[s["true_cause"]]["spares"]] for r, s, e in js if r["spares"])

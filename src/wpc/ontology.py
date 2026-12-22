@@ -26,6 +26,11 @@ def check(o):
         j = d.get("repaired_by")
         if j is not None and (j not in jobs or m not in jobs[j].get("renews", [])):
             bad.append(f"mode {m!r}: no job {j!r} that renews it")
+        sign = d.get("sign")
+        if not sign or not sign.get("text") or not sign.get("per_visit"):
+            bad.append(f"mode {m!r} has no sign")
+        elif not set(sign.get("seen_by", [])) & {"operator", "mechanical", "electrical"}:
+            bad.append(f"mode {m!r}: nobody can see its sign")
     for j, d in jobs.items():
         bad += [f"job {j!r}: {k} is missing" for k in ("renews", "age_left", "hours") if k not in d]
         bad += [f"job {j!r}: unknown failure mode {m!r}" for m in d.get("renews", []) if m not in modes]

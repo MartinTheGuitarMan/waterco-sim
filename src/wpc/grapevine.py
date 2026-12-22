@@ -40,7 +40,15 @@ def week_lines(res, sides, cast, week, seed, false_rate=0.2, rumour_rate=0.5):
     out = []
     for person in sorted(set(cast) & set(res.company.names(lo))):
         attn = attentiveness(cast[person])
-        for e in faults:
+        there = res.core is not None and res.core.on(2, lo)
+        if there:   # from core step 2 people only notice what they were at
+            seen = {}
+            for x in res.core.sights:
+                if x["person"] == person and lo <= x["t"] < hi and x["what"] in ("reported", "kept quiet"):
+                    seen[x["asset_id"], x["type"]] = x
+            out += [dict(person=person, week=week, asset_id=a, label="ahead" if x["severity"] < 0.3 else "true",
+                         text=f"{person} noticed {names[a].lower()} is {worklog.KNOW[m]['tsym']}") for (a, m), x in seen.items()]
+        for e in faults if not there else ():
             if in_domain(person, e, res.company, lo) and rng.random() < 0.15 + 0.6 * attn:
                 sev = severity(e, hi)
                 out.append(dict(person=person, week=week, asset_id=e["asset_id"], label="ahead" if sev < 0.3 else "true",

@@ -46,6 +46,14 @@ def _log_fields(v):
     return out
 
 
+def _rounds(v):
+    out = [(int(h), who.strip()) for h, _, who in (x.partition(" ") for x in _names(v))]
+    if any(not 0 <= h < 24 or not who for h, who in out):
+        raise ValueError
+    return out
+
+
+_rounds.wants = "an hour and a name, separated by ;"
 _names.wants, _text.wants = "names separated by ;", "some text"
 _log_fields.wants = "entry_id, asset_id, time and any of " + ", ".join(LOG_COLUMNS)
 KINDS = {
@@ -56,6 +64,7 @@ KINDS = {
     "labour rate (SEK per hour)": _number(0), "hours booked per job": _number(0),
     "weeks between tier 3 meetings": _number(1, whole=True), "weeks between tier 4 meetings": _number(1, whole=True),
     "log fields": _log_fields, "jobs for electrical techs": _names, "walkdown team": _text,
+    "operator rounds (hour and who)": _rounds,
 }
 ROLES = ("engineer", "tech", "operator", "CEO", "left")
 
@@ -160,6 +169,9 @@ def load(root=ROOT):
             for e in co.fact("on-call rota", h):
                 if e not in co.names(h):
                     bad.append(f"{FACTS_FILE}: {e} is on the on-call rota in week {w} but not at work in {CREW_FILE}")
+            for _, e in co.fact("operator rounds (hour and who)", h):
+                if e not in co.names(h, "operator"):
+                    bad.append(f"{FACTS_FILE}: {e} walks a round in week {w} but is not an operator in {CREW_FILE}")
             for trade in ("mechanical", "electrical"):
                 if not co.people(h, "tech", trade):
                     bad.append(f"{CREW_FILE}: no {trade} tech in week {w}")
@@ -167,6 +179,12 @@ def load(root=ROOT):
         raise CompanyError("; ".join(bad))
     _cache[key] = co
     return co
+
+
+def wait_for_day_shift(hour, co):
+    """Hours until a day shift is on."""
+    h, a, b = hour % 24, co.fact("day shift starts (hour)", hour), co.fact("day shift ends (hour)", hour)
+    return 0.0 if a <= h < b else (a - h) % 24
 
 
 def pm_due(last, n, day, co):

@@ -10,9 +10,9 @@ import random
 
 import numpy as np
 
-from . import company, ontology
+from . import company, ontology, worklog
 
-STEPS = {1: "core-1-ageing"}
+STEPS = {1: "core-1-ageing", 2: "core-2-noticing"}
 NOT_COMPARABLE = "Key figures from this week on are not comparable with earlier weeks."
 
 
@@ -30,7 +30,9 @@ def note(dated, week):
 class Core:
     """pumps: objects with asset_id, kind, duty, defects (a dict this class fills: mode -> onset and duration)."""
 
-    def __init__(self, pumps, seed, truth, co=None, repair_delay=None, onto=None, installed=None, start=0.0):
+    def __init__(self, pumps, seed, truth, co=None, repair_delay=None, onto=None, installed=None, start=0.0,
+                 starts=None, cast=None):
+        self.starts, self.cast = starts or {}, cast if cast is not None else worklog.load_cast()
         self.o, self.co = onto or ontology.load(), co or company.load()
         self.pumps, self.truth, self.repair_delay, self.start = pumps, truth, repair_delay, start
         self.modes = list(self.o["modes"])
@@ -50,7 +52,12 @@ class Core:
         self.order = {p.asset_id: n for n, p in enumerate(sorted(pumps, key=lambda p: p.asset_id))}
         self.open, self.pms, self.hours, self.exposed = [], [], [], 0.0
         self.last_pm = {}
+        self.eye_rng, self.who_rng = random.Random(f"core eyes {seed}"), random.Random(f"core who {seed}")
+        self.sights, self.rounds, self.checks, self.down, self._round_h = [], [], [], [], None
         self._pm_day = -1
+
+    def on(self, step, t):
+        return t >= self.starts.get(step, math.inf)
 
     # what happens to a pump
     def plant(self, i, j, t, planted=False):
@@ -77,12 +84,12 @@ class Core:
         """Was the job done well? The one place that decides it; step 3 lets the person matter."""
         return "poor" if self.work_rng.random() < self.o["work"]["done_badly"] else "good"
 
-    def work(self, i, job, t, person=None):
+    def work(self, i, job, t, person=None, share=1.0):
         """What a finished job does to the pump: age off, and sometimes a new defect."""
         spec, q = self.o["jobs"][job], self.quality(job, t, person)
         for m in spec["renews"]:
             self.age[i, self.modes.index(m)] *= spec["age_left"][q]
-        self.hours.append((t, spec["hours"], job))
+        self.hours.append((t, spec["hours"] * share, job))
         if self.work_rng.random() < self.o["work"]["plants_a_defect"][q]:
             j = self.work_rng.randrange(len(self.modes))
             if self.free[i, j]:
@@ -95,26 +102,118 @@ class Core:
         self.pumps[i].defects.pop(self.modes[j])
         self.free[i, j], self.cum[i, j], self.limit[i, j] = True, 0.0, self.rng[i].expovariate(1.0)
         d["rec"]["repair_h"] = round(d["repair"], 2) if d["repair"] is not None else round(t, 2)
-        d["rec"]["quality"] = self.work(i, self.o["modes"][self.modes[j]]["repaired_by"], t)
+        job, end = self.o["modes"][self.modes[j]]["repaired_by"], d["repair"]
+        early = end < d["onset"] + d["dur"]
+        share = self.o["work"]["early_share_of_hours"] if early else 1.0
+        if self.on(2, t):
+            d["rec"].update(early=early, who=self.tech(i, self.modes[j], t))
+        d["rec"]["quality"] = self.work(i, job, t, share=share)
+        begin = d["onset"] + d["dur"] if d["rec"]["fail_h"] is not None else end - self.o["jobs"][job]["hours"] * share
+        self.down.append(dict(asset_id=self.pumps[i].asset_id, start=begin, end=end, defect=d["rec"]))
+        if self.on(2, t):
+            self.look_around(i, d["rec"]["who"], t)
+
+    def at_work(self, pump, t):
+        """From step 2 a pump is out while it is being repaired, also when it had not stopped."""
+        return self.on(2, t) and any(d["repair"] is not None and t >= d["repair"] - self.o["jobs"][self.o["modes"][m]["repaired_by"]]["hours"] * (
+            self.o["work"]["early_share_of_hours"] if d["repair"] < d["onset"] + d["dur"] else 1.0) for m, d in pump.defects.items())
 
     def stopped(self, i, t):
         return any(self.o["modes"][m]["stops_the_pump"] and t >= d["onset"] + d["dur"] for m, d in self.pumps[i].defects.items())
 
+    # who sees what
+    def tech(self, i, kind, t):
+        """Who does a job, by the company's rule for trades."""
+        p = self.pumps[i]
+        electrical = {kind, p.kind} & set(self.co.fact("jobs for electrical techs", t))
+        return self.who_rng.choice(self.co.names(t, "tech", "electrical" if electrical else "mechanical"))
+
+    def eyes(self, person):
+        """(observation, reports) of a person."""
+        n, s = self.o["noticing"], self.cast.get(person)
+        if s is None:
+            return n["relief_operator"]["observation"], n["relief_operator"]["reports"]
+        d = n["without_a_sheet"]
+        return s.get("observation_quality", d["observation"]), s.get("reports_early", d["reports"])
+
+    def chance(self, mode, severity, observation, hands_on=False):
+        """The chance that one visit reveals a defect."""
+        n = self.o["noticing"]["hands_on"] if hands_on else 1
+        return min(1.0, observation * self.o["modes"][mode]["sign"]["per_visit"] * n * min(1.0, max(0.0, severity)) ** 2)
+
+    def visit(self, person, where, t, trades, hands_on=False):
+        """A person is at the pumps `where` (indexes). Every growing defect there is seen or missed, told or not."""
+        observation, reports = self.eyes(person)
+        for d in [d for d in self.open if d["i"] in where and d["repair"] is None and t < d["onset"] + d["dur"]]:
+            mode = self.modes[d["j"]]
+            if not trades & set(self.o["modes"][mode]["sign"]["seen_by"]):
+                continue
+            sev = (t - d["onset"]) / d["dur"]
+            what = "missed"
+            if self.eye_rng.random() < self.chance(mode, sev, observation, hands_on):
+                what = "reported" if self.eye_rng.random() < reports else "kept quiet"
+            self.sights.append(dict(t=t, person=person, asset_id=self.pumps[d["i"]].asset_id, type=mode, what=what, severity=sev, defect=d["rec"]))
+            if what == "reported":
+                d["rec"]["found_h"], d["rec"]["found_by"] = round(t, 2), person
+                d["repair"] = t + self.decide(d, t, early=True)
+
+    def look_around(self, i, person, t):
+        """A tech at a job sees the other pumps in the same unit."""
+        unit = self.pumps[i].asset_id.rsplit("-", 1)[0]
+        row = self.co.person(person, t)
+        self.visit(person, {k for k, p in enumerate(self.pumps) if p.asset_id.rsplit("-", 1)[0] == unit}, t,
+                   {x for x in ("mechanical", "electrical") if row and row[x] == "yes"}, hands_on=True)
+
+    def operators(self, t):
+        """The rounds of the day, each at its hour."""
+        first = int(self.starts[2]) if self._round_h is None else self._round_h + 1
+        for h in range(first, int(t) + 1):
+            for hour, who in self.co.fact("operator rounds (hour and who)", h):
+                if h % 24 != hour:
+                    continue
+                person = who if (h // 24) % 7 < 5 else "relief operator"
+                where = [k for k, p in enumerate(self.pumps) if p.asset_id.startswith("WC1-PL-")]
+                self.rounds.append((h, person))
+                self.visit(person, set(where), t, {"operator"})
+                if self.eye_rng.random() < self.o["noticing"]["false_report_per_round"]:
+                    i = self.eye_rng.choice(where)
+                    if not self.pumps[i].defects:
+                        base = 24 * self.eye_rng.uniform(0.2, 1.0)
+                        self.sights.append(dict(t=t, person=person, asset_id=self.pumps[i].asset_id, type=None, what="false", severity=0.0, defect=None))
+                        self.checks.append(dict(i=i, asset_id=self.pumps[i].asset_id, told_h=t, work_h=t + company.wait_for_day_shift(t, self.co) + base % 6, who=None, by=person))
+            self._round_h = h
+        for c in self.checks:
+            if c["who"] is None and t >= c["work_h"]:
+                c["who"] = self.tech(c["i"], "check", t)
+                self.hours.append((t, self.o["work"]["false_report_hours"], "check"))
+                self.look_around(c["i"], c["who"], t)
+
+    def decide(self, d, t, early=False):
+        """How long until the repair is done, by the on-call rules."""
+        ask = getattr(self.repair_delay, "early", self.repair_delay) if early else self.repair_delay
+        return d["base"] if ask is None else ask(self.pumps[d["i"]].asset_id, self.modes[d["j"]], t, d["base"])
+
     # one step of time
     def step(self, t, dt):
+        if self.on(2, t):
+            self.operators(t)
         for d in list(self.open):
             fail = d["onset"] + d["dur"]
+            if d["repair"] is not None and d["rec"]["fail_h"] is None and d["repair"] > fail <= t and "found_h" in d["rec"] and "again" not in d:
+                d["again"] = True   # it failed before the booked repair: decide again
+                if self.o["modes"][self.modes[d["j"]]]["stops_the_pump"]:
+                    d["rec"]["fail_h"] = round(fail, 2)
+                    d["repair"] = min(d["repair"], fail + self.decide(d, fail))
             if d["repair"] is None and t >= fail:
                 if self.o["modes"][self.modes[d["j"]]]["stops_the_pump"]:
                     d["rec"]["fail_h"] = round(fail, 2)
-                delay = d["base"] if self.repair_delay is None else self.repair_delay(self.pumps[d["i"]].asset_id, self.modes[d["j"]], fail, d["base"])
-                d["repair"] = fail + delay
+                d["repair"] = fail + self.decide(d, fail)
             if d["repair"] is not None and t >= d["repair"]:
                 self.close(d, t)
         self.preventive(t)
         run = np.array([1.0 if p.running else self.idle for p in self.pumps])
         for d in self.open:
-            if d["repair"] is not None and self.stopped(d["i"], t):
+            if self.stopped(d["i"], t):
                 run[d["i"]] = 0.0
         grow = run[:, None] * self.free * dt / 24
         before = self.age
@@ -132,7 +231,11 @@ class Core:
             d = self._pm_day
             for i, p in enumerate(self.pumps):
                 if company.pm_due(self.last_pm, self.order[p.asset_id], d, self.co) and d * 24 + 10 >= self.start:
-                    self.pms.append(dict(asset_id=p.asset_id, due_h=d * 24 + 10, work_h=d * 24 + 10, quality=self.work(i, "PM", t)))
+                    pm = dict(asset_id=p.asset_id, due_h=d * 24 + 10, work_h=d * 24 + 10, quality=self.work(i, "PM", t))
+                    self.pms.append(pm)
+                    if self.on(2, t):
+                        pm["who"] = self.tech(i, "pm", t)
+                        self.look_around(i, pm["who"], t)
 
 
 class _Pump:

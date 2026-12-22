@@ -9,10 +9,14 @@
     "blower": {"modes": ["bearing", "seal", "winding", "blockage"]}
   },
   "modes": {
-    "bearing": {"shape": 2.5, "life_days": 300, "develops_days": [10, 40], "stops_the_pump": true, "repaired_by": "bearing repair"},
-    "seal": {"shape": 2.2, "life_days": 300, "develops_days": [5, 20], "stops_the_pump": false, "repaired_by": "seal repair"},
-    "winding": {"shape": 1.0, "life_days": 1460, "develops_days": [20, 60], "stops_the_pump": true, "repaired_by": "motor swap"},
-    "blockage": {"shape": 1.0, "life_days": 243, "develops_days": [2, 10], "stops_the_pump": false, "repaired_by": "strainer cleaning"}
+    "bearing": {"shape": 2.5, "life_days": 300, "develops_days": [10, 40], "stops_the_pump": true, "repaired_by": "bearing repair",
+      "sign": {"text": "noise and vibration", "seen_by": ["operator", "mechanical", "electrical"], "per_visit": 0.05}},
+    "seal": {"shape": 2.2, "life_days": 300, "develops_days": [5, 20], "stops_the_pump": false, "repaired_by": "seal repair",
+      "sign": {"text": "water at the shaft", "seen_by": ["operator", "mechanical", "electrical"], "per_visit": 0.12}},
+    "winding": {"shape": 1.0, "life_days": 1460, "develops_days": [20, 60], "stops_the_pump": true, "repaired_by": "motor swap",
+      "sign": {"text": "smell and high current", "seen_by": ["electrical"], "per_visit": 0.10}},
+    "blockage": {"shape": 1.0, "life_days": 243, "develops_days": [2, 10], "stops_the_pump": false, "repaired_by": "strainer cleaning",
+      "sign": {"text": "low flow", "seen_by": ["operator", "mechanical"], "per_visit": 0.08}}
   },
   "jobs": {
     "PM": {"renews": ["bearing", "seal"], "age_left": {"good": 0.40, "poor": 0.75}, "hours": 1.5},
@@ -21,5 +25,7 @@
     "motor swap": {"renews": ["winding"], "age_left": {"good": 0.05, "poor": 0.40}, "hours": 10},
     "strainer cleaning": {"renews": ["blockage"], "age_left": {"good": 0.05, "poor": 0.40}, "hours": 2}
   },
-  "work": {"standing_day_counts": 0.5, "done_badly": 0.15, "plants_a_defect": {"good": 0.01, "poor": 0.08}}
+  "work": {"standing_day_counts": 0.5, "done_badly": 0.15, "plants_a_defect": {"good": 0.01, "poor": 0.08},
+    "early_share_of_hours": 0.6, "false_report_hours": 1.0},
+  "noticing": {"hands_on": 4, "false_report_per_round": 0.02, "without_a_sheet": {"observation": 0.5, "reports": 0.7}, "relief_operator": {"observation": 0.6, "reports": 0.6}}
 }

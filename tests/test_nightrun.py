@@ -118,7 +118,7 @@ def test_standalone_source():
 def test_oncall_in_the_night_run(tmp_path):
     from wpc import changes, oncall, world
     oc = oncall.OnCall(nightrun.SEED)
-    world.run(seed=nightrun.SEED, start=nightrun.START, hours=168 * 40, step_min=5, record_every=2016, repair_delay=oc, dated=changes.load())
+    world.run(seed=nightrun.SEED, start=nightrun.START, hours=168 * 40, step_min=5, repair_delay=oc, dated=changes.load())
     first = next((int(d["hour"] // 168) for d in oc.decisions if d["escalated"]), None)
     assert first is not None and first < 40
     st = nightrun.load_state(tmp_path)

@@ -141,3 +141,113 @@ def test_16_no_leaks_and_one_line_about_the_figures(tmp_path):
     starts = {w for n, w in changes.load().weeks.items() if n.startswith("core-")}
     assert said == [f"2027-W{w:02d}" for w in sorted(starts) if w <= 6]
     assert not HIDDEN.search(json.dumps(reportspush.sim_state(tmp_path, ROOT)))
+
+
+# step 2: noticing
+CAST = core.worklog.load_cast()
+TWO = {2: 0.0}
+
+
+def everyone(observation, reports=1.0):
+    """A cast where all see equally well."""
+    return {p: dict(CAST.get(p, {}), observation_quality=observation, reports_early=reports) for p in [*CO.crew, "relief operator"]}
+
+
+def quiet_rounds():
+    o = copy.deepcopy(ontology.load())
+    o["noticing"]["false_report_per_round"] = 0.0
+    return o
+
+
+def one_defect(mode, seed, found):
+    """The same defect with the same seed, found halfway or run to failure. Returns (crew hours, hours out of service)."""
+    c = core.alone(seed, 0, starts=TWO, cast=everyone(0.0), onto=quiet_rounds(), co=NO_PM)
+    c.limit[:] = 1e9   # no other defect begins
+    d = c.plant(seed % len(c.pumps), c.modes.index(mode), 0.0)
+    if found:
+        t = d["dur"] / 2
+        d["rec"]["found_h"], d["repair"] = t, t + 20
+    for k in range(int((d["dur"] + 120) * 2)):
+        c.step(k / 2, 0.5)
+    own = [x for x in c.down if x["defect"] is d["rec"]]
+    assert len(own) == 1 and d["rec"]["repair_h"]
+    return next(h for _, h, _ in c.hours), own[0]["end"] - own[0]["start"]
+
+
+@pytest.mark.parametrize("mode", world.FAULTS)
+def test_4_early_beats_late(mode):
+    early, late = (np.array([one_defect(mode, s, f) for s in range(50)]) for f in (True, False))
+    assert (early[:, 0] < late[:, 0]).all() and early[:, 1].mean() < late[:, 1].mean()
+
+
+def test_2a_nobody_noticing_equals_step_1():
+    for s in range(5):
+        a, b = core.alone(s, 3 * YEAR), core.alone(s, 3 * YEAR, starts=TWO, cast=everyone(0.0), onto=quiet_rounds())
+        keep = ("asset_id", "type", "onset_h", "fail_h", "repair_h", "quality")
+        assert [[e.get(k) for k in keep] for e in a.truth] == [[e.get(k) for k in keep] for e in b.truth]
+        assert a.hours == b.hours
+
+
+def test_2b_better_observers_find_more_and_earlier():
+    share, sev = {}, {}
+    for o in (0.4, 0.9):
+        runs = [core.alone(s, 3 * YEAR, starts=TWO, cast=everyone(o)) for s in range(10)]
+        found = [x["severity"] for c in runs for x in c.sights if x["what"] == "reported"]
+        share[o], sev[o] = len(found) / sum(len(c.truth) for c in runs), np.mean(found)
+    assert share[0.9] > share[0.4] and sev[0.9] < sev[0.4]
+    c = core.alone(1, 0, starts=TWO)
+    for m in c.modes:
+        p = [c.chance(m, x / 20, 0.7) for x in range(21)]
+        assert p == sorted(p) and p[0] == 0 and p[-1] > 0
+
+
+def test_2c_false_missed_and_quiet_are_all_on_record():
+    runs = [core.alone(s, 3 * YEAR, starts=TWO) for s in range(5)]
+    n = sum(len(c.rounds) for c in runs)
+    tries = 0.02 * n
+    false = sum(x["what"] == "false" for c in runs for x in c.sights)
+    busy = 0.25   # a false report about a pump that really has a defect is not false; that share is taken off the lower bound
+    assert tries * (1 - busy) - 3 * tries ** 0.5 <= false <= tries + 3 * tries ** 0.5
+    for what in ("missed", "kept quiet", "reported", "false"):
+        some = [x for c in runs for x in c.sights if x["what"] == what]
+        assert some and all(x["person"] and x["asset_id"] and x["t"] >= 0 for x in some)
+    c = runs[0]
+    assert all(k["who"] in CO.names(0, "tech") for k in c.checks if k["who"])
+
+
+def test_2d_only_what_is_there_to_see():
+    c = core.alone(3, 5 * YEAR, starts=TWO)
+    ops = set(CO.names(0, "operator")) | {"relief operator"}
+    jobs = {}
+    for p in c.pms:
+        jobs.setdefault((p["who"], p["asset_id"].rsplit("-", 1)[0]), []).append(p["work_h"])
+    for e in c.truth:
+        if e.get("who"):
+            jobs.setdefault((e["who"], e["asset_id"].rsplit("-", 1)[0]), []).append(e["repair_h"])
+    for k in c.checks:
+        jobs.setdefault((k["who"], k["asset_id"].rsplit("-", 1)[0]), []).append(k["work_h"])
+    seen_station = 0
+    for x in c.sights:
+        if x["person"] in ops:
+            assert x["asset_id"].startswith("WC1-PL-") and x["type"] != "winding"
+        else:
+            assert any(0 <= x["t"] - h <= 24 for h in jobs[x["person"], x["asset_id"].rsplit("-", 1)[0]])
+            seen_station += x["asset_id"].startswith("WC1-NW-")
+    assert seen_station
+
+
+def test_14_a_sign_nobody_can_see_is_refused():
+    for sign, why in ((None, "has no sign"), ({"text": "x", "per_visit": 0.1, "seen_by": ["cat"]}, "nobody can see")):
+        o = ontology.load()
+        o["modes"]["seal"]["sign"] = sign
+        assert any(why in b for b in ontology.check(o))
+
+
+def test_16_the_log_holds_only_what_somebody_did():
+    res = run(30, step_min=60, record_every=24)
+    rows, sides = core.worklog.build_log(res, CAST, 11)
+    assert core.worklog.validate_timing(sides) == []
+    ends = {(e["asset_id"], e["repair_h"]) for e in res.truth} | {(p["asset_id"], p["work_h"]) for p in res.pms} | {(c["asset_id"], c["work_h"]) for c in res.checks}
+    first = res.core_from
+    assert all((r["asset_id"], s["work_h"]) in ends for r, s in zip(rows, sides) if s["work_h"] >= first)
+    assert any(s["kind"] == "check" for s in sides) or not res.checks

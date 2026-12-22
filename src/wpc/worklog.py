@@ -27,6 +27,7 @@ KNOW = {
     "pm": dict(sym="", tsym="", cause="", tcause="", fix="routine PM: inspected, lubricated, checked alignment and vibration",
                spares="grease"),
 }
+KNOW["check"] = dict(sym="reported as not sounding right", tsym="reported", cause="", tcause="", fix="checked on site, nothing found", spares="none")
 TYPES = ["bearing", "seal", "winding", "blockage"]
 WRONG = {  # plausible but wrong causes an over-creative helper might propose
     "bearing": ["cavitation", "impeller damage", "loose coupling bolts"],
@@ -86,6 +87,9 @@ def human_entry(event, author, cast, rng, names):
         cause_type = rng.choice([t for t in TYPES if t != kind])
     ck = KNOW[cause_type]
     e = {"asset_id": event["asset_id"], "symptom": "", "cause": "", "fix": "", "spares": ""}
+    if kind == "check":
+        e["symptom"], e["fix"] = k["sym"] if detailed else k["tsym"], k["fix"] if detailed else "nothing found"
+        return e, cause_type
     if kind == "pm":
         e["fix"] = k["fix"] if detailed else "PM done"
         e["spares"] = k["spares"] if rng.random() < 0.2 + 0.8 * q else ""
@@ -139,12 +143,13 @@ class Copilot:
 def make_events(res, seed):
     """Sim faults that were repaired inside the run, plus the calendar PMs the company has decided on."""
     hours = res.t[-1] if res.t else 0
-    ev = [dict(type=e["type"], asset_id=e["asset_id"], onset_h=e["onset_h"], work_h=e["repair_h"], idx=i)
+    ev = [dict(type=e["type"], asset_id=e["asset_id"], onset_h=e["onset_h"], work_h=e["repair_h"], idx=i, who=e.get("who"))
           for i, e in enumerate(res.truth) if e["repair_h"] is not None and e["repair_h"] <= hours]
     ids = sorted({a for a, _ in res.series if a != "WC1"})
     for n, a in enumerate(ids):
         ev += [dict(type="pm", asset_id=a, onset_h=h, work_h=h, idx=-1) for h in company.pm_hours(n, min(hours, res.core_from), res.company) if h < res.core_from]
-    ev += [dict(type="pm", asset_id=p["asset_id"], onset_h=p["due_h"], work_h=p["work_h"], idx=-1) for p in res.pms if p["work_h"] <= hours]
+    ev += [dict(type="pm", asset_id=p["asset_id"], onset_h=p["due_h"], work_h=p["work_h"], idx=-1, who=p.get("who")) for p in res.pms if p["work_h"] <= hours]
+    ev += [dict(type="check", asset_id=c["asset_id"], onset_h=c["told_h"], work_h=c["work_h"], idx=-1, who=c["who"]) for c in res.checks if c["who"]]
     return sorted(ev, key=lambda e: (e["work_h"], e["asset_id"]))
 
 
@@ -155,13 +160,13 @@ def author_for(event, rng, co):
 
 def write_entry(event, author, cast, rng, names, copilot=None, accept_all=False, entry_no=0, start=None):
     e, cause_type = human_entry(event, author, cast, rng, names)
-    side = dict(author=author, kind="pm" if event["type"] == "pm" else "corrective", event_idx=event["idx"],
+    side = dict(author=author, kind=event["type"] if event["type"] in ("pm", "check") else "corrective", event_idx=event["idx"],
                 true_cause=event["type"], work_h=event["work_h"], onset_h=event["onset_h"], offered=False, accepted=False,
                 invented=False, cause_proposed=False)
     ld = cast[author]["log_delay"]
     delay = -math.log(max(rng.random(), 1e-9)) * ld * 60.0
     side["logged_h"] = event["work_h"] + delay
-    if copilot is not None:
+    if copilot is not None and event["type"] != "check":
         sug, invented = copilot.propose(e, event["type"])
         if invented is None:  # a model's proposal: wrongness is judged here, on the truth side, never by the helper
             invented = "cause" in sug and cause_type_of_text(sug["cause"]) != event["type"]
@@ -189,7 +194,7 @@ def build_log(res, cast, seed, copilot=None, accept_all=False):
     names = _names()
     rows, sides = [], []
     for n, ev in enumerate(make_events(res, seed), 1):
-        row, side = write_entry(ev, author_for(ev, rng, res.company), cast, rng, names, copilot, accept_all, n, res.start)
+        row, side = write_entry(ev, ev.get("who") or author_for(ev, rng, res.company), cast, rng, names, copilot, accept_all, n, res.start)
         for k in set(CONTENT) - set(res.company.fact("log fields", ev["work_h"])):
             row[k] = ""  # the company's log has no such column
         row["_onset_h"] = ev["onset_h"]

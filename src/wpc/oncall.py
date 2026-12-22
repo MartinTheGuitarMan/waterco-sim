@@ -20,12 +20,6 @@ def is_safety(asset_id, hour, co):
     return CLASS_A.get(asset_id) in co.fact("safety asset types", hour)
 
 
-def wait_for_day_shift(hour, co):
-    """Hours until a day shift is on."""
-    h, a, b = hour % 24, co.fact("day shift starts (hour)", hour), co.fact("day shift ends (hour)", hour)
-    return 0.0 if a <= h < b else (a - h) % 24
-
-
 class OnCall:
     def __init__(self, seed=0, fyi=FYI, dated=None, co=None):
         self.rng = random.Random(seed * 31337 + 5)
@@ -37,13 +31,17 @@ class OnCall:
         rota = self.co.fact("on-call rota", t)
         return rota[int(t // 168) % len(rota)]
 
-    def __call__(self, asset_id, ftype, t_fail, base):
+    def early(self, asset_id, ftype, t, base):
+        """A defect somebody reported while the pump still runs: the same rules, without a trip."""
+        return self(asset_id, ftype, t, base, running=True)
+
+    def __call__(self, asset_id, ftype, t_fail, base, running=False):
         co, eng = self.co, self.engineer(t_fail)
         mandate, patient = co.fact("on-call mandate (SEK)", t_fail), co.person(eng, t_fail)["on-call habit"] == CAN_WAIT
         spares = kpi.SPARES[worklog.KNOW[ftype]["spares"]]
         h = t_fail % 24
         night = h >= co.fact("night starts (hour)", t_fail) or h < co.fact("night ends (hour)", t_fail)
-        trips = world.FAULTS[ftype]["trips"]
+        trips = world.FAULTS[ftype]["trips"] and not running
         safety = is_safety(asset_id, t_fail, co) and self.dated.applies(SAFETY_RULE, t_fail)
         escalated = spares > mandate and not safety
         if safety:
@@ -57,7 +55,7 @@ class OnCall:
         elif trips and patient and night and STANDBY.get(asset_id):
             action = "run on the standby pump, call in a tech in the morning"
             reason = "a tripped pump at night with a standby behind it can wait for the day shift"
-            delay = wait_for_day_shift(t_fail, co) + self.rng.uniform(2, 6)
+            delay = company.wait_for_day_shift(t_fail, co) + self.rng.uniform(2, 6)
         elif trips:
             action = "call in a tech now"
             reason = "a tripped pump is handled at once" if not patient else "no standby to lean on, or it is daytime"
@@ -65,7 +63,7 @@ class OnCall:
         else:
             action = "book it for the next day shift"
             reason = "the pump still runs, so it waits for the day shift"
-            delay = wait_for_day_shift(t_fail, co) + self.rng.uniform(2, 6)
+            delay = company.wait_for_day_shift(t_fail, co) + self.rng.uniform(2, 6)
         fyi = self.rng.random() < self.fyi or (safety and spares > mandate)  # explain afterwards
         self.decisions.append(dict(engineer=eng, hour=t_fail, asset_id=asset_id, action=action, reason=reason,
                                    escalated=escalated, spares_sek=spares, fyi=fyi))

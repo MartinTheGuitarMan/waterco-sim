@@ -114,7 +114,7 @@ def _pumps(seed):
 
 
 def run(seed=1, start=datetime(2027, 1, 4), hours=168, step_min=5, faults=True,
-        reactive_repair=True, forced=None, record_every=1, fault_assets=None, repair_delay=None, co=None, dated=None):
+        reactive_repair=True, forced=None, record_every=1, fault_assets=None, repair_delay=None, co=None, dated=None, cast=None):
     """Simulate. forced = {asset_id: (from_hour, to_hour)} holds a pump tripped (for tests and drills).
     fault_assets = a set of asset ids: only these can get faults (a clean experiment on one pump).
     repair_delay = optional function(asset_id, fault_type, fail_hour, base_delay_h) -> delay in hours (an on-call decision).
@@ -123,7 +123,7 @@ def run(seed=1, start=datetime(2027, 1, 4), hours=168, step_min=5, faults=True,
     dt = step_min / 60.0
     res = Result(start, step_min, record_every)
     res.company = co
-    res.core_from, res.pms = core.start_h(dated, 1), []
+    res.core_from, res.pms, res.checks, res.core = core.start_h(dated, 1), [], [], None
     noise = np.random.default_rng(seed)
     pumps = _pumps(seed)
     by_type = {}
@@ -143,7 +143,7 @@ def run(seed=1, start=datetime(2027, 1, 4), hours=168, step_min=5, faults=True,
 
     def out(p, t):
         a, b = forced.get(p.asset_id, (None, None))
-        return (a is not None and a <= t < b) or p.tripped(t)
+        return (a is not None and a <= t < b) or p.tripped(t) or (mc is not None and mc.at_work(p, t))
 
     for k in range(n_steps):
         t = k * dt
@@ -153,9 +153,10 @@ def run(seed=1, start=datetime(2027, 1, 4), hours=168, step_min=5, faults=True,
             setpoint = co.fact("storage setpoint (share)", t)
         if t >= res.core_from and faults:
             if mc is None:
-                mc = core.Core(pumps, seed, res.truth, co=co, repair_delay=repair_delay, start=t,
+                mc = core.Core(pumps, seed, res.truth, co=co, repair_delay=repair_delay, start=t, cast=cast,
+                               starts={s: core.start_h(dated, s) for s in core.STEPS},
                                installed={r["asset_id"]: int(r["installed"]) for r in assets.build() if r["installed"]})
-                res.pms, res.core = mc.pms, mc
+                res.pms, res.checks, res.core = mc.pms, mc.checks, mc
                 for i, p in enumerate(pumps):
                     if p.fault:
                         mc.adopt(i, p.fault, next(e for e in reversed(res.truth) if e["asset_id"] == p.asset_id))

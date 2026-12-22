@@ -18,8 +18,8 @@ Present: Sara Lindqvist (lead), Johan "Jocke" Bergström (on call), Viktor Nyber
 5. **Alarm text on class A assets** says "Class A – safety". (Jocke)
 6. **Root cause analysis of the seal failure:** seal faces, material, operating pattern (standstill between doses, crystallisation, dry
    running). Starts with the old seal, if Viktor finds it. (Maria, Sara)
-7. **PM review for the dosing pumps:** add a dosing-flow check against setpoint and a seal inspection at an interval set from the RCA;
-   check line 1's twin pump (WC1-PL-L1-DOS02) now. (Sara, Leif)
+7. **PM review for the dosing pumps, after the RCA:** the programme is judged against the failure mode the RCA finds, not before.
+   Until then, check line 1's twin pump (WC1-PL-L1-DOS02) now, since it has the same seal and age. (Sara, Leif)
 
 ## Notes
 - The approval came with an explicit "good job" to the team.

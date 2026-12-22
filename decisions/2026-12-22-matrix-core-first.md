@@ -5,6 +5,15 @@ Decided by: the owner. Sim layer only; the company never sees this. Basis: `docs
 TLDR: Building a solid sim core before other new sim capabilities, because today maintenance cannot prevent a failure, work has no flow, and
 people only appear when the log is written.
 
+## What the Matrix is
+**A platform of enablement and physical limitations** (owner, 2026-12-22). It makes things possible, and it sets what they cost in time, people, parts and
+physics. It never says what WaterCo should do, never rewards a good strategy and never rescues a bad one. Results come from what the company does within
+the limits.
+
+**The loop.** Something happens in WaterCo that would not happen in a real plant → the Matrix is corrected → WaterCo gets more realistic → the next
+unrealistic thing shows. The question is always "would this happen in a real plant?" If no, it is the Matrix's to fix. If yes, it stays, however
+annoying, and it is the company's problem.
+
 ## Decision
 1. **What the core is:** one that enables a proper maintenance flow and system. Physics, flow and people, not physics alone.
 2. **Realistic things and people are a main pillar of the Matrix.** A new capability that makes either less believable does not go in.

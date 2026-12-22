@@ -3,6 +3,7 @@
 TLDR: In today's sim, maintenance cannot prevent a failure, and people only appear when the log is written. This describes a core that carries
 a proper maintenance system: **physics** (failures follow from what is done), **flow** (work travels from first sign to lesson learned) and
 **people** (who behave like people). Realistic things and people are a main pillar of the Matrix (owner, 2026-12-22).
+The Matrix is a platform of enablement and physical limitations: it sets what is possible and what it costs, never what WaterCo should do.
 Status: **approved as the direction 2026-12-22** (`decisions/2026-12-22-matrix-core-first.md`). Sim layer only; the company never sees this document.
 
 ## 1. What the core does today

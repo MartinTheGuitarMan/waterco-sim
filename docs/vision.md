@@ -4,13 +4,31 @@ Status: **proposed 2026-12-23**, for the owner to approve or mark up. Sim layer;
 is approved. Details: `docs/design/matrix-core-v2.md`. Ideas and order: `docs/sim-roadmap.md`.
 
 ## Vision
-**A place to try maintenance decisions and live with what they lead to, without breaking a real plant.**
+**The future: a platform** (owner, 2026-12-23). **An open platform where anyone can build a plant and its people, run it for years, and see what maintenance decisions lead to.** One Matrix
+underneath, the same for everybody. Many companies on top, in any industry.
 
-You decide, a week passes, and the pumps, the people and the water answer. Savings that cost more in two years really do cost more in two years. Nobody tells you what was right.
+**Now: one company on it.** WaterCo is a place to try maintenance decisions and live with what they lead to, without breaking a real plant. You decide, a week passes, and the pumps, the people
+and the water answer. Nobody tells you what was right.
 
-- **For whom:** anyone who knows or wants to learn maintenance, technical or not. Later also those who build companies for it, and those who improve the physics.
-- **It works when** somebody from a real plant says "yes, that would happen", and a decision taken today shows up months later in a way nobody wrote.
+WaterCo is how the platform is found out. What it needs shows what the Matrix must be able to do; what would never happen in a real plant shows what is wrong with it.
+
+| People come to | They need | They bring |
+|---|---|---|
+| **run** a company | a link and plain words | decisions, and "that would never happen" |
+| **build** a company | plain words and a template | a plant, a crew, a problem |
+| **improve** the Matrix | the rules, the queue and an engineer of their choice | physics, an engine, a method |
+| **study** it | seeds, the hidden truth and repeatable runs | questions, and checks that can fail |
+
+- **It works when** somebody from a real plant says "yes, that would happen", and when a company we did not build runs without a change in the Matrix.
 - **It is not** a prediction for a real plant, a game with points, or a chat that makes things up.
+
+### What the platform asks of us already now
+Cheap to keep to today, expensive to repair later. None of it means building the platform now.
+1. **No company in the Matrix,** not a name, a number or a pump.
+2. **Narrow, written interfaces** between the five parts below, so each can be swapped: another package, another engine, another view.
+3. **Versions.** A run says which Matrix, which package and which seed it used, and can be repeated.
+4. **One window,** so that nobody's company can see the truth by accident.
+5. **Plain files** a person can read, for everything a package holds.
 
 ## Architecture
 Five parts. Each knows only what it needs.
@@ -64,4 +82,5 @@ A decision goes back in as a dated change in the company's files, and counts fro
 4. **One window:** a single module that everything the company sees must pass through.
 5. **The test: a second, tiny company** in another industry runs without a change in the Matrix's code.
 
-Only then plugin, 3D and sharing. They are views and packages on top, and need nothing new underneath.
+**When step 5 works, it is a platform.** Until then it is a simulation of WaterCo. After it: a template and a guide for building a company, sharing, the plugin and the 3D world. They are views and
+packages on top.

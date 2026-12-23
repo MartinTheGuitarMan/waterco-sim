@@ -230,3 +230,46 @@ Beyond that, the line between how the sim evolves and how the company evolves is
 - **[sim]** **Engineering picks up its own work.** Inbox items and decisions addressed to engineering are picked up from the repo and
   built automatically, without the owner relaying them to Code: a scheduled pass reads new items, plans, builds on a branch with tests
   green, and leaves the result for the owner's go. Rules as now: one change at a time, nothing pushed to `main` without the owner.
+
+## Someday: WaterCo for people who are not technical
+A note, not a plan (owner, 2026-12-23). Nothing here starts before the core is done.
+- **What it is:** a morning report, people to talk to, and decisions with consequences next week. Nobody has to learn a tool. Test: could Leif use it?
+- **In this order:** (1) the core, so decisions have consequences, (2) an AI plugin: talk and decide from the assistant people already use, with the sim running somewhere else,
+  (3) a 3D world to walk into, one room first (BS4).
+- **Sound before graphics.** Pump sounds made from the sim's own vibration values, so a pump that is not right can be heard and not just read about.
+- **Missing today:** decisions are turned into files by hand, the sim cannot act on them, and setup takes a night host and a terminal. Theirs should be a link.
+
+### Packages: WaterCo is the first one
+The Matrix is the platform and WaterCo is a package on it (owner, 2026-12-23). Later, others build packages and share them.
+- **What a package can be:** a company (its machines, people and problems), a cast, or a scenario to try ("half the budget", "the one who knew everything
+  retired yesterday"). Scenarios are the easiest to share.
+- **Physics stays in the Matrix** (owner, 2026-12-23). A package says which machines it has, how old they are and how they are run. How a machine wears, fails and is repaired
+  comes from the Matrix, the same for everyone. A new machine type, or better physics for an old one, is a contribution to the Matrix and not part of a package.
+- **More people, better physics.** Everyone who says "that would never happen" improves it for all packages. A contribution needs a source or a reason, a check set
+  before the code, and a review. Experience starts the question; votes do not settle it.
+- **"Hey! No aerodynamics?"** (owner, 2026-12-23) One sentence in plain words is enough to ask for better physics. What happens to it:
+  1. **Sort it.** Is it the same in every plant? Then it is physics. If not, it belongs in a package. Is it already there?
+  2. **Ask what it is for.** Physics comes in when a package needs it (fans, ventilation), not because it could be modelled. No need yet: it waits on a list, with thanks.
+  3. **Make it buildable.** A published model or a reason, what should happen, and a check that can fail. The one who asked is not expected to write this.
+  4. **Build, test, review,** and it is there for every package from the next version. The one who asked is credited.
+- **Bring your own engineer.** The work lives in the repo (rules, queue, checks, tests), so any agent or person who can open a pull request can build it. Missing: one rules file that is not
+  named after a tool, and a daily pass where the engineer can be swapped. The same checks decide, whoever built it.
+- **Three kinds of users:** those who play need a link, those who build a package need plain words, and those who improve the physics need an engineer.
+- **Already on the way:** "no company facts in the code" is what makes it possible. When all of WaterCo is in its own files, those files can be swapped.
+- **Plain words.** Someone who knows a plant should be able to describe it without being technical.
+- **The test is package number two,** in another industry. If it needs a change in the Matrix's code, the split is not clean yet.
+- **Same rules for all:** invented data only, no real plant, company or person; company files may be wrong, physics may not.
+
+### Methods as skills
+Ways of working are shared as skill files (`SKILL.md`), one per method (owner, 2026-12-23): TPM, Smart Maintenance, reliability engineering, and more as they are needed.
+- **A method is not physics and not a fact.** It is a way of working: what to look at, what to ask, in which order, and when not to use it. The Matrix stays the same with or without it.
+- **A company has to learn it.** A skill in the library helps nobody at WaterCo until someone has it, and that takes time, training and somebody who wants to. Then it shapes what that person
+  suggests and does. Whether it pays off, the physics decides.
+- **It can be tested.** The same company and seeds, with and without the method. This is where skills made from our own runs end up too (see "Learning from the runs").
+- **Three users:** the cast (what Sara knows), a player who wants to learn the method, and Autopilot. A player who has not asked for advice does not get any.
+- **Written in our own words, with sources.** No copied text from books, papers or courses, and no certificate names used as if they approved it.
+- **Small first:** one method, tried on one question.
+
+## The first run is the debug run
+The owner's view, 2026-12-23. This run finds what is not realistic, and the core is changed while it goes. When the core is done, a clean run can start from week 1 on finished
+physics. This run is then kept as it was, story and mistakes included. When, and whether the people remember anything, is for the owner to decide.

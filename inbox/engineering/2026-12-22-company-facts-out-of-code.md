@@ -15,6 +15,7 @@ How WaterCo works is read from the company's own files under `org/`, never from 
 | Day shift 07:00 to 15:00, and what counts as night | `oncall.py` |
 | PM every 90 days on every rotating asset | `worklog.py`, `make_events()` |
 | Storage setpoint, 60 % | `world.py`, `SETPOINT` |
+| Which pump runs and which stands by, and when they swap | `world.py`, the pump control |
 | Labour rate and the flat hours booked per job | `kpi.py`, `RATE`, `LOG_LABOUR_H` |
 | How often tier 3 and tier 4 meet | `report.py`, `CFG` |
 | Fields in the maintenance log | `worklog.py`, `FIELDS` |
@@ -31,6 +32,7 @@ Look for more. If it is unclear which side a fact belongs to, list it in the pul
 - A test fails if a cast member's name appears as a constant in `src/wpc/`.
 
 ## Limits
+- Pump control: move today's rule as it is, standby pumps that never run included. Changing it is the company's decision.
 - Values stay exactly as they are today. Changing them is the company's business.
 - True behaviour stays in the sim: fault rates, pump capacity, demand, part prices, the true plant.
 - One group of facts per commit.

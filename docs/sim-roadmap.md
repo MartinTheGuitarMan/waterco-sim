@@ -239,6 +239,15 @@ A note, not a plan (owner, 2026-12-23). Nothing here starts before the core is d
 - **Sound before graphics.** Pump sounds made from the sim's own vibration values, so a pump that is not right can be heard and not just read about.
 - **Missing today:** decisions are turned into files by hand, the sim cannot act on them, and setup takes a night host and a terminal. Theirs should be a link.
 
+### Packages: WaterCo is the first one
+The Matrix is the platform and WaterCo is a package on it (owner, 2026-12-23). Later, others build packages and share them.
+- **What a package can be:** a company (its machines, people and problems), a cast, machine types with their failure modes, or a scenario to try ("half the budget",
+  "the one who knew everything retired yesterday"). Scenarios are the easiest to share.
+- **Already on the way:** "no company facts in the code" is what makes it possible. When all of WaterCo is in its own files, those files can be swapped.
+- **Plain words.** Someone who knows a plant should be able to describe it without being technical.
+- **The test is package number two,** in another industry. If it needs a change in the Matrix's code, the split is not clean yet.
+- **Same rules for all:** invented data only, no real plant, company or person; company files may be wrong, physics may not.
+
 ## The first run is the debug run
 The owner's view, 2026-12-23. This run finds what is not realistic, and the core is changed while it goes. When the core is done, a clean run can start from week 1 on finished
 physics. This run is then kept as it was, story and mistakes included. When, and whether the people remember anything, is for the owner to decide.

@@ -213,6 +213,7 @@ Beyond that, the line between how the sim evolves and how the company evolves is
     part of the story.
   - The network is invented here; no real or published network is copied. New hydraulics change every number, so it comes between
     chapters with acceptance checks set first, and with a start week on the list of dated changes.
+  - **Decided 2026-12-23 (owner):** WNTR, sim side only, in `inbox/engineering/2026-12-23-failures-reach-the-water.md`. The company side waits for the story.
   - Alternative: [EPyT-Flow](https://github.com/WaterFutures/EPyT-Flow) (MIT), same engine, with ready-made sensor faults. Pick one.
 - **[sim]** **Open source first (owner, 2026-12-22).** Before building something general, look for a maintained open-source tool. Check
   the licence (permissive: a dependency; AGPL: a separate service over a protocol), that it runs offline on the night host, and that it

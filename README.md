@@ -7,6 +7,8 @@ unattended booster stations, a maintenance department of nine, and a board that 
 within twelve months. It starts where most real organisations honestly start: calendar-based maintenance, a control system nobody exports
 from, and Excel as master data.
 
+Where it is going, and what belongs where: [`docs/vision.md`](docs/vision.md) (proposed).
+
 The repository is two things at once:
 
 - **A living company.** The plant is designed to run every night, one simulated work week per night (built so far: the simulator core, an asset register, a historian on InfluxDB, a maintenance log with a simulated Copilot, weekly shift reports, MTTR, MTBF and cost, and generators for the status block and the grapevine; the nightly launcher runs them on the night host at 22:00, one sim week per night, from 2026-12-20; the on-call engineer is a rules stand-in). Maintenance staff and operators are software agents

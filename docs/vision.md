@@ -1,0 +1,67 @@
+# Vision and architecture
+
+Status: **proposed 2026-12-23**, for the owner to approve or mark up. Sim layer; the company never sees this. When this page and an older document disagree about the split, this page wins once it
+is approved. Details: `docs/design/matrix-core-v2.md`. Ideas and order: `docs/sim-roadmap.md`.
+
+## Vision
+**A place to try maintenance decisions and live with what they lead to, without breaking a real plant.**
+
+You decide, a week passes, and the pumps, the people and the water answer. Savings that cost more in two years really do cost more in two years. Nobody tells you what was right.
+
+- **For whom:** anyone who knows or wants to learn maintenance, technical or not. Later also those who build companies for it, and those who improve the physics.
+- **It works when** somebody from a real plant says "yes, that would happen", and a decision taken today shows up months later in a way nobody wrote.
+- **It is not** a prediction for a real plant, a game with points, or a chat that makes things up.
+
+## Architecture
+Five parts. Each knows only what it needs.
+
+| Part | What it holds | It never |
+|---|---|---|
+| **1. The Matrix** | what is the same everywhere: the laws (what goes in comes out, is stored or is lost), how things age, how work is done, which skills and traits exist and what they do. Engines for how things run right now plug in underneath (WNTR for water) | knows a company, a name or a plant |
+| **2. The package** | one company. *Company side:* what it has, believes and has decided. *Hidden side:* how its plant and its people really are | changes a law |
+| **3. The run** | what happened: Matrix + package + seed + decisions, week by week, with cause and effect linked | is edited afterwards |
+| **4. The window** | what the company can see of it: an instrument, a round, a log entry, a customer calling. One way only | shows the truth itself |
+| **5. The people around it** | the one who decides, the cast that talks (played by AI), reports, dashboard, later a plugin and a 3D world | reads anything but the window, or decides how a repair went |
+
+A decision goes back in as a dated change in the company's files, and counts from the next week.
+
+### Where does a fact belong?
+1. **Is it the same at every company?** The Matrix.
+2. **Could the manager change it with a decision, or does the company believe it?** The package, company side.
+3. **Is it true about this plant or person, whether anybody knows it or not?** The package, hidden side.
+4. **Did it happen?** The run. Nobody writes it in.
+
+| | Matrix | Package, company side | Package, hidden side | Run |
+|---|---|---|---|---|
+| **Pump** | how bearings wear | which pumps, PM interval | the pump the register forgot | this bearing failed |
+| **Pipe** | how pipes leak | pipe list, material, age | what the list has wrong | the leak in zone 3 |
+| **Person** | what pump maintenance is, how people learn | role, shift, who works with whom | how good Leif is, whether he tells | he heard it and said nothing |
+
+### Rules that hold it together
+1. **Model and enable. Never interfere.** No help, no punishment, no advice nobody asked for.
+2. **It adds up.** Conservation is checked in every step, also for engines somebody else wrote.
+3. **Rules and chance decide, never a language model.** A run works with every model switched off.
+4. **What has happened stays.** New physics counts from the next week.
+5. **A claim needs a check that can fail,** written before the code. A miss is reported, not tuned away.
+6. **Steal before you build.** Open source first, behind a narrow interface, licence checked.
+7. **Physics has priority** in the queue.
+8. **Invented data only.**
+
+## Where the code is today (read 2026-12-23)
+| Part | State |
+|---|---|
+| Matrix | ageing, noticing, people, parts and returning causes built; first live week is sim week 4. Water balance, stations, chlorine and pipes queued |
+| Package, company side | rota, crew, shifts, stock and pump control are files in `org/`. **Still in code:** demand, storage and station shares (`world.py`), the whole plant and its surprises (`assets.py`) |
+| Package, hidden side | **no place of its own.** True traits lie in the Matrix's folder; the true plant is in `assets.py` |
+| Run | reproducible, finished weeks protected, events linked in a graph |
+| Window | works, but spread over several modules. No single place says what the company can see |
+| People around it | dashboard and reports work. Decisions are turned into files by hand |
+
+## The way there
+1. Failures reach the water (queued): the laws and the first engine.
+2. Traits move to the package, then skills and learning (queued).
+3. **The rest of WaterCo out of the code:** plant, demand, storage and hidden surprises into one package folder with a company side and a hidden side.
+4. **One window:** a single module that everything the company sees must pass through.
+5. **The test: a second, tiny company** in another industry runs without a change in the Matrix's code.
+
+Only then plugin, 3D and sharing. They are views and packages on top, and need nothing new underneath.

@@ -43,6 +43,22 @@ Five parts. Each knows only what it needs.
 
 A decision goes back in as a dated change in the company's files, and counts from the next week.
 
+### Decoupled as far as possible (owner, 2026-12-23)
+A part can be taken out, tested alone and replaced without opening the others. They meet only at these places:
+
+| Between | What crosses, and nothing else |
+|---|---|
+| Matrix ← package | the package's files, checked against the ontology when they are read |
+| Matrix ↔ engine | in: the network, what runs and how worn it is, how long. Out: flows, pressures, amounts. The Matrix checks that it adds up |
+| Matrix → run | events and states, written and never read back to decide what happens next |
+| Run → window → company | what an instrument or a person perceived, with time and place |
+| Company → package | a dated decision |
+
+- **Inside the Matrix too:** reliability, maintainability and organisation have their own code and meet only in the job.
+- **The test:** each part runs in a test with a stand-in for its neighbours, and a check fails if a part imports something it should not know.
+- **As far as possible, not further.** Wear changes the flow and the flow changes the wear, so those two exchange values in every step. That is physics, not bad design: they share numbers, never
+  code. An interface is made when something real is to be swapped, not in advance.
+
 ### Where does a fact belong?
 1. **Is it the same at every company?** The Matrix.
 2. **Could the manager change it with a decision, or does the company believe it?** The package, company side.

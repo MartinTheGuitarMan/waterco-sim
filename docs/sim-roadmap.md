@@ -260,6 +260,16 @@ The Matrix is the platform and WaterCo is a package on it (owner, 2026-12-23). L
 - **The test is package number two,** in another industry. If it needs a change in the Matrix's code, the split is not clean yet.
 - **Same rules for all:** invented data only, no real plant, company or person; company files may be wrong, physics may not.
 
+### Methods as skills
+Ways of working are shared as skill files (`SKILL.md`), one per method (owner, 2026-12-23): TPM, Smart Maintenance, reliability engineering, and more as they are needed.
+- **A method is not physics and not a fact.** It is a way of working: what to look at, what to ask, in which order, and when not to use it. The Matrix stays the same with or without it.
+- **A company has to learn it.** A skill in the library helps nobody at WaterCo until someone has it, and that takes time, training and somebody who wants to. Then it shapes what that person
+  suggests and does. Whether it pays off, the physics decides.
+- **It can be tested.** The same company and seeds, with and without the method. This is where skills made from our own runs end up too (see "Learning from the runs").
+- **Three users:** the cast (what Sara knows), a player who wants to learn the method, and Autopilot. A player who has not asked for advice does not get any.
+- **Written in our own words, with sources.** No copied text from books, papers or courses, and no certificate names used as if they approved it.
+- **Small first:** one method, tried on one question.
+
 ## The first run is the debug run
 The owner's view, 2026-12-23. This run finds what is not realistic, and the core is changed while it goes. When the core is done, a clean run can start from week 1 on finished
 physics. This run is then kept as it was, story and mistakes included. When, and whether the people remember anything, is for the owner to decide.

@@ -46,3 +46,10 @@ annoying, and it is the company's problem.
 ## The level pilot is not affected
 It has already run, on its own station simulator, not on the core that changes here: locked run and verdict 2026-12-22, on branch
 `pilot/level-virtual-sensors`. The verdict stands as run. Merging that branch, and what the company takes from it, are the owner's to decide.
+
+## Amendment, 2026-12-23: three places for a fact
+Proposed by the consultancy when packages came up; the owner accepts it by merging. The rule "no company facts in the Matrix's code" stands, but two places are not enough. Ask:
+1. **Is it the same in every plant?** Then it is the **Matrix**: a start wears a seal.
+2. **If not, does the company know or decide it?** Yes: the **package, company side**: the register, the PM interval, the setpoint, which pump runs. No: the **package, hidden
+   side**: the true plant, true skills, demand, part prices and delivery times.
+The list above puts the hidden side in the sim. It stays there for now and stays hidden, but it is not physics and moves to the package when packages are built.

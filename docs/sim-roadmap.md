@@ -247,6 +247,14 @@ The Matrix is the platform and WaterCo is a package on it (owner, 2026-12-23). L
   comes from the Matrix, the same for everyone. A new machine type, or better physics for an old one, is a contribution to the Matrix and not part of a package.
 - **More people, better physics.** Everyone who says "that would never happen" improves it for all packages. A contribution needs a source or a reason, a check set
   before the code, and a review. Experience starts the question; votes do not settle it.
+- **"Hey! No aerodynamics?"** (owner, 2026-12-23) One sentence in plain words is enough to ask for better physics. What happens to it:
+  1. **Sort it.** Is it the same in every plant? Then it is physics. If not, it belongs in a package. Is it already there?
+  2. **Ask what it is for.** Physics comes in when a package needs it (fans, ventilation), not because it could be modelled. No need yet: it waits on a list, with thanks.
+  3. **Make it buildable.** A published model or a reason, what should happen, and a check that can fail. The one who asked is not expected to write this.
+  4. **Build, test, review,** and it is there for every package from the next version. The one who asked is credited.
+- **Bring your own engineer.** The work lives in the repo (rules, queue, checks, tests), so any agent or person who can open a pull request can build it. Missing: one rules file that is not
+  named after a tool, and a daily pass where the engineer can be swapped. The same checks decide, whoever built it.
+- **Three kinds of users:** those who play need a link, those who build a package need plain words, and those who improve the physics need an engineer.
 - **Already on the way:** "no company facts in the code" is what makes it possible. When all of WaterCo is in its own files, those files can be swapped.
 - **Plain words.** Someone who knows a plant should be able to describe it without being technical.
 - **The test is package number two,** in another industry. If it needs a change in the Matrix's code, the split is not clean yet.

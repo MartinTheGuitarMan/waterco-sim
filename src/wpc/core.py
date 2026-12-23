@@ -12,7 +12,7 @@ import numpy as np
 
 from . import company, ontology, worklog
 
-STEPS = {1: "core-1-ageing", 2: "core-2-noticing", 3: "core-3-people", 4: "core-4-parts", 5: "core-5-causes"}
+STEPS = {1: "core-1-ageing", 2: "core-2-noticing", 3: "core-3-people", 4: "core-4-parts", 5: "core-5-causes", "starts": "core-1-starts"}
 NOT_COMPARABLE = "Key figures from this week on are not comparable with earlier weeks."
 
 
@@ -38,6 +38,8 @@ class Core:
         self.modes = list(self.o["modes"])
         m = [self.o["modes"][x] for x in self.modes]
         self.shape, self.life = np.array([x["shape"] for x in m], float), np.array([x["life_days"] for x in m], float)
+        self.per_start = np.array([x["hours_per_start"] for x in m], float) / 24   # a start wears like this many days of running
+        self.starts_seen, self.starts_counted = np.array([p.starts for p in pumps], float), 0.0
         self.idle = self.o["work"]["standing_day_counts"]
         self.rng = [random.Random(f"core {seed} {p.asset_id}") for p in pumps]
         self.work_rng = random.Random(f"core work {seed}")
@@ -491,10 +493,15 @@ class Core:
             if self.stopped(d["i"], t):
                 run[d["i"]] = 0.0
         grow = run[:, None] * self.free * dt / 24
+        now = np.array([p.starts for p in self.pumps], float)
+        new, self.starts_seen = now - self.starts_seen, now
+        if self.on("starts", t):
+            self.starts_counted += new.sum()
+            grow = grow + new[:, None] * self.per_start * self.free
         before = self.age
         self.age = before + grow
         self.cum += (self.age / self.life_of) ** self.shape - (before / self.life_of) ** self.shape
-        self.exposed += float(grow.sum()) / 365 / len(self.modes)
+        self.exposed += float((run[:, None] * self.free * dt / 24).sum()) / 365 / len(self.modes)
         for i, j in zip(*np.where(self.free & (self.cum >= self.limit))):
             self.plant(int(i), int(j), t)
 
@@ -520,9 +527,10 @@ class Core:
 class _Pump:
     def __init__(self, asset_id, kind, duty):
         self.asset_id, self.kind, self.duty, self.running, self.defects = asset_id, kind, duty, duty != "standby", {}
+        self.starts = 0
 
 
-def alone(seed, days, co=None, onto=None, step_h=24.0, n=None, fresh=False, **kw):
+def alone(seed, days, co=None, onto=None, step_h=24.0, n=None, fresh=False, starts_per_day=0, **kw):
     """The core without the waterworks, for long runs: duty pumps run all the time unless they have stopped."""
     from . import assets
     rows = [r for r in assets.build() if r["level"] == "asset" and r["rotating"] == "yes"][:n]
@@ -531,5 +539,7 @@ def alone(seed, days, co=None, onto=None, step_h=24.0, n=None, fresh=False, **kw
     if fresh:
         c.age[:] = 0.0
     for k in range(int(days * 24 / step_h)):
+        for p in pumps:
+            p.starts = int(starts_per_day * k * step_h / 24)
         c.step(k * step_h, step_h)
     return c

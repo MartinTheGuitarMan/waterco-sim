@@ -337,3 +337,13 @@ Two likely reasons: a leaking or blocked pump nobody repairs cannot fail again a
 The test is kept as written and marked as failing. Nothing was tuned, and the measures were not changed after the fact.
 **Read honestly.** The first run of check 5 stopped on a fault in the test (other defects had begun before they were held back); the setup was fixed, the limit was not touched. All numbers are invented, and nobody at WaterCo removes a cause on purpose yet.
 **Decision.** All five steps are built. Whether call-outs should wear people out, and whether an unrepaired leak should count as downtime, goes to the owner.
+
+
+## 2026-12-23: pump control as a company fact, and wear from starts (build session)
+TLDR: Which pump runs is now WaterCo's to decide in its own files, and every start wears seals and windings a little, because both were added to the queue today.
+**Built.** The pump rule, planned swaps and backwash times in `org/how-we-work.csv` with today's values; start weights in `ontology/sim.yaml`; `core-1-starts` on the list of dated changes, sim week 4. Checks first, in `decisions/2026-12-23-pump-control-and-starts-acceptance.md`.
+**Result.** All checks pass, nothing tuned. Ten starts a day against none, per year over all pumps: seal defects 36 against 20, windings 12 against 9, blockages 43 against 45. Sim weeks 1 to 3 are unchanged.
+**Read honestly.** The weights are guesses. Raw water pumps start about nine times a day in the sim and the station pumps hardly ever, so starts matter at the intake and almost nowhere else.
+The standby pumps at the stations still never run; the file now says so, and it is for the company to notice. Wear from standing still is not built.
+`docs/design/traced-week.md` was made again, since the physics behind it changed.
+**Decision.** The queue is empty except for the company register, which is on hold.

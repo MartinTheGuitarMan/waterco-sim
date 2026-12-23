@@ -23,7 +23,7 @@ def check(o):
         if not d.get("modes"):
             bad.append(f"pump type {t!r} has no failure mode")
     for m, d in modes.items():
-        bad += [f"mode {m!r}: {k} is missing" for k in ("shape", "life_days", "develops_days", "stops_the_pump", "repaired_by") if k not in d]
+        bad += [f"mode {m!r}: {k} is missing" for k in ("shape", "life_days", "hours_per_start", "develops_days", "stops_the_pump", "repaired_by") if k not in d]
         j = d.get("repaired_by")
         if j is not None and (j not in jobs or m not in jobs[j].get("renews", [])):
             bad.append(f"mode {m!r}: no job {j!r} that renews it")

@@ -55,6 +55,7 @@ class Pump:
     rng: random.Random
     hours: float = 0.0
     running: bool = False
+    starts: int = 0
     fault: dict = None
     next_onset: float = 0.0
     defects: dict = field(default_factory=dict)  # filled by the matrix core from its start week
@@ -243,6 +244,7 @@ def run(seed=1, start=datetime(2027, 1, 4), hours=168, step_min=5, faults=True,
 
         for p in pumps:
             load = min(1.0, max(0.0, loads.get(p.asset_id, 0.0)))
+            p.starts += load > 0.02 and not p.running
             p.running = load > 0.02
             if p.running:
                 p.hours += dt

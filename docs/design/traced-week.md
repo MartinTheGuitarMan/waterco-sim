@@ -2,35 +2,23 @@
 
 What truly happened to every job closed in the week, from another seed than WaterCo's. Mark what would not happen in a real plant.
 
-## High-lift pump 1: bearing
-
-- began 13 Mar 10:49, would have run its course in 31 days
-- 03 Apr 02:00 relief operator saw it and told someone
-- 03 Apr 02:00 **reported** by relief operator: noise and vibration
-- 03 Apr 02:00 **assessed** by Sara: the pump still runs, so it waits for the day shift
-- 03 Apr 02:00 **waiting** by Sara: for the day shift or an answer
-- Mon 07:00 **scheduled** by Amir: free and has the trade
-- Mon 11:15 **done** by Amir: the work is finished
-- Mon 11:15 **closed** by Amir: back in service
-- 4.1 hours of work, done well
-
 ## Station 1 booster pump 1: PM
 
 - 04 Apr 10:00 **reported** by the PM calendar: the interval has passed
 - 04 Apr 10:00 **waiting** by the PM calendar: for a tech
-- Mon 11:00 **scheduled** by Leif: free and has the trade
-- Mon 13:05 **done** by Leif: the work is finished
-- Mon 13:05 **closed** by Leif: back in service
-- 1.7 hours of work, done well
+- Mon 07:00 **scheduled** by Amir: free and has the trade
+- Mon 09:00 **done** by Amir: the work is finished
+- Mon 09:00 **closed** by Amir: back in service
+- 1.7 hours of work, done badly
 
 ## Station 6 booster pump 2: PM
 
 - Mon 10:00 **reported** by the PM calendar: the interval has passed
 - Mon 10:00 **waiting** by the PM calendar: for a tech
-- Mon 11:00 **scheduled** by Linda: free and has the trade
-- Mon 13:20 **done** by Linda: the work is finished
-- Mon 13:20 **closed** by Linda: back in service
-- 1.9 hours of work, done well
+- Mon 10:00 **scheduled** by Amir: free and has the trade
+- Mon 12:10 **done** by Amir: the work is finished
+- Mon 12:10 **closed** by Amir: back in service
+- 1.7 hours of work, done well
 
 ## Line 1 coagulant dosing pump: PM
 
@@ -40,4 +28,27 @@ What truly happened to every job closed in the week, from another seed than Wate
 - Tue 12:55 **done** by Viktor: the work is finished
 - Tue 12:55 **closed** by Viktor: back in service
 - 1.8 hours of work, done well
+
+## Line 1 pH correction dosing pump: blockage
+
+- began 03 Apr 18:10, would have run its course in 4 days
+- Wed 20:35 **reported** by the control room: the pump no longer keeps up
+- Wed 20:35 **assessed** by Jocke: a fault on a class A asset that can affect water safety is acted on at once, whatever the cost
+- Wed 20:35 **waiting** by Jocke: for a tech
+- Wed 20:35 **scheduled** by Pelle: called in
+- Wed 22:35 **done** by Pelle: the work is finished
+- Wed 22:35 **closed** by Pelle: back in service
+- 1.8 hours of work, done well
+
+## High-lift pump 1: seal
+
+- began 01 Apr 17:45, would have run its course in 8 days
+- Thu 18:00 Erik saw it and kept quiet
+- Fri 07:40 **reported** by the control room: the pump no longer keeps up
+- Fri 07:40 **assessed** by Jocke: the pump still runs, so it waits for the day shift
+- Fri 07:40 **waiting** by Jocke: for a tech
+- Fri 07:40 **scheduled** by Amir: free and has the trade
+- Fri 12:20 **done** by Amir: the work is finished
+- Fri 12:20 **closed** by Amir: back in service
+- 4.5 hours of work, done well
 

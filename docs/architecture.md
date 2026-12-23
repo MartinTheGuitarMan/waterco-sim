@@ -1,0 +1,140 @@
+# Architecture
+
+Status: **approved by the owner, 2026-12-23,** together with the [vision](vision.md). When this page and an older document disagree about what belongs where, this page wins. Changes are dated
+amendments, except "Where the code is today", which follows the code. Details: `design/matrix-core-v2.md`. Ideas and order: `sim-roadmap.md`.
+
+## Five parts
+Five parts. Each knows only what it needs.
+
+| Part | What it holds | It never |
+|---|---|---|
+| **1. The Matrix** | what is the same everywhere: the laws (what goes in comes out, is stored or is lost), how things age, how work is done, which skills and traits exist and what they do. Engines for how things run right now plug in underneath (WNTR for water) | knows a company, a name or a plant |
+| **2. The package** | one company. *Company side:* what it has, believes and has decided. *Hidden side:* how its plant and its people really are | changes a law |
+| **3. The run** | what happened: Matrix + package + seed + decisions, week by week, with cause and effect linked | is edited afterwards |
+| **4. The window** | what the company can see of it: an instrument, a round, a log entry, a customer calling. One way only | shows the truth itself |
+| **5. The people around it** | the one who decides, the cast that talks (played by AI), reports, dashboard, later a plugin and a 3D world | reads anything but the window, or decides how a repair went |
+
+A decision goes back in as a dated change in the company's files, and counts from the next week.
+
+## The grid is the top of the ontology (owner, 2026-12-23)
+The grid in the [vision](vision.md) says which kinds of things there are; `ontology/sim.yaml` says which things, and how they connect. To grow into, not to rebuild now:
+- **Every entry says which level it belongs to:** a worn bearing is physics, chlorine decay is chemistry, a habit of keeping quiet is psychology.
+- **Links cross the levels,** and that is where the story is: *postponed PM* → *tired tech* → *crooked seal* → *leak*. The event graph can then answer which levels a failure went through.
+- **What exists is the Matrix's, what a company has is the package's.** The ontology knows what a vibration sensor is; the package says where WaterCo has one, if anywhere.
+- **Small first,** as before: an entry is added when a run needs it. No empty boxes are filled for the sake of the grid.
+
+| Level | Today |
+|---|---|
+| Physics | strongest: wear, two clocks, repair quality. Water balance and pipes queued |
+| Chemistry | chlorine queued; corrosion only as pipe ageing |
+| Biology | almost empty: nights lower the quality of work. No tiredness, no bacteria. EPANET-MSX may help, not tried |
+| Psychology | fixed habits: care, noticing, telling. No learning (queued), no morale or trust |
+
+## Where does a fact belong?
+1. **Is it the same at every company?** The Matrix.
+2. **Could the manager change it with a decision, or does the company believe it?** The package, company side.
+3. **Is it true about this plant or person, whether anybody knows it or not?** The package, hidden side.
+4. **Did it happen?** The run. Nobody writes it in.
+
+| | Matrix | Package, company side | Package, hidden side | Run |
+|---|---|---|---|---|
+| **Pump** | how bearings wear | which pumps, PM interval | the pump the register forgot | this bearing failed |
+| **Pipe** | how pipes leak | pipe list, material, age | what the list has wrong | the leak in zone 3 |
+| **Person** | what pump maintenance is, how people learn | role, shift, who works with whom | how good Leif is, whether he tells | he heard it and said nothing |
+
+## Rules that hold it together
+1. **Model and enable. Never interfere.** No help, no punishment, no advice nobody asked for.
+2. **It adds up.** Conservation is checked in every step, also for engines somebody else wrote.
+3. **Rules and chance decide, never a language model.** A run works with every model switched off.
+4. **What has happened stays.** New physics counts from the next week.
+5. **A claim needs a check that can fail,** written before the code. A miss is reported, not tuned away.
+6. **Steal before you build.** Open source first, behind a narrow interface, licence checked.
+7. **Physics has priority** in the queue.
+8. **Invented data only.**
+
+## The platform is components (owner, 2026-12-23)
+Decouplable as far as possible: take what you need, leave the rest, swap what you do not like. The target, not today's state:
+
+| Component | What it gives | Without it |
+|---|---|---|
+| **Core** | laws, ageing, work, time | nothing runs; the only one everybody needs |
+| **Physics engines** | water now, others later | things still age and fail, but nothing flows |
+| **People** | skills, habits, learning, shifts | jobs are done by a standard crew |
+| **Company package** | a plant, a crew, a problem | bring your own |
+| **Theory** | general maintenance theory, as taught at a university: the shared ground and words for the rest | the core still runs, but nobody can look up why |
+| **Methods** | TPM, reliability engineering and others as skill files | the company works as it always has |
+| **Cast** | AI voices for the people | reports and decisions without conversations |
+| **Data outlets** | log, historian, files, later industrial protocols | read the files of the run |
+| **Views** | reports, dashboard, map, 3D | build your own |
+| **Study kit** | seeds, healthy twins, truth to score against | play without measuring |
+
+Two examples: a researcher takes core, people and study kit, and no cast or views. A maintenance team takes everything and builds only its own package.
+
+- **Each component says** what it needs, what it gives and its version, and has a simple stand-in, so the rest works without it.
+- **Still one repository** until somebody outside wants a single component. Splitting it earlier only costs time.
+
+## General maintenance theory (owner, 2026-12-23)
+"Like you study in uni." The same for every company, so it belongs to the Matrix. It is used in two ways that must not be mixed:
+1. **How things work** is built into the core: how failures come, what a repair does, what waiting costs. It acts whether anybody knows it or not.
+2. **What one ought to do** is a library: when to run to failure, how to choose a PM interval, how to plan. It acts only when somebody at the company has learned it and uses it. The Matrix
+   does not reward the book. If the advice is good, it shows in the pumps; if it does not, that is a finding to report.
+
+| Subject | In the core today |
+|---|---|
+| Failure and reliability: patterns, ageing, redundancy | ageing and random failures; standby pumps that fail to start missing |
+| Repair and maintainability | repair quality; access, weight and tools missing |
+| Strategies: run to failure, by calendar, by condition, by risk | calendar PM and finding faults early; the rest is for the company to choose |
+| Planning, spares and queues | parts, lead times and waiting; planned stops missing |
+| Causes and learning | causes that come back; people learning is queued |
+| Money over a lifetime | spend; life-cycle cost missing |
+| Safety and consequence | rules for critical assets; consequence for the water is queued |
+| Organisation and people | skill, shifts, travel; workload and morale missing |
+
+- **A company may skip the theory** (owner, 2026-12-23), for good reasons, bad ones or none, and it is allowed to screw up its MTBF. No warning, no block, no hint from the Matrix. It can do so in
+  two ways: the pumps really get worse, or they are counted wrong. The Matrix keeps the true figure, and the company sees its own.
+- The list doubles as a map of what the Matrix still lacks. A gap is filled when a company needs it.
+- One short page per subject, in our own words, with sources: what it says, where the Matrix uses it, which check shows it. No copied course material.
+
+## Underneath: where the parts meet
+A part can be taken out, tested alone and replaced without opening the others. They meet only at these places:
+
+| Between | What crosses, and nothing else |
+|---|---|
+| Matrix ← package | the package's files, checked against the ontology when they are read |
+| Matrix ↔ engine | in: the network, what runs and how worn it is, how long. Out: flows, pressures, amounts. The Matrix checks that it adds up |
+| Matrix → run | events and states, written and never read back to decide what happens next |
+| Run → window → company | what an instrument or a person perceived, with time and place |
+| Company → package | a dated decision |
+
+- **Inside the Matrix too:** reliability, maintainability and organisation have their own code and meet only in the job.
+- **The test:** each part runs in a test with a stand-in for its neighbours, and a check fails if a part imports something it should not know.
+- **As far as possible, not further.** Wear changes the flow and the flow changes the wear, so those two exchange values in every step. That is physics, not bad design: they share numbers, never
+  code. An interface is made when something real is to be swapped, not in advance.
+
+## What the platform asks of us already now
+Cheap to keep to today, expensive to repair later. None of it means building the platform now.
+1. **No company in the Matrix,** not a name, a number or a pump.
+2. **Narrow, written interfaces** between the five parts, so each can be swapped: another package, another engine, another view.
+3. **Versions.** A run says which Matrix, which package and which seed it used, and can be repeated.
+4. **One window,** so that nobody's company can see the truth by accident.
+5. **Plain files** a person can read, for everything a package holds.
+
+## Where the code is today (read 2026-12-23)
+| Part | State |
+|---|---|
+| Matrix | ageing, noticing, people, parts and returning causes built; first live week is sim week 4. Water balance, stations, chlorine and pipes queued |
+| Package, company side | rota, crew, shifts, stock and pump control are files in `org/`. **Still in code:** demand, storage and station shares (`world.py`), the whole plant and its surprises (`assets.py`) |
+| Package, hidden side | **no place of its own.** True traits lie in the Matrix's folder; the true plant is in `assets.py` |
+| Run | reproducible, finished weeks protected, events linked in a graph |
+| Window | works, but spread over several modules. No single place says what the company can see |
+| People around it | dashboard and reports work. Decisions are turned into files by hand |
+
+## The way there
+1. Failures reach the water (queued): the laws and the first engine.
+2. Traits move to the package, then skills and learning (queued).
+3. **The rest of WaterCo out of the code:** plant, demand, storage and hidden surprises into one package folder with a company side and a hidden side.
+4. **One window:** a single module that everything the company sees must pass through.
+5. **The test: a second, tiny company** in another industry runs without a change in the Matrix's code.
+
+**When step 5 works, it is a platform.** Until then it is a simulation of WaterCo. After it: a template and a guide for building a company, sharing, the plugin and the 3D world. They are views and
+packages on top.

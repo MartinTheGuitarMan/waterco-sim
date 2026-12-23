@@ -7,7 +7,7 @@ unattended booster stations, a maintenance department of nine, and a board that 
 within twelve months. It starts where most real organisations honestly start: calendar-based maintenance, a control system nobody exports
 from, and Excel as master data.
 
-Where it is going, and what belongs where: [`docs/vision.md`](docs/vision.md) (proposed).
+Where it is going: [`docs/vision.md`](docs/vision.md). What belongs where: [`docs/architecture.md`](docs/architecture.md).
 
 The repository is two things at once:
 

@@ -152,6 +152,10 @@ Beyond that, the line between how the sim evolves and how the company evolves is
   outgrown the Excel log.
 
 ## Two ontologies and a bridge
+**Amendment 2026-12-23 (owner): the ontology stays in the Matrix.** There is one, `ontology/sim.yaml`. We do not write an `ontology/company.yaml`; if WaterCo ever builds a knowledge graph, it is
+WaterCo's own data. The bridge below lives on as "the window" in `docs/architecture.md`. The text under this line is kept as it was. **Open for the owner:** the idea for chapter 4, that WaterCo discovers
+it already has an ontology.
+
 - **[sim] [for ch. 4]** **They are already emerging.** Nobody designed them; they came out of the work. Write them down once, from
   what exists, not from a blank page.
 - **Company ontology** (`ontology/company.yaml`): what WaterCo knows about itself — site → area → unit → asset, asset types,
@@ -241,6 +245,8 @@ A note, not a plan (owner, 2026-12-23). Nothing here starts before the core is d
 - **Missing today:** decisions are turned into files by hand, the sim cannot act on them, and setup takes a night host and a terminal. Theirs should be a link.
 - **Working name for the platform: Maintenance Matrix** (owner, 2026-12-23). Someday, not now; nothing is renamed. Not "AI driven": the physics drives it and the AI plays the people.
   Check the name properly before it is used in public; there are maintenance products with similar names.
+  **2026-12-23:** the owner uses it in the README, marked as a working name. A quick web search found no product with exactly this name, but two close ones in maintenance software: CMMS Matrix (Industrial
+  Matrix) and Matrix Engine. That is not a trademark check. Do one, or pick another name, before a release, a domain or money.
 
 ### Packages: WaterCo is the first one
 The Matrix is the platform and WaterCo is a package on it (owner, 2026-12-23). Later, others build packages and share them.

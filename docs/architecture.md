@@ -30,6 +30,59 @@ The grid in the [vision](vision.md) says which kinds of things there are; `ontol
 | Biology | almost empty: nights lower the quality of work. No tiredness, no bacteria. EPANET-MSX may help, not tried |
 | Psychology | fixed habits: care, noticing, telling. No learning (queued), no morale or trust |
 
+## Four levels: from the general to one night
+**Amendment 2026-12-23 (owner):** companies are specialized instances of the Matrix.
+
+> **A company is a specialized, instantiated knowledge graph of the Matrix's ontology.** The Matrix's rules make it live, and a run is what then happens.
+
+
+| Level | Example | Adds |
+|---|---|---|
+| **1. The Matrix** | pumps, bearings, people, work | what is the same everywhere |
+| **2. A kind of company** | water utility | which kinds of things it usually has: stations, dosing, customers |
+| **3. A company** | WaterCo | these pumps, these people, these decisions |
+| **4. A run** | WaterCo with one seed | this bearing, that night |
+
+- **A level may add and choose, never overrule.** A water utility can have dosing pumps; it cannot have its own version of how a bearing wears.
+- **Going down is getting specific, going up is learning.** Something seen in one run may be true for the company, for the kind of company, or for all. It moves up one level at a time, and each step
+  needs a check that can fail.
+- **Level 2 has no files yet, on purpose.** With one company, nobody can tell what is typical of a water utility and what is only WaterCo. The second company shows it.
+
+## Six questions for everything that happens
+**Amendment 2026-12-23 (owner):** what, who, when, where, how, why, plus our Matrix. Zachman's framework (1987 and later) uses the same six to describe a company on paper. Here the company runs,
+so the questions have true answers. The grid says what kinds of things exist; the six questions are asked of each thing that happens. They are not a third side of the grid.
+
+| Question | Example: a leaking seal |
+|---|---|
+| **What** | the asset and what is wrong with it |
+| **Where** | pump, station, zone |
+| **When** | began, noticed, repaired: three different times |
+| **Who** | who did the last job, who noticed, who was told |
+| **How** | the mechanism: fitted crooked, worn on one side |
+| **Why** | asked again and again; each answer may lie on another level of the grid |
+
+- **The test of the event graph:** for anything that happened, the Matrix can answer all six truthfully. A question it cannot answer shows what the core lacks. Today that is mostly *why* above
+  the physics.
+- **The company gets the same six questions,** but only the answers somebody noticed or wrote down. The difference between the two lists is what a root cause analysis has to work with.
+
+## Graphs keep it together
+**Amendment 2026-12-23 (owner):** graphs are a key method. Four of them, joined by using the same name for the same thing in all four:
+
+| Graph | Says | Belongs to | Today |
+|---|---|---|---|
+| **What can be** | a pump has a bearing, a bearing needs a part and a skill | Matrix | `ontology/sim.yaml` |
+| **What is** | this pump feeds that zone, she works that shift | package, one for each side: believed and true | tables, no links between them; the pipe network comes with WNTR |
+| **What happened** | cause → defect → seen by → job → person → part → next defect | run, hidden | `src/wpc/graph.py`, 61 lines |
+| **What the company knows** | what it noticed, wrote down and connected | company, seen through the window | none; the log is a list |
+
+- **The core reads the first two and only writes the third.** What happens next comes from rules and seeds, never from the graph of what has happened.
+- **Comparing the third with the fourth** shows what the company missed. That is for studies and for looking back, never shown to the company.
+- **There is one ontology, and it stays in the Matrix** (owner, 2026-12-23). A company has words, lists, registers and habits. They say what it calls things, not what can exist, and may be wrong.
+- **A company gets a knowledge graph only if it decides to build one.** It is built from what the company can see, costs hours, and is one more thing the company has, like its Excel sheet. It is
+  checked against nothing, and shares no code or file with the Matrix's graphs.
+- **The method is the point, not the product.** Files and a small library are enough. A graph database waits for a question that needs one.
+- **Next, when a run needs it:** the level of the grid on every node, so that *why* can be followed from physics to a meeting; decisions as nodes, so that a failure can be traced to one.
+
 ## Where does a fact belong?
 1. **Is it the same at every company?** The Matrix.
 2. **Could the manager change it with a decision, or does the company believe it?** The package, company side.

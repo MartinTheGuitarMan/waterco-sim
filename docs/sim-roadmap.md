@@ -241,8 +241,12 @@ A note, not a plan (owner, 2026-12-23). Nothing here starts before the core is d
 
 ### Packages: WaterCo is the first one
 The Matrix is the platform and WaterCo is a package on it (owner, 2026-12-23). Later, others build packages and share them.
-- **What a package can be:** a company (its machines, people and problems), a cast, machine types with their failure modes, or a scenario to try ("half the budget",
-  "the one who knew everything retired yesterday"). Scenarios are the easiest to share.
+- **What a package can be:** a company (its machines, people and problems), a cast, or a scenario to try ("half the budget", "the one who knew everything
+  retired yesterday"). Scenarios are the easiest to share.
+- **Physics stays in the Matrix** (owner, 2026-12-23). A package says which machines it has, how old they are and how they are run. How a machine wears, fails and is repaired
+  comes from the Matrix, the same for everyone. A new machine type, or better physics for an old one, is a contribution to the Matrix and not part of a package.
+- **More people, better physics.** Everyone who says "that would never happen" improves it for all packages. A contribution needs a source or a reason, a check set
+  before the code, and a review. Experience starts the question; votes do not settle it.
 - **Already on the way:** "no company facts in the code" is what makes it possible. When all of WaterCo is in its own files, those files can be swapped.
 - **Plain words.** Someone who knows a plant should be able to describe it without being technical.
 - **The test is package number two,** in another industry. If it needs a change in the Matrix's code, the split is not clean yet.

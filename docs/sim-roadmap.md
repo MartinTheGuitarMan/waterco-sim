@@ -263,6 +263,15 @@ The Matrix is the platform and WaterCo is a package on it (owner, 2026-12-23). L
 - **The test is package number two,** in another industry. If it needs a change in the Matrix's code, the split is not clean yet.
 - **Same rules for all:** invented data only, no real plant, company or person; company files may be wrong, physics may not.
 
+### Physics engines plug in
+From a talk with the owner, 2026-12-23. Someday, except WNTR, which is decided and queued.
+- **The Matrix keeps** the laws (what goes in comes out, is stored or is lost), the ageing and the people. **Engines plug in underneath** and say how a thing runs right now.
+- **No single engine for everything.** WNTR for water now. [FMI](https://fmi-standard.org), an open standard for exchanging simulation models, is the candidate for a general plug later.
+- **Looked at:** [OpenModelica](https://openmodelica.org), general: water, power, heat and mechanics, with conservation built into every connection, but heavy and with its own language.
+  [pandapipes](https://www.pandapipes.org) (BSD), pipe flow with heat. Neither has been tried. Check OpenModelica's licence before any use.
+- **The law checks the engine.** Whoever brings one, the Matrix's own balance check decides whether it adds up.
+- **Not before** WNTR is not enough, or a second package needs another medium.
+
 ### Methods as skills
 Ways of working are shared as skill files (`SKILL.md`), one per method (owner, 2026-12-23): TPM, Smart Maintenance, reliability engineering, and more as they are needed.
 - **A method is not physics and not a fact.** It is a way of working: what to look at, what to ask, in which order, and when not to use it. The Matrix stays the same with or without it.

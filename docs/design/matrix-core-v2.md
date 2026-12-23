@@ -23,10 +23,28 @@ Read from `src/wpc/world.py`, `worklog.py` and `kpi.py`:
 
 The idea to replace the first row with is DuPont's: a figure like MTBF is the result of management decisions, not a fixed parameter [1].
 
+## 1b. The structure: three pillars
+Set by the owner, 2026-12-22. It follows the established split of dependability into reliability, maintainability and maintenance support [14]; ours is wider on the
+third, because people and ways of working are most of the story.
+
+| Pillar | The question | Shows up as | In this design |
+|---|---|---|---|
+| **Reliability** | How often does it fail? | time between failures | 2.1–2.3 ageing, work effect, delay time; 2.5 causes that come back |
+| **Maintainability** | How hard is it to fix? | working time | access, weight, tools, order of work; from geometry later (sim roadmap) |
+| **Organisation** | How well do we get it done? | waiting time, and the quality of the work | 2.4 inspections; 2.6 parts and waiting; 2b flow; 2c people |
+
+Availability is the result of all three, never an input. The pillars meet in the job: a cramped pump (maintainability) and a full day (organisation) make a
+rushed repair, which makes the next failure come sooner (reliability). In the sim each pillar has its own code and its own checks, and they meet only there.
+
 ## 2. The proposed core
 **2.1 Defects arrive with age, per failure mode.** Each pump keeps a *virtual age* v per failure mode. Defects arrive with a Weibull hazard,
 h(v) = (β/η)(v/η)^(β−1). β > 1 wears out, β = 1 is random, β < 1 is early-life trouble. Nowlan and Heap found several distinct patterns, most of them
 not related to age [2]; their percentages describe one airline's items in 1968 [3], so we borrow the shapes, never the numbers.
+
+**Two clocks: hours and starts** (owner, 2026-12-23). Running wears a pump, and so does starting it. Virtual age grows with both: v rises by the hours run plus w for each start, where
+w is set per failure mode. Bearings go mostly by hours; seals, couplings and windings also by starts. How often a pump starts is not physics: it follows from
+demand, setpoints and how the company runs its pumps. Standing still is a third kind of wear and comes later, with the standby pumps that do not start. The weights are
+invented and follow from general maintenance experience, not from a source; find one before trusting their size.
 
 **2.2 Work changes the age.** After a job, v becomes a·v: a = 0 is as good as new, a = 1 as bad as old. This is Kijima's general repair
 [4], later extended to cover preventive and corrective work together [5]. The factor depends on how the work was done: planned or rushed,
@@ -176,3 +194,4 @@ parameters were not tuned towards the DuPont result.
 11. N. P. Repenning and J. D. Sterman, "Nobody Ever Gets Credit for Fixing Problems that Never Happened", *California Management Review* 43(4), 64–88, 2001. [doi:10.2307/41166101](https://doi.org/10.2307/41166101) (abstract)
 12. D. Knife, *RePyability*, MIT licence. [pypi.org](https://pypi.org/project/repyability/)
 13. R. Hammond and A. Cooperman, *WOMBAT*, NREL/TP-5000-83712, 2022. [doi:10.2172/1894867](https://doi.org/10.2172/1894867), [code](https://github.com/WISDEM/WOMBAT)
+14. IEC TC 56, *Dependability standards*: reliability and availability, maintainability and supportability. [tc56.iec.ch](https://tc56.iec.ch/dependability-standards/). Terms in IEC 60050-192:2015 (overview read, not the standard)

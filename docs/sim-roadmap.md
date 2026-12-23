@@ -238,6 +238,8 @@ A note, not a plan (owner, 2026-12-23). Nothing here starts before the core is d
   (3) a 3D world to walk into, one room first (BS4).
 - **Sound before graphics.** Pump sounds made from the sim's own vibration values, so a pump that is not right can be heard and not just read about.
 - **Missing today:** decisions are turned into files by hand, the sim cannot act on them, and setup takes a night host and a terminal. Theirs should be a link.
+- **Working name for the platform: Maintenance Matrix** (owner, 2026-12-23). Someday, not now; nothing is renamed. Not "AI driven": the physics drives it and the AI plays the people.
+  Check the name properly before it is used in public; there are maintenance products with similar names.
 
 ### Packages: WaterCo is the first one
 The Matrix is the platform and WaterCo is a package on it (owner, 2026-12-23). Later, others build packages and share them.

@@ -79,7 +79,38 @@ flowchart TD
 - **People do the work.** Skill, care, shifts, travel and night work decide how a repair turns out. A bad one wears the pump sooner.
 - **Checks come before code,** with a limit that can fail. When one fails, it stays failed and we say so.
 
-More: [how it works](docs/how-it-works.md) · [architecture](docs/architecture.md) · [the core](docs/design/matrix-core-v2.md)
+More: [how it works](docs/how-it-works.md) · [the core](docs/design/matrix-core-v2.md)
+
+## The idea behind the Matrix
+
+A leak starts at a seal. Or did it start in a meeting?
+
+> postponed PM → tired technician → crooked seal → leak
+
+To follow it all the way, the Matrix has to deal with more than pumps. **Down the side is what the world is. Across the top is what a company meets it with.**
+
+| | Theory | Technology | Methods | People | Organisation |
+|---|---|---|---|---|---|
+| **Physics** | why bearings wear | vibration sensor | inspection round | someone who hears it | time to fix it |
+| **Chemistry** | how chlorine decays | analyser | sampling plan | someone who trusts the reading | who acts at night |
+| **Biology** | what lack of sleep does | lab test | flushing | someone who is tired | the rota |
+| **Psychology** | why people keep quiet | a log that is easy to write in | the morning meeting | someone who dares to say it | a boss who asks |
+
+**Limits go up, causes go down.** No decision changes the physics, but a budget meeting can break a seal.
+
+**What belongs where** comes down to four questions:
+
+1. Is it the same at every company? Then it is the Matrix: *how bearings wear*.
+2. Can the manager change it, or does the company believe it? Then it is the company: *the PM interval*.
+3. Is it true whether anybody knows it or not? Then it is the company's hidden side: *the pump the register forgot*.
+4. Did it happen? Then it is the run, and nobody writes it in: *this bearing, that night*.
+
+So a company is a specialized, instantiated knowledge graph of the Matrix's ontology. In plain words: the Matrix says what can exist, WaterCo is one filled-in copy, and a run is what happens to it.
+
+**And everything that happens must answer six questions:** what, where, when, who, how and why. The Matrix knows the true answers. WaterCo has the ones somebody wrote down.
+
+The grid is the map, not the territory: physics is well covered, chemistry is next, biology is almost empty, and psychology is a few fixed habits. [The architecture](docs/architecture.md) says what is built and
+what is not.
 
 ## Where it is going
 

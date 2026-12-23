@@ -81,6 +81,8 @@ Two examples: a researcher takes core, people and study kit, and no cast or view
 | Safety and consequence | rules for critical assets; consequence for the water is queued |
 | Organisation and people | skill, shifts, travel; workload and morale missing |
 
+- **A company may skip the theory** (owner, 2026-12-23), for good reasons, bad ones or none, and it is allowed to screw up its MTBF. No warning, no block, no hint from the Matrix. It can do so in
+  two ways: the pumps really get worse, or they are counted wrong. The Matrix keeps the true figure, and the company sees its own.
 - The list doubles as a map of what the Matrix still lacks. A gap is filled when a company needs it.
 - One short page per subject, in our own words, with sources: what it says, where the Matrix uses it, which check shows it. No copied course material.
 

@@ -6,7 +6,7 @@ never from a model. The report is for sim week 3; generate it then.
 import sys
 from pathlib import Path
 
-from . import assets
+from . import assets, company
 
 AREAS = ("plant", "network")
 
@@ -44,8 +44,8 @@ def compare(listed=None, true=None):
 def report(c=None):
     c = c or compare()
     L = ["# Asset walkdown report", "",
-         "Walked by Sara Lindqvist and Amir Haddad, with Maria Ekström (instruments and analysers) and Johan \"Jocke\" Bergström "
-         "(electrical and control). Invented plant; numbers are counted by script from the two registers.", "",
+         f"Walked by {company.load().fact('walkdown team', 168.0)}. "
+         "Invented plant; numbers are counted by script from the two registers.", "",
          f"**Completeness before the walkdown:** the list covered {c['completeness']} % of the plant "
          f"({c['listed_weight']} of {c['true_weight']} items, network valves counted one by one from their group counts); "
          f"{c['completeness_ex_valves']} % leaving the network valves out.", "",

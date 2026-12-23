@@ -12,7 +12,7 @@ import sys
 from datetime import date, datetime, timedelta
 from pathlib import Path
 
-from . import changes, incidents, spend, grapevine, historian, kpi, oncall, report, status, world, worklog
+from . import changes, company, core, incidents, spend, grapevine, historian, kpi, oncall, report, status, world, worklog
 
 SEED = 11
 START = datetime(2027, 1, 4)
@@ -113,24 +113,29 @@ def run_night(root, out, night_id, free=free_fraction, writer=None, min_free=MIN
         if night_id in st["done"]:
             return dict(ran=False, reason="already ran this night", week=st["week"])
         dated = changes.load(root)
-        late = changes.rewrites(st.get("changes"), dated.weeks, st["week"])
-        if late:
+        co = company.load(root)
+        if late := changes.rewrites(st.get("changes"), dated.weeks, st["week"]):
             raise changes.ChangeError("; ".join(late))
+        if late := company.rewrites(st.get("company"), co.table(), st["week"]):
+            raise company.CompanyError("; ".join(late))
         f = free()
         if f < min_free:
             incidents.record(out, "memory_skip", night_id, st["week"])
             return dict(ran=False, reason=f"free memory {f:.0%} is under {min_free:.0%}", week=st["week"])
         w, seed = st["week"], st["seed"]
         cast = cast or worklog.load_cast(root / "org" / "characters.md")
-        oc = oncall.OnCall(seed, dated=dated)
-        res = world.run(seed=seed, start=START, hours=168 * (w + 1), step_min=5, repair_delay=oc)
+        strangers = [p for p in co.crew if p not in cast and any(r["role"] in ("tech", "operator") for r in co.crew[p].values())]
+        if strangers:
+            raise company.CompanyError(f"{company.CREW_FILE}: no character sheet in org/characters.md for {', '.join(strangers)}")
+        oc = oncall.OnCall(seed, dated=dated, co=co)
+        res = world.run(seed=seed, start=START, hours=168 * (w + 1), step_min=5, repair_delay=oc, co=co, dated=dated, cast=cast)
         rows, sides = worklog.build_log(res, cast, seed)
         tmp = out / f".tmp-{w}"
         shutil.rmtree(tmp, ignore_errors=True)
         try:
             path, facts = report.write_weekly(res, rows, sides, w, tmp / "reports" / "weekly", root, chapter,
                                               st["last_t3"], st["last_t4"], st["skipped3"], st["skipped4"],
-                                              decisions=oc.decisions, extra_inbox=tmp_in(out, tmp, w, oc),
+                                              decisions=oc.decisions, notes=[core.note(dated, w)], extra_inbox=tmp_in(out, tmp, w, oc),
                                               spend_line=spend.Ledger(Path(out) / "spend.jsonl").summary(datetime.now()))
             gv, _ = grapevine.write_week(res, sides, cast, w, seed, tmp / "reports" / "grapevine")
             k = kpi.compute(res, rows, sides, 168.0 * w, 168.0 * (w + 1))
@@ -168,6 +173,7 @@ def run_night(root, out, night_id, free=free_fraction, writer=None, min_free=MIN
         st["skipped4"] = st["skipped4"] + 1 if "Tier 4" in text else 0
         st["week"] = w + 1
         st["changes"] = dated.weeks
+        st["company"] = co.table()
         st["done"] = (st["done"] + [night_id])[-60:]
         save_state(out, st)
         return dict(ran=True, week=w, report=str(out / "reports" / "weekly" / path.name), points=points)
@@ -198,8 +204,8 @@ def main(argv=None):
         writer = historian.influx_writer(c)
     try:
         r = run_night(a.root, a.out, a.night, writer=writer, copilot_factory=None if a.no_copilot else local_copilot)
-    except changes.ChangeError as e:
-        print(json.dumps(dict(ran=False, reason=f"dated changes: {e}")))
+    except (changes.ChangeError, company.CompanyError) as e:
+        print(json.dumps(dict(ran=False, reason=f"the night is refused: {e}")))
         return 1
     print(json.dumps(r))
     return 0 if r["ran"] or "already" in r["reason"] or "memory" in r["reason"] else 1

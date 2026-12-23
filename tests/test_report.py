@@ -2,10 +2,12 @@ import hashlib
 from datetime import timedelta
 from pathlib import Path
 
-from wpc import report, world, worklog
+from wpc import company, report, world, worklog
 
 CAST = worklog.load_cast()
 PUMP = "WC1-PL-HL-HLP01"
+
+ROOT = Path(__file__).resolve().parent.parent
 
 
 def run3(seed=2, **kw):
@@ -71,14 +73,17 @@ def test_trips_are_listed_and_hidden_faults_are_not(tmp_path):
         assert "onset" not in text.lower()
 
 
-def test_reminders():
+def test_reminders(tmp_path):
     assert report.reminders(1, 0, 0, False) == []
     assert report.reminders(2, 0, 0, False) == [report.T3[0]]
     assert report.reminders(4, 3, 0, False) == [report.T4[0]]
     assert report.reminders(1, 0, 0, True) == [report.T3[0]]
     steps = [report.reminders(9, 0, 9, False, skipped3=k)[0] for k in range(6)]
     assert len(set(steps[:4])) == 4 and steps[4] == steps[5] == steps[3]
-    assert report.reminders(2, 0, 0, False, cfg={"t3_weeks": 5, "t4_weeks": 9}) == []
+    (tmp_path / "org").mkdir()
+    for f in (company.FACTS_FILE, company.CREW_FILE, company.SPARES_FILE):
+        (tmp_path / f).write_text((ROOT / f).read_text().replace("tier 3 meetings,2,", "tier 3 meetings,5,"))
+    assert report.reminders(2, 0, 0, False, co=company.load(tmp_path)) == []
 
 
 def test_inbox_flag_and_config_in_the_report(tmp_path):

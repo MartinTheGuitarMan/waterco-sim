@@ -1,0 +1,256 @@
+"""How WaterCo works, read from the company's own files: org/how-we-work.csv and org/crew.csv.
+
+Acceptance: decisions/company-facts-acceptance.md. The code knows which facts it needs and what kind of value each is,
+never the value: a missing or broken file stops the run. A change is a new line with a later from_week.
+"""
+import csv
+import re
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent.parent
+FACTS_FILE, CREW_FILE, SPARES_FILE = "org/how-we-work.csv", "org/crew.csv", "org/spares.csv"
+LOG_COLUMNS = ["entry_id", "asset_id", "symptom", "cause", "fix", "time", "spares"]  # what the sim can write in a log
+
+
+class CompanyError(ValueError):
+    pass
+
+
+def _number(lo, hi=None, whole=False):
+    def read(v):
+        x = float(v)
+        if not (lo <= x and (hi is None or x <= hi)) or (whole and x != int(x)):
+            raise ValueError
+        return int(x) if whole else x
+    read.wants = f"a {'whole ' if whole else ''}number from {lo:g}" + ("" if hi is None else f" to {hi:g}")
+    return read
+
+
+def _names(v):
+    out = [x.strip() for x in v.split(";")]
+    if not all(out):
+        raise ValueError
+    return out
+
+
+def _text(v):
+    if not v:
+        raise ValueError
+    return v
+
+
+PUMP_RULES = ("running first", "duty first", "fewest hours")  # what the sim can follow
+
+
+def _log_fields(v):
+    out = _names(v)
+    if not {"entry_id", "asset_id", "time"} <= set(out) <= set(LOG_COLUMNS) or len(set(out)) != len(out):
+        raise ValueError
+    return out
+
+
+def _rounds(v):
+    out = [(int(h), who.strip()) for h, _, who in (x.partition(" ") for x in _names(v))]
+    if any(not 0 <= h < 24 or not who for h, who in out):
+        raise ValueError
+    return out
+
+
+def _pump_rule(v):
+    out = _names(v)
+    if not out or not set(out) <= set(PUMP_RULES):
+        raise ValueError
+    return out
+
+
+def _hours(v):
+    out = [float(x) for x in _names(v)]
+    if not out or any(not 0 <= h < 24 for h in out):
+        raise ValueError
+    return out
+
+
+_pump_rule.wants, _hours.wants = "one or more of " + ", ".join(PUMP_RULES), "hours from 0 to 24, separated by ;"
+_rounds.wants = "an hour and a name, separated by ;"
+_names.wants, _text.wants = "names separated by ;", "some text"
+_log_fields.wants = "entry_id, asset_id, time and any of " + ", ".join(LOG_COLUMNS)
+KINDS = {
+    "on-call rota": _names, "on-call mandate (SEK)": _number(0), "safety asset types": _names,
+    "day shift starts (hour)": _number(0, 24), "day shift ends (hour)": _number(0, 24),
+    "night starts (hour)": _number(0, 24), "night ends (hour)": _number(0, 24),
+    "PM interval (days)": _number(0, whole=True), "storage setpoint (share)": _number(0.05, 0.98),
+    "labour rate (SEK per hour)": _number(0), "hours booked per job": _number(0),
+    "weeks between tier 3 meetings": _number(1, whole=True), "weeks between tier 4 meetings": _number(1, whole=True),
+    "log fields": _log_fields, "jobs for electrical techs": _names, "walkdown team": _text,
+    "operator rounds (hour and who)": _rounds, "tech time on other work (share)": _number(0, 0.99),
+    "which pump runs": _pump_rule, "days between pump swaps": _number(0, whole=True),
+    "backwash starts (hour)": _hours, "backwash length (hours)": _number(0, 24),
+}
+ROLES = ("engineer", "tech", "operator", "CEO", "left")
+
+
+def _table(root, file, header, key):
+    """{key: {first week: row}} in file order, with every problem found."""
+    path = Path(root) / file
+    if not path.is_file():
+        raise CompanyError(f"{file} is missing")
+    with open(path, newline="") as f:
+        rows = list(csv.reader(f))
+    if not rows or rows[0] != header:
+        raise CompanyError(f"{file}: the first line must be {','.join(header)}")
+    out, bad = {}, []
+    for n, r in enumerate(rows[1:], 2):
+        if not r:
+            continue
+        if len(r) != len(header):
+            bad.append(f"line {n}: has {len(r)} columns, needs {len(header)}")
+            continue
+        row = dict(zip(header, (x.strip() for x in r)))
+        if not re.fullmatch(r"[1-9][0-9]*", row["from_week"]):
+            bad.append(f"line {n}: from_week {row['from_week']!r} is not a whole number from 1 up")
+            continue
+        weeks = out.setdefault(row[key], {})
+        if int(row["from_week"]) in weeks:
+            bad.append(f"line {n}: {row[key]!r} is given twice for week {row['from_week']}")
+        weeks[int(row["from_week"])] = row
+    return out, bad
+
+
+class Company:
+    def __init__(self, facts, crew, spares=None):
+        self.spares = spares or {}  # {part: {week: how many to keep on the shelf}}
+        self.facts, self.crew = facts, crew  # {fact: {week: text}}, {person: {week: row}}
+        self._read = {k: {w: KINDS[k](v) for w, v in ws.items()} for k, ws in facts.items()}
+
+    @staticmethod
+    def _at(weeks, hour):
+        now = int(hour // 168) + 1
+        past = [w for w in weeks if w <= now]
+        return weeks[max(past)] if past else None
+
+    def fact(self, name, hour=0.0):
+        return self._at(self._read[name], hour)
+
+    def people(self, hour=0.0, role=None, trade=None):
+        """Rows of the people at work, in file order; optionally one role or one trade."""
+        now = [r for r in (self._at(ws, hour) for ws in self.crew.values()) if r and r["role"] != "left"]
+        return [r for r in now if role in (None, r["role"]) and (trade is None or r[trade] == "yes")]
+
+    def names(self, hour=0.0, role=None, trade=None):
+        return [r["person"] for r in self.people(hour, role, trade)]
+
+    def person(self, name, hour=0.0):
+        return self._at(self.crew[name], hour)
+
+    def keep(self, part, hour=0.0):
+        """How many of a part the company keeps on the shelf."""
+        return self._at(self.spares[part], hour)
+
+    def table(self):
+        """Everything as plain text for the night's memory: {name: {week: value}}."""
+        out = {f"fact {k}": {str(w): v for w, v in ws.items()} for k, ws in self.facts.items()}
+        out.update({f"person {k}": {str(w): "; ".join(r[c] for c in CREW_HEADER[1:-1]) for w, r in ws.items()} for k, ws in self.crew.items()})
+        out.update({f"spares {k}": {str(w): str(v) for w, v in ws.items()} for k, ws in self.spares.items()})
+        return out
+
+
+FACTS_HEADER = ["fact", "value", "from_week", "note"]
+CREW_HEADER = ["person", "role", "mechanical", "electrical", "on-call habit", "from_week"]
+SPARES_HEADER = ["part", "keep on the shelf", "from_week", "note"]
+_cache = {}
+
+
+def load(root=ROOT):
+    """The three files, checked. Every problem is reported at once."""
+    paths = [Path(root) / FACTS_FILE, Path(root) / CREW_FILE, Path(root) / SPARES_FILE]
+    key = tuple((str(p), p.stat().st_mtime_ns, p.stat().st_size) if p.is_file() else str(p) for p in paths)
+    if key in _cache:
+        return _cache[key]
+    raw, bad = _table(root, FACTS_FILE, FACTS_HEADER, "fact")
+    bad = [f"{FACTS_FILE}: {b}" for b in bad]
+    for name in sorted(set(KINDS) - set(raw)):
+        bad.append(f"{FACTS_FILE}: {name!r} is missing")
+    for name, weeks in raw.items():
+        if name not in KINDS:
+            bad.append(f"{FACTS_FILE}: the sim does not know the fact {name!r}")
+            continue
+        if 1 not in weeks:
+            bad.append(f"{FACTS_FILE}: {name!r} has no value for week 1")
+        for w, r in weeks.items():
+            try:
+                KINDS[name](r["value"])
+            except ValueError:
+                bad.append(f"{FACTS_FILE}: {name!r} from week {w} must be {KINDS[name].wants}, got {r['value']!r}")
+    crew, more = _table(root, CREW_FILE, CREW_HEADER, "person")
+    bad += [f"{CREW_FILE}: {b}" for b in more]
+    for name, weeks in crew.items():
+        for r in weeks.values():
+            if r["role"] not in ROLES:
+                bad.append(f"{CREW_FILE}: {name}: role must be one of {', '.join(ROLES)}, got {r['role']!r}")
+            if not {r["mechanical"], r["electrical"]} <= {"yes", "no"}:
+                bad.append(f"{CREW_FILE}: {name}: mechanical and electrical must be yes or no")
+    spares, more = _table(root, SPARES_FILE, SPARES_HEADER, "part")
+    bad += [f"{SPARES_FILE}: {b}" for b in more]
+    for part, weeks in spares.items():
+        if 1 not in weeks:
+            bad.append(f"{SPARES_FILE}: {part!r} has no value for week 1")
+        for r in weeks.values():
+            if not re.fullmatch(r"[0-9]+", r["keep on the shelf"]):
+                bad.append(f"{SPARES_FILE}: {part!r}: keep on the shelf must be a whole number from 0 up, got {r['keep on the shelf']!r}")
+    if not bad:
+        co = Company({k: {w: r["value"] for w, r in ws.items()} for k, ws in raw.items()}, crew,
+                     {k: {w: int(r["keep on the shelf"]) for w, r in ws.items()} for k, ws in spares.items()})
+        for w in sorted({w for t in (raw, crew) for ws in t.values() for w in ws}):
+            h = 168.0 * (w - 1)
+            for e in co.fact("on-call rota", h):
+                if e not in co.names(h):
+                    bad.append(f"{FACTS_FILE}: {e} is on the on-call rota in week {w} but not at work in {CREW_FILE}")
+            for _, e in co.fact("operator rounds (hour and who)", h):
+                if e not in co.names(h, "operator"):
+                    bad.append(f"{FACTS_FILE}: {e} walks a round in week {w} but is not an operator in {CREW_FILE}")
+            for trade in ("mechanical", "electrical"):
+                if not co.people(h, "tech", trade):
+                    bad.append(f"{CREW_FILE}: no {trade} tech in week {w}")
+    if bad:
+        raise CompanyError("; ".join(bad))
+    _cache[key] = co
+    return co
+
+
+def wait_for_day_shift(hour, co):
+    """Hours until a day shift is on."""
+    h, a, b = hour % 24, co.fact("day shift starts (hour)", hour), co.fact("day shift ends (hour)", hour)
+    return 0.0 if a <= h < b else (a - h) % 24
+
+
+def pm_due(last, n, day, co):
+    """Is the n-th rotating asset (by asset id) due for PM on this day? `last` remembers the day of each one's latest."""
+    every = co.fact("PM interval (days)", 24.0 * day)
+    if n not in last:
+        first = co.fact("PM interval (days)")
+        last[n] = (n * 7) % first - first if first else 0
+    if every and day - last[n] >= every:
+        last[n] = day
+        return True
+    return False
+
+
+def pm_hours(n, hours, co):
+    """When the n-th rotating asset gets its PM on the calendar, up to `hours`."""
+    last = {}
+    return [d * 24 + 10 for d in range(int((hours - 10) // 24) + 1 if hours >= 10 else 0) if pm_due(last, n, d, co)]
+
+
+def rewrites(before, now, weeks_done):
+    """Facts that would now have another value in a finished week. before = Company.table() from the night's state, or None."""
+    if before is None:
+        return []
+    at = lambda weeks, w: next((weeks[k] for k in sorted(weeks, key=int, reverse=True) if int(k) <= w), None)
+    bad = []
+    for name in sorted(set(before) | set(now)):
+        for w in range(1, weeks_done + 1):
+            old, new = at(before.get(name, {}), w), at(now.get(name, {}), w)
+            if old != new:
+                bad.append(f"{name} would change in week {w}, which has already run ({old!r} to {new!r})")
+                break
+    return bad

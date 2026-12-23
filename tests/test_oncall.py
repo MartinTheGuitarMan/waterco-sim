@@ -2,7 +2,7 @@ import copy
 import statistics
 from pathlib import Path
 
-from wpc import changes, oncall, report, world, worklog
+from wpc import changes, company, oncall, report, world, worklog
 
 CAST = worklog.load_cast()
 
@@ -104,7 +104,7 @@ def test_week_2_case_is_rejected():
 
 
 def test_safety_assets_are_acted_on_at_once():
-    assert DOSING in oncall.SAFETY
+    assert oncall.is_safety(DOSING, 336, company.load())
     for t0 in (336, 504):  # one week each engineer
         for ft in worklog.TYPES:
             for h in (3, 10, 18):
@@ -113,7 +113,7 @@ def test_safety_assets_are_acted_on_at_once():
                 d = oc.decisions[0]
                 assert 2 <= delay <= 8 and d["action"] == "call in a tech now" and not d["escalated"]
                 assert "safety" in d["reason"] and oncall.check_decisions(oc.decisions) == []
-                assert d["fyi"] or d["spares_sek"] <= oncall.MANDATE_SEK
+                assert d["fyi"] or d["spares_sek"] <= company.load().fact("on-call mandate (SEK)", 336)
 
 
 def test_safety_gate_leaves_the_rest_alone():

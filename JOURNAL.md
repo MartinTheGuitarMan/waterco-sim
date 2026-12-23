@@ -347,3 +347,10 @@ TLDR: Which pump runs is now WaterCo's to decide in its own files, and every sta
 The standby pumps at the stations still never run; the file now says so, and it is for the company to notice. Wear from standing still is not built.
 `docs/design/traced-week.md` was made again, since the physics behind it changed.
 **Decision.** The queue is empty except for the company register, which is on hold.
+
+
+## 2026-12-23: walkdown report (build session)
+TLDR: Made the walkdown report by script, because the owner asked for it and it belongs before the criticality round; the list covered 16.3 % of the plant.
+**Result.** 60 items found that were not on the list, 1 listed pump scrapped years ago, 8 without a readable year. The counts equal those written in the acceptance document on 2026-12-21.
+**Read honestly.** From the merge the public pages may show the true plant's numbers. The nightly sim still runs on the starting list; how the finds enter the company's register is on hold (`inbox/engineering/2026-12-23-company-register.md`).
+**Decision.** The finds are the company's to sort.

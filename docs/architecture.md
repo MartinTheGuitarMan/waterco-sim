@@ -74,7 +74,9 @@ so the questions have true answers. The grid says what kinds of things exist; th
 
 - **The core reads the first two and only writes the third.** What happens next comes from rules and seeds, never from the graph of what has happened.
 - **Comparing the third with the fourth** shows what the company missed. That is for studies and for looking back, never shown to the company.
-- **The company gets a graph only if it decides to build one.** Its own ontology is its own work.
+- **There is one ontology, and it stays in the Matrix** (owner, 2026-12-23). A company has words, lists, registers and habits. They say what it calls things, not what can exist, and may be wrong.
+- **A company gets a knowledge graph only if it decides to build one.** It is built from what the company can see, costs hours, and is one more thing the company has, like its Excel sheet. It is
+  checked against nothing, and shares no code or file with the Matrix's graphs.
 - **The method is the point, not the product.** Files and a small library are enough. A graph database waits for a question that needs one.
 - **Next, when a run needs it:** the level of the grid on every node, so that *why* can be followed from physics to a meeting; decisions as nodes, so that a failure can be traced to one.
 

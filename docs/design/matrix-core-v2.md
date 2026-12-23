@@ -113,7 +113,7 @@ Two different jobs, kept apart:
 - **The graph is written by the core, never read by it.** The next event comes from rules and seeds. That keeps runs reproducible and the core fast.
 - **Small first.** The ontology grows with the steps, only with what the step needs. A YAML file and an in-memory graph (e.g. NetworkX) are enough; no
   graph database until a question needs one.
-- **It holds the truth,** so it stays on the night host with the rest of the hidden state. The company gets its own ontology later, from its own work.
+- **It holds the truth,** so it stays on the night host with the rest of the hidden state. ~~The company gets its own ontology later, from its own work.~~ Amended 2026-12-23: the ontology stays in the Matrix (`docs/architecture.md`).
 
 ## 3. Does it behave? A sketch
 [`matrix_core_sketch.py`](matrix_core_sketch.py): 40 pumps, four failure modes, day steps, 10 years, 20 seeds, invented numbers. It is not

@@ -152,6 +152,10 @@ Beyond that, the line between how the sim evolves and how the company evolves is
   outgrown the Excel log.
 
 ## Two ontologies and a bridge
+**Amendment 2026-12-23 (owner): the ontology stays in the Matrix.** There is one, `ontology/sim.yaml`. We do not write an `ontology/company.yaml`; if WaterCo ever builds a knowledge graph, it is
+WaterCo's own data. The bridge below lives on as "the window" in `docs/architecture.md`. The text under this line is kept as it was. **Open for the owner:** the idea for chapter 4, that WaterCo discovers
+it already has an ontology.
+
 - **[sim] [for ch. 4]** **They are already emerging.** Nobody designed them; they came out of the work. Write them down once, from
   what exists, not from a blank page.
 - **Company ontology** (`ontology/company.yaml`): what WaterCo knows about itself — site → area → unit → asset, asset types,

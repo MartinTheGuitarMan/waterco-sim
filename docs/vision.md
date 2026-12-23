@@ -115,6 +115,8 @@ A part can be taken out, tested alone and replaced without opening the others. T
 | **Person** | what pump maintenance is, how people learn | role, shift, who works with whom | how good Leif is, whether he tells | he heard it and said nothing |
 
 ### Rules that hold it together
+**A company may do what it likes. Physics always wins** (owner, 2026-12-23).
+
 1. **Model and enable. Never interfere.** No help, no punishment, no advice nobody asked for.
 2. **It adds up.** Conservation is checked in every step, also for engines somebody else wrote.
 3. **Rules and chance decide, never a language model.** A run works with every model switched off.

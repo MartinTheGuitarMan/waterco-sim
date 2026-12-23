@@ -24,3 +24,8 @@ Present: Sara Lindqvist (lead), Johan "Jocke" Bergström (on call), Viktor Nyber
 ## Notes
 - The approval came with an explicit "good job" to the team.
 - This is also a sim incident (`JOURNAL.md`): the on-call logic had no safety rule.
+
+## Amendment, 2026-12-23
+Viktor has corrected himself (`decisions/2026-12-23-viktor-coffee.md`): he wrote the entry on WO-00008, not Copilot, and he cannot swear that the seal was the cause. For the
+root cause analysis (action 6), the cause is open; only the symptoms stand. Action 4, Maria's review of Copilot-written work orders, was partly based on
+the earlier account; whether it stays is the manager's to decide.

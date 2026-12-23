@@ -3,6 +3,11 @@
 The company's story, one short entry per sim month or chapter: what happened, what broke, what was learned.
 Newest first. Details live in `reports/`, decisions in `decisions/`.
 
+## 2027, before sim week 4 — Coffee at BS4
+The maintenance manager kept a promise and sat on Leif's crate. Pump 2, the one everybody says sounds off, has always sounded like that. Pump 1 felt a little
+different under the hand, and nobody claimed to know why. Leif keeps a hand on it and may act on his own judgement, as long as he tells two people
+afterwards. And he agreed to take Viktor along, on his own terms.
+
 ## 2027, sim week 2 — The chlorine pump waited for the day shift *(sim incident)*
 Line 2's hypochlorite dosing pump lost flow in the evening. The on-call engineer did what the mandate said: the pump ran, the spare was
 cheap, so it waited for the day shift. The mandate covered cost and said nothing about safety. The debrief blamed the paperwork, not the

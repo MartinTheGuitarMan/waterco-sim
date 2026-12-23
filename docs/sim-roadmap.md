@@ -230,3 +230,15 @@ Beyond that, the line between how the sim evolves and how the company evolves is
 - **[sim]** **Engineering picks up its own work.** Inbox items and decisions addressed to engineering are picked up from the repo and
   built automatically, without the owner relaying them to Code: a scheduled pass reads new items, plans, builds on a branch with tests
   green, and leaves the result for the owner's go. Rules as now: one change at a time, nothing pushed to `main` without the owner.
+
+## Someday: WaterCo for people who are not technical
+A note, not a plan (owner, 2026-12-23). Nothing here starts before the core is done.
+- **What it is:** a morning report, people to talk to, and decisions with consequences next week. Nobody has to learn a tool. Test: could Leif use it?
+- **In this order:** (1) the core, so decisions have consequences, (2) an AI plugin: talk and decide from the assistant people already use, with the sim running somewhere else,
+  (3) a 3D world to walk into, one room first (BS4).
+- **Sound before graphics.** Pump sounds made from the sim's own vibration values, so a pump that is not right can be heard and not just read about.
+- **Missing today:** decisions are turned into files by hand, the sim cannot act on them, and setup takes a night host and a terminal. Theirs should be a link.
+
+## The first run is the debug run
+The owner's view, 2026-12-23. This run finds what is not realistic, and the core is changed while it goes. When the core is done, a clean run can start from week 1 on finished
+physics. This run is then kept as it was, story and mistakes included. When, and whether the people remember anything, is for the owner to decide.

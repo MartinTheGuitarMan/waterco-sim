@@ -275,3 +275,75 @@ TLDR: Built one list of what changes in the sim and from which week, because the
 **Result.** Replay digests of sim weeks 1, 2 and 3 are the same as before (seed 11).
 **Read honestly.** A test caught that the refusal would have ended as a normal skip, because its message holds the word "already" and the launcher looks for that word; it now ends as an error. The first night has no memory of the list, so that one night accepts it as it stands.
 **Decision.** Next is the company's facts out of the code, then matrix core step 1.
+
+
+## 2026-12-22: company facts out of the code (build session)
+TLDR: Moved WaterCo's own facts into two files the maintenance manager can edit, because the owner decided the sim's code holds no company facts; nothing in the story changed.
+**Built.** `org/how-we-work.csv` and `org/crew.csv`, read by `wpc.company`; a new value is a new line with a later week. The night refuses a file that would change a finished week.
+**Result.** Same history: the replay digests of sim weeks 1 to 3 and all their report files are byte for byte the same.
+**Read honestly.** Only what the item listed, plus who takes which kind of job and who walked the plant. `org/characters.md` and `org/criticality.csv` are company files too, but an edit there still changes finished weeks.
+One line in the incident texts lost a name ("a tech caught it").
+**Decision.** Matrix core step 1 next.
+
+
+## 2026-12-22: matrix core step 1, pumps age and PM works (build session)
+TLDR: Pumps now wear with age and a preventive job takes age off, because until now PM did nothing to the pump and MTBF was an input.
+**Built.** `wpc.core`, `ontology/sim.yaml` with its check, start week 4 on the list of dated changes. Checks first, in `decisions/matrix-core-step-1-acceptance.md`; all passed at the first run and nothing was tuned after they were set.
+**Result.** Core alone, 34 pumps, 5 years, 10 seeds: 91 failures a year with PM every 90 days, 135 without, more in 10 of 10 seeds. Cutting PM saves 41 ± 3 crew hours in the first quarter;
+in years 4 and 5 it costs 20 ± 16 hours a year instead. In the limit the rate is today's 4.25 per pump-year within 5 %. One pump over 1,500 days: 7.74 failures here, 7.72 with surpyval, the library under RePyability.
+Replay digests and report files of sim weeks 1 to 3 are the same.
+**Read honestly.** The parameters were picked so that a 90-day PM is worth having, so this shows what the core can do, not what pumps do. A 15 % share of badly done jobs is a guess.
+Source 4 (Kijima 1989) and source 5 (Doyen and Gaudoin 2006) are not open in full. Read instead: their abstracts, and Lindqvist's review (arXiv 0708.0362), which gives Kijima's model II as a factor times the age just before the repair. That is what is built.
+The independent check needs `surpyval`, which is not a dependency: `uv run --with surpyval pytest tests/test_core.py -k test_8`.
+**Decision.** Step 2 next.
+
+
+## 2026-12-22: matrix core step 2, defects can be noticed (build session)
+TLDR: People can now see a defect before it fails and an early repair is cheaper, because until now every fault ran its full course.
+**Built.** Rounds, sights, reports and false reports in `wpc.core`, signs in `ontology/sim.yaml`, the rounds of the day in `org/how-we-work.csv`. Checks first, in `decisions/matrix-core-step-2-acceptance.md`.
+**Result.** All checks pass, nothing tuned. The numbers are in the pull request. Sim weeks 1 to 3 are unchanged.
+**Read honestly.** Check 2c was written too simply: a false report about a pump that does have a defect is not false, so the measured rate lies under 2 % of rounds and the test allows for it on the low side.
+How visible each mode is, is a guess. The log still counts a false report and an early repair as a failure, since that is how WaterCo counts; the truth side does not. How to count is the company's.
+**Decision.** Step 3 next.
+
+
+## 2026-12-22: matrix core step 3, a real person does the work (build session)
+TLDR: A job now waits until someone with the trade is at work, free and there, and how long and how well it is done depends on them, because until now the repair came first and a name was drawn afterwards.
+**Built.** Jobs with states, shifts, travel, absence, other work and call-outs in `wpc.core`; true traits in `ontology/people.csv` (a proposal for the owner); `docs/design/traced-week.md` to mark. Checks first, in `decisions/matrix-core-step-3-acceptance.md`.
+**Result.** All checks pass at the first run, nothing tuned. Mechanical jobs by Leif only: 7.0 hours per bearing, 6 % done badly, 86 failures a year. By Pelle only: 5.4 hours, 25 %, 93.
+Jobs waiting, by quarter: full crew 0.3, 0.5, 0.6, 0.6; one tech per trade with 90 % other work 12, 32, 38, 45. Sim weeks 1 to 3 are unchanged.
+**Read honestly.** With the full crew there is hardly any queue, because half a day on 34 pumps is plenty; whether half is right is the owner's to say. The traits and the travel times are guesses.
+Weekends count as ordinary days for the on-call rule, as before: it can say "next day shift" on a Friday, and nobody comes until Monday.
+**Decision.** Step 4 next.
+
+
+## 2026-12-22: matrix core step 4, parts and waiting (build session)
+TLDR: A repair now needs its part, and an empty shelf means waiting for the supplier, because until now every part was always there.
+**Built.** Shelf, orders, promises and true lead times in `wpc.core`; what is kept on the shelf in `org/spares.csv`; "Waiting for parts" in the shift report. Checks first, in `decisions/matrix-core-step-4-acceptance.md`, with one amendment made after a first look at the deliveries and before any check was run.
+**Result.** All checks pass. No motor on the shelf against one: 585 pump-days out of service a year against 330 (77 % more), failures 85 against 88. Sim weeks 1 to 3 are unchanged.
+**Read honestly.** Parts now dominate the downtime: without step 4 it was 26 pump-days a year. Nearly all of it is motors: eight burn out a year, a new one takes 40 to 110 days, and one is kept.
+With two, three and four kept (5 seeds), windings cost 148, 31 and 13 pump-days a year. The lead times and the level are both guesses, so this says how the sim behaves, not what WaterCo should buy. That is the company's to find and decide.
+The failures check passed at 4.1 % against a limit of 5 %: pumps that stand still do not wear.
+**Decision.** Step 5 next.
+
+
+## 2026-12-22: matrix core step 5, causes that come back (build session)
+TLDR: A pump can now carry a root cause that wears its new parts out twice as fast until somebody removes it, because until now every repair solved the problem for good; one check of the design, DuPont's puzzle, is not shown.
+**Built.** Three causes in `ontology/sim.yaml`, how they come and go in `wpc.core`, and the graph of what truly happened in `wpc.graph` (in memory, written after the fact, never read by the core). Checks first, in `decisions/matrix-core-step-5-acceptance.md`.
+**Result.** With the cause left in, the next seal defect comes after 154 days on average; with it removed, 335 (60 pairs; the check itself ran 200, every pair sooner). About 102 failures a year against 88 without causes. Sim weeks 1 to 3 are unchanged.
+**Not shown: check 3, DuPont's puzzle.** A stretched crew that inspects every pump first came out better than one that does not, on both measures set in advance: over two years about 172 failures against 205, and 738 pump-days out of service against 993 (10 seeds).
+Looking closer at three seeds: with inspections first, repairs fall from 84 to 50 a year, PM stops, and the jobs left open at the end go from about 60 to 135. So the work does pile up, but the measures do not see it.
+Two likely reasons: a leaking or blocked pump nobody repairs cannot fail again and does not count as out of service, and a pump that stops is always repaired by call-out, however tired the crew is.
+The test is kept as written and marked as failing. Nothing was tuned, and the measures were not changed after the fact.
+**Read honestly.** The first run of check 5 stopped on a fault in the test (other defects had begun before they were held back); the setup was fixed, the limit was not touched. All numbers are invented, and nobody at WaterCo removes a cause on purpose yet.
+**Decision.** All five steps are built. Whether call-outs should wear people out, and whether an unrepaired leak should count as downtime, goes to the owner.
+
+
+## 2026-12-23: pump control as a company fact, and wear from starts (build session)
+TLDR: Which pump runs is now WaterCo's to decide in its own files, and every start wears seals and windings a little, because both were added to the queue today.
+**Built.** The pump rule, planned swaps and backwash times in `org/how-we-work.csv` with today's values; start weights in `ontology/sim.yaml`; `core-1-starts` on the list of dated changes, sim week 4. Checks first, in `decisions/2026-12-23-pump-control-and-starts-acceptance.md`.
+**Result.** All checks pass, nothing tuned. Ten starts a day against none, per year over all pumps: seal defects 36 against 20, windings 12 against 9, blockages 43 against 45. Sim weeks 1 to 3 are unchanged.
+**Read honestly.** The weights are guesses. Raw water pumps start about nine times a day in the sim and the station pumps hardly ever, so starts matter at the intake and almost nowhere else.
+The standby pumps at the stations still never run; the file now says so, and it is for the company to notice. Wear from standing still is not built.
+`docs/design/traced-week.md` was made again, since the physics behind it changed.
+**Decision.** The queue is empty except for the company register, which is on hold.

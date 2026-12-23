@@ -13,7 +13,7 @@ KINDS = {
     "copilot_down": ("The local Copilot model server failed; the rules Copilot answered instead.",
                      "The Copilot helper was off sick overnight; the technicians wrote their own entries and nobody noticed until morning."),
     "copilot_rejected": ("The local Copilot gave answers that failed validation; the rules Copilot answered instead.",
-                         "The Copilot suggested something unreadable. Maria caught it before it reached the log."),
+                         "The Copilot suggested something unreadable. A tech caught it before it reached the log."),
     "night_error": ("The night run crashed with an error; the week did not advance.",
                     "The night run stalled and the morning report never came. IT is looking into it."),
 }

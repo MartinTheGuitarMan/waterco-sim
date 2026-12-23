@@ -3,7 +3,7 @@ import random
 import statistics
 from pathlib import Path
 
-from wpc import assets, world, worklog
+from wpc import company, assets, world, worklog
 
 ORG = Path(__file__).resolve().parent.parent / "org"
 DROP = (ORG / "asset-dropdown.txt").read_text().split()
@@ -35,7 +35,7 @@ def test_cast_comes_from_the_file():
 def test_fields_dropdown_and_links_to_faults():
     res, rows, sides = sim_log()
     assert rows and worklog.validate_log(rows, DROP) == []
-    assert all(set(r) - {"_onset_h"} == set(worklog.FIELDS) for r in rows)
+    assert all(set(r) - {"_onset_h"} == set(company.LOG_COLUMNS) for r in rows)
     assert worklog.validate_timing(sides) == []
     corr = [s for s in sides if s["kind"] == "corrective"]
     repaired = [e for e in res.truth if e["repair_h"] is not None and e["repair_h"] <= res.t[-1]]

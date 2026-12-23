@@ -6,19 +6,18 @@ Time is a parameter: run(start, hours, step_min). Pacing against the wall clock 
 import csv
 import math
 import random
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 
 import numpy as np
 
-from . import assets
+from . import assets, company, core
 
 MEAN_DEMAND = 1000.0   # m3/h
 PEAK_CAP = 1500.0      # m3/h
 HL_Q = 500.0           # high-lift pump, nominal m3/h
 RW_Q = 800.0           # raw water pump, nominal m3/h
 VMAX = 24000.0         # storage across reservoirs and tower, m3
-SETPOINT = 0.60
 SHARES = [0.17, 0.12, 0.10, 0.16, 0.11, 0.12, 0.22]  # booster station shares of demand
 
 # per pump and year; trips = pump unavailable when the fault has fully developed
@@ -56,18 +55,20 @@ class Pump:
     rng: random.Random
     hours: float = 0.0
     running: bool = False
+    starts: int = 0
     fault: dict = None
     next_onset: float = 0.0
+    defects: dict = field(default_factory=dict)  # filled by the matrix core from its start week
 
-    def sev(self, t, name=None):
-        f = self.fault
-        if not f or (name and f["type"] != name):
+    def sev(self, t, name):
+        f = self.fault if self.fault and self.fault["type"] == name else self.defects.get(name)
+        if not f:
             return 0.0
         return min(1.0, max(0.0, (t - f["onset"]) / f["dur"]))
 
     def tripped(self, t):
-        f = self.fault
-        return bool(f and FAULTS[f["type"]]["trips"] and t >= f["onset"] + f["dur"])
+        ongoing = [(self.fault["type"], self.fault)] if self.fault else []
+        return any(FAULTS[m]["trips"] and t >= f["onset"] + f["dur"] for m, f in ongoing + list(self.defects.items()))
 
     def capmult(self, t):
         return 1 - 0.30 * self.sev(t, "blockage") - 0.08 * self.sev(t, "seal") - 0.10 * self.sev(t, "bearing")
@@ -114,13 +115,16 @@ def _pumps(seed):
 
 
 def run(seed=1, start=datetime(2027, 1, 4), hours=168, step_min=5, faults=True,
-        reactive_repair=True, forced=None, record_every=1, fault_assets=None, repair_delay=None):
+        reactive_repair=True, forced=None, record_every=1, fault_assets=None, repair_delay=None, co=None, dated=None, cast=None):
     """Simulate. forced = {asset_id: (from_hour, to_hour)} holds a pump tripped (for tests and drills).
     fault_assets = a set of asset ids: only these can get faults (a clean experiment on one pump).
-    repair_delay = optional function(asset_id, fault_type, fail_hour, base_delay_h) -> delay in hours (an on-call decision)."""
-    forced = forced or {}
+    repair_delay = optional function(asset_id, fault_type, fail_hour, base_delay_h) -> delay in hours (an on-call decision).
+    dated = the list of dated changes; the matrix core starts where it says. Without it the first, constant fault process runs throughout."""
+    forced, co = forced or {}, co or company.load()
     dt = step_min / 60.0
     res = Result(start, step_min, record_every)
+    res.company = co
+    res.core_from, res.pms, res.checks, res.core = core.start_h(dated, 1), [], [], None
     noise = np.random.default_rng(seed)
     pumps = _pumps(seed)
     by_type = {}
@@ -133,17 +137,39 @@ def run(seed=1, start=datetime(2027, 1, 4), hours=168, step_min=5, faults=True,
     stations = {}
     for p in by_type["booster pump"]:
         stations.setdefault(p.asset_id.split("-")[2], []).append(p)
-    V = SETPOINT * VMAX
+    setpoint, week = co.fact("storage setpoint (share)"), 0
+    keys = {"running first": lambda p: not p.running, "duty first": lambda p: p.duty != "duty", "fewest hours": lambda p: p.hours}
+
+    def control(t):
+        return (co.fact("which pump runs", t), co.fact("days between pump swaps", t), co.fact("backwash starts (hour)", t), co.fact("backwash length (hours)", t))
+    rule, swap_days, wash_starts, wash_h = control(0.0)
+    V = setpoint * VMAX
     n_steps = int(round(hours / dt))
+    mc = None
 
     def out(p, t):
         a, b = forced.get(p.asset_id, (None, None))
-        return (a is not None and a <= t < b) or p.tripped(t)
+        return (a is not None and a <= t < b) or p.tripped(t) or (mc is not None and mc.at_work(p, t))
 
     for k in range(n_steps):
         t = k * dt
         ts = start + timedelta(hours=t)
-        for p in pumps:
+        if t // 168 != week:
+            week = t // 168
+            setpoint = co.fact("storage setpoint (share)", t)
+            rule, swap_days, wash_starts, wash_h = control(t)
+        if t >= res.core_from and faults:
+            if mc is None:
+                mc = core.Core(pumps, seed, res.truth, co=co, repair_delay=repair_delay, start=t, cast=cast,
+                               starts={s: core.start_h(dated, s) for s in core.STEPS},
+                               installed={r["asset_id"]: int(r["installed"]) for r in assets.build() if r["installed"]})
+                res.pms, res.checks, res.core = mc.pms, mc.checks, mc
+                for i, p in enumerate(pumps):
+                    if p.fault:
+                        mc.adopt(i, p.fault, next(e for e in reversed(res.truth) if e["asset_id"] == p.asset_id))
+                        p.fault = None
+            mc.step(t, dt)
+        for p in pumps if mc is None else ():
             if p.fault and t >= p.fault["repair"]:
                 p.fault = None
                 p.next_onset = t + p.rng.expovariate(total_rate) if p.next_onset != math.inf else math.inf
@@ -161,11 +187,18 @@ def run(seed=1, start=datetime(2027, 1, 4), hours=168, step_min=5, faults=True,
                                   "repair_h": None if repair == math.inf else round(repair, 2)})
 
         dem = demand(ts) * (1 + 0.02 * noise.standard_normal())
-        target = max(0.0, dem + (SETPOINT * VMAX - V) / 6.0)
+        target = max(0.0, dem + (setpoint * VMAX - V) / 6.0)
+
+        swap = swap_days > 0 and k > 0 and int(t // (24 * swap_days)) != int((t - dt) // (24 * swap_days))
+        order = [keys[r] for r in rule if not (swap and r == "running first")]
+
+        def rank(p):
+            """Whose turn it is, by the company's rule. At a planned swap the running pump gets no priority."""
+            return tuple(f(p) for f in order)
 
         def dispatch(group, want, nominal):
             avail = [p for p in group if not out(p, t)]
-            avail.sort(key=lambda p: (not p.running, p.hours))
+            avail.sort(key=rank)
             flows, left = {}, want
             for p in avail:
                 q = min(nominal * p.capmult(t), left) if left > 1 else 0.0
@@ -198,11 +231,11 @@ def run(seed=1, start=datetime(2027, 1, 4), hours=168, step_min=5, faults=True,
         for sid, group in stations.items():
             share = SHARES[int(sid[2:]) - 1]
             n_duty = sum(1 for p in group if p.duty == "duty")
-            avail = sorted([p for p in group if not out(p, t)], key=lambda p: (not p.running, p.hours))
+            avail = sorted([p for p in group if not out(p, t)], key=rank)
             for j, p in enumerate(avail):
                 loads[p.asset_id] = 0.6 * (dem * share / 1000.0) if j < n_duty else 0.0
         h = ts.hour + ts.minute / 60
-        backwash = (h % 12) < 0.34
+        backwash = any(0 <= h - s < wash_h for s in wash_starts)
         for p in pumps:
             if p.kind == "dosing pump":
                 loads[p.asset_id] = 0.5 if not out(p, t) else 0.0
@@ -211,6 +244,7 @@ def run(seed=1, start=datetime(2027, 1, 4), hours=168, step_min=5, faults=True,
 
         for p in pumps:
             load = min(1.0, max(0.0, loads.get(p.asset_id, 0.0)))
+            p.starts += load > 0.02 and not p.running
             p.running = load > 0.02
             if p.running:
                 p.hours += dt

@@ -9,16 +9,15 @@ from pathlib import Path
 
 import numpy as np
 
-from . import walkdown
+from . import company, walkdown
 
-CFG = {"t3_weeks": 2, "t4_weeks": 4}
 T3 = ["Tier 3 due. Agenda in `inbox/`.",
-      "Tier 3 is still due. Sara has added two items to the agenda.",
-      "Tier 3 is overdue. Sara and Jocke both ask for ten minutes this week.",
-      "Tier 3 is overdue and Sara has raised it three times. The plant runs on defaults meanwhile."]
+      "Tier 3 is still due. {engineers[0]} has added two items to the agenda.",
+      "Tier 3 is overdue. {all_engineers} ask for ten minutes this week.",
+      "Tier 3 is overdue and {engineers[0]} has raised it three times. The plant runs on defaults meanwhile."]
 T4 = ["Tier 4 due. Agenda in `inbox/`.",
-      "Tier 4 is still due. Annika is asking again.",
-      "Tier 4 is overdue. Annika has put the review in the board calendar.",
+      "Tier 4 is still due. {ceo} is asking again.",
+      "Tier 4 is overdue. {ceo} has put the review in the board calendar.",
       "Tier 4 is overdue and the board has noticed. The plant runs on defaults meanwhile."]
 
 
@@ -37,15 +36,18 @@ def facts(res, rows, sides, week):
     logged = [(r, s) for r, s in zip(rows, sides) if lo <= s["logged_h"] < hi]
     return dict(week=week, lo=lo, hi=hi, steps=int(m.sum()), short_steps=int((short > 1).sum()),
                 delivered=float(1 - short.sum() / max(dem.sum(), 1e-9)), min_storage=float(stor.min()) if m.any() else 0.0,
-                trips=sorted(trips, key=lambda x: x["hour"]), still=still, logged=logged)
+                trips=sorted(trips, key=lambda x: x["hour"]), still=still, logged=logged,
+                parts=res.core.waiting_for_parts() if res.core is not None and res.core.on(4, lo) else None)
 
 
-def reminders(week, last_t3, last_t4, inbox_above, skipped3=0, skipped4=0, cfg=CFG):
-    out = []
-    if inbox_above or week - last_t3 >= cfg["t3_weeks"]:
-        out.append(T3[min(skipped3, len(T3) - 1)])
-    if week - last_t4 >= cfg["t4_weeks"]:
-        out.append(T4[min(skipped4, len(T4) - 1)])
+def reminders(week, last_t3, last_t4, inbox_above, skipped3=0, skipped4=0, co=None):
+    out, co, h = [], co or company.load(), 168.0 * week
+    rota = co.fact("on-call rota", h)
+    who = dict(engineers=rota, all_engineers=" and ".join(rota) + (" both" if len(rota) == 2 else ""), ceo=(co.names(h, "CEO") or ["The CEO"])[0])
+    if inbox_above or week - last_t3 >= co.fact("weeks between tier 3 meetings", h):
+        out.append(T3[min(skipped3, len(T3) - 1)].format(**who))
+    if week - last_t4 >= co.fact("weeks between tier 4 meetings", h):
+        out.append(T4[min(skipped4, len(T4) - 1)].format(**who))
     return out
 
 
@@ -108,6 +110,9 @@ def render(f, start, rem, lint, decisions=None, spend_line=None, note=None):
     L += [f"- {x['asset_id']}: still out of service since {iso(x['since'])}" for x in f["still"]]
     if not f["trips"] and not f["still"]:
         L.append("- none")
+    if f.get("parts") is not None:
+        L += ["", "## Waiting for parts"]
+        L += [f"- {a}: {part}, " + (f"the supplier promised {iso(due)[:10]}" if due else "not ordered") for a, part, due in f["parts"]] or ["- none"]
     L += ["", f"## Maintenance log, entries written this week: {len(f['logged'])}"]
     for r, s in f["logged"]:
         parts = [r[k] for k in ("symptom", "cause", "fix", "spares") if r[k]]
@@ -145,13 +150,13 @@ def verify(text, f):
     return bad
 
 
-def write_weekly(res, rows, sides, week, outdir, root, chapter=1, last_t3=0, last_t4=0, skipped3=0, skipped4=0, cfg=CFG,
-                 decisions=None, extra_inbox=None, spend_line=None):
+def write_weekly(res, rows, sides, week, outdir, root, chapter=1, last_t3=0, last_t4=0, skipped3=0, skipped4=0,
+                 decisions=None, extra_inbox=None, spend_line=None, notes=()):
     f = facts(res, rows, sides, week)
     above = inbox_above_mandate(Path(root) / "inbox") or (extra_inbox is not None and inbox_above_mandate(extra_inbox))
     mine = [d for d in (decisions or []) if f["lo"] <= d["hour"] < f["hi"]]
-    text = render(f, res.start, reminders(week, last_t3, last_t4, above, skipped3, skipped4, cfg), lint_docs(root, chapter), mine, spend_line,
-                  walkdown_note(week, root))
+    text = render(f, res.start, reminders(week, last_t3, last_t4, above, skipped3, skipped4, res.company), lint_docs(root, chapter), mine, spend_line,
+                  "\n\n".join(x for x in (walkdown_note(week, root), *notes) if x))
     start = res.start + timedelta(hours=f["lo"])
     iso = start.isocalendar()
     path = Path(outdir) / f"{iso[0]}-W{iso[1]:02d}.md"

@@ -18,6 +18,8 @@ manager has to decide something. Nobody tells him what was right.
 [`reports` branch](https://github.com/MartinTheGuitarMan/waterco-sim/tree/reports).
 <!-- status:end -->
 
+**WaterCo is the first company to run on the Maintenance Matrix** (a working name): the part underneath that knows how things wear, how work gets done and what it costs, and nothing at all about WaterCo.
+
 ## Postpone the PM yourself
 
 You need [uv](https://docs.astral.sh/uv/). It takes a few seconds, with no AI and no internet once it is installed.
@@ -81,7 +83,7 @@ More: [how it works](docs/how-it-works.md) · [architecture](docs/architecture.m
 
 ## Where it is going
 
-**A platform where anyone can build a plant and its people, run it for years, and see what maintenance decisions lead to.** WaterCo is the first company on it. When a second one, in another industry, runs
+**A platform where anyone can build a plant and its people, run it for years, and see what maintenance decisions lead to.** That is the Maintenance Matrix. When a second company, in another industry, runs
 without a change underneath, it is a platform. Until then it is a simulation with big plans. [The vision](docs/vision.md)
 
 ## What it cannot do

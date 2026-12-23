@@ -43,7 +43,27 @@ Five parts. Each knows only what it needs.
 
 A decision goes back in as a dated change in the company's files, and counts from the next week.
 
-### Decoupled as far as possible (owner, 2026-12-23)
+### The platform is components (owner, 2026-12-23)
+Decouplable as far as possible: take what you need, leave the rest, swap what you do not like. The target, not today's state:
+
+| Component | What it gives | Without it |
+|---|---|---|
+| **Core** | laws, ageing, work, time | nothing runs; the only one everybody needs |
+| **Physics engines** | water now, others later | things still age and fail, but nothing flows |
+| **People** | skills, habits, learning, shifts | jobs are done by a standard crew |
+| **Company package** | a plant, a crew, a problem | bring your own |
+| **Methods** | TPM, reliability engineering and others as skill files | the company works as it always has |
+| **Cast** | AI voices for the people | reports and decisions without conversations |
+| **Data outlets** | log, historian, files, later industrial protocols | read the files of the run |
+| **Views** | reports, dashboard, map, 3D | build your own |
+| **Study kit** | seeds, healthy twins, truth to score against | play without measuring |
+
+Two examples: a researcher takes core, people and study kit, and no cast or views. A maintenance team takes everything and builds only its own package.
+
+- **Each component says** what it needs, what it gives and its version, and has a simple stand-in, so the rest works without it.
+- **Still one repository** until somebody outside wants a single component. Splitting it earlier only costs time.
+
+### Underneath: where the parts meet
 A part can be taken out, tested alone and replaced without opening the others. They meet only at these places:
 
 | Between | What crosses, and nothing else |

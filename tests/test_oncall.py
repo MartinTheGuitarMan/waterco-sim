@@ -2,9 +2,13 @@ import copy
 import statistics
 from pathlib import Path
 
-from wpc import oncall, report, world, worklog
+from wpc import changes, oncall, report, world, worklog
 
 CAST = worklog.load_cast()
+
+
+NEVER = changes.Changes({"oncall-safety": 10**6})
+ALWAYS = changes.Changes({"oncall-safety": 1})
 
 
 def call(oc, ftype, t, asset="WC1-PL-HL-HLP01", base=20.0):
@@ -93,10 +97,10 @@ DOSING = "WC1-PL-L2-DOS02"
 
 
 def test_week_2_case_is_rejected():
-    old = oncall.OnCall(11, safety_from=float("inf"))  # the rule as it was in week 2
+    old = oncall.OnCall(11, dated=NEVER)  # the rule as it was in week 2
     call(old, "seal", 234.7, DOSING)
     assert old.decisions[0]["action"] == "book it for the next day shift"
-    assert any("safety" in p for p in oncall.check_decisions(old.decisions, safety_from=0))
+    assert any("safety" in p for p in oncall.check_decisions(old.decisions, dated=ALWAYS))
 
 
 def test_safety_assets_are_acted_on_at_once():
@@ -114,7 +118,7 @@ def test_safety_assets_are_acted_on_at_once():
 
 def test_safety_gate_leaves_the_rest_alone():
     for asset, hours in (("WC1-PL-HL-HLP01", (10, 234, 400, 600)), (DOSING, (10, 234, 335))):
-        new, old = oncall.OnCall(7), oncall.OnCall(7, safety_from=float("inf"))
+        new, old = oncall.OnCall(7), oncall.OnCall(7, dated=NEVER)
         for t in hours:
             for ft in worklog.TYPES:
                 assert call(new, ft, t, asset) == call(old, ft, t, asset)

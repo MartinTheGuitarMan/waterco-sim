@@ -267,3 +267,11 @@ TLDR: Built the rules that let engineering find its own work and check a branch 
 **Built (branch `eng/pickup`).** `inbox/engineering/` with its format, `docs/engineering-pass.md`, `wpc.pickup next` (what to build) and `wpc.pickup guard` (may it leave), checks set first in `decisions/2026-12-22-engineering-pickup-acceptance.md`.
 **Read honestly.** The guard refuses this very branch, because it touches the guard itself; that is by design, and the owner reads it instead. The guard catches mistakes, not a hostile session.
 **Decision.** Waits for the owner: merge, a standing OK to push `eng/*`, branch protection on GitHub, and the schedule.
+
+
+## 2026-12-22: dated changes (build session)
+TLDR: Built one list of what changes in the sim and from which week, because the matrix core goes live step by step and must never rewrite a reported week.
+**Built.** `decisions/dated-changes.csv`, `wpc.changes`, and a refusal in the night run; the on-call safety rule moved onto the list. Checks first, in `decisions/2026-12-22-dated-changes-acceptance.md`.
+**Result.** Replay digests of sim weeks 1, 2 and 3 are the same as before (seed 11).
+**Read honestly.** A test caught that the refusal would have ended as a normal skip, because its message holds the word "already" and the launcher looks for that word; it now ends as an error. The first night has no memory of the list, so that one night accepts it as it stands.
+**Decision.** Next is the company's facts out of the code, then matrix core step 1.

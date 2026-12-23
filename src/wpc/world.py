@@ -137,6 +137,11 @@ def run(seed=1, start=datetime(2027, 1, 4), hours=168, step_min=5, faults=True,
     for p in by_type["booster pump"]:
         stations.setdefault(p.asset_id.split("-")[2], []).append(p)
     setpoint, week = co.fact("storage setpoint (share)"), 0
+    keys = {"running first": lambda p: not p.running, "duty first": lambda p: p.duty != "duty", "fewest hours": lambda p: p.hours}
+
+    def control(t):
+        return (co.fact("which pump runs", t), co.fact("days between pump swaps", t), co.fact("backwash starts (hour)", t), co.fact("backwash length (hours)", t))
+    rule, swap_days, wash_starts, wash_h = control(0.0)
     V = setpoint * VMAX
     n_steps = int(round(hours / dt))
     mc = None
@@ -151,6 +156,7 @@ def run(seed=1, start=datetime(2027, 1, 4), hours=168, step_min=5, faults=True,
         if t // 168 != week:
             week = t // 168
             setpoint = co.fact("storage setpoint (share)", t)
+            rule, swap_days, wash_starts, wash_h = control(t)
         if t >= res.core_from and faults:
             if mc is None:
                 mc = core.Core(pumps, seed, res.truth, co=co, repair_delay=repair_delay, start=t, cast=cast,
@@ -182,9 +188,16 @@ def run(seed=1, start=datetime(2027, 1, 4), hours=168, step_min=5, faults=True,
         dem = demand(ts) * (1 + 0.02 * noise.standard_normal())
         target = max(0.0, dem + (setpoint * VMAX - V) / 6.0)
 
+        swap = swap_days > 0 and k > 0 and int(t // (24 * swap_days)) != int((t - dt) // (24 * swap_days))
+        order = [keys[r] for r in rule if not (swap and r == "running first")]
+
+        def rank(p):
+            """Whose turn it is, by the company's rule. At a planned swap the running pump gets no priority."""
+            return tuple(f(p) for f in order)
+
         def dispatch(group, want, nominal):
             avail = [p for p in group if not out(p, t)]
-            avail.sort(key=lambda p: (not p.running, p.hours))
+            avail.sort(key=rank)
             flows, left = {}, want
             for p in avail:
                 q = min(nominal * p.capmult(t), left) if left > 1 else 0.0
@@ -217,11 +230,11 @@ def run(seed=1, start=datetime(2027, 1, 4), hours=168, step_min=5, faults=True,
         for sid, group in stations.items():
             share = SHARES[int(sid[2:]) - 1]
             n_duty = sum(1 for p in group if p.duty == "duty")
-            avail = sorted([p for p in group if not out(p, t)], key=lambda p: (not p.running, p.hours))
+            avail = sorted([p for p in group if not out(p, t)], key=rank)
             for j, p in enumerate(avail):
                 loads[p.asset_id] = 0.6 * (dem * share / 1000.0) if j < n_duty else 0.0
         h = ts.hour + ts.minute / 60
-        backwash = (h % 12) < 0.34
+        backwash = any(0 <= h - s < wash_h for s in wash_starts)
         for p in pumps:
             if p.kind == "dosing pump":
                 loads[p.asset_id] = 0.5 if not out(p, t) else 0.0

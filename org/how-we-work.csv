@@ -17,3 +17,7 @@ jobs for electrical techs,winding; dosing pump; blower,1,fault types and asset t
 walkdown team,"Sara Lindqvist and Amir Haddad, with Maria Ekström (instruments and analysers) and Johan ""Jocke"" Bergström (electrical and control)",1,who walked the plant in sim week 2
 operator rounds (hour and who),10 Nadia; 18 Erik; 2 Kent,1,walk the treatment plant every day; relief operators at weekends
 tech time on other work (share),0.5,1,the rest of the plant and the paperwork; what is left goes to the pumps in the register
+which pump runs,running first; fewest hours,1,a pump that runs keeps running until it is stopped; the standby pumps at the stations never get a turn
+days between pump swaps,0,1,0 means no planned swap
+backwash starts (hour),0; 12,1,
+backwash length (hours),0.34,1,

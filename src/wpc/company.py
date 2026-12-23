@@ -39,6 +39,9 @@ def _text(v):
     return v
 
 
+PUMP_RULES = ("running first", "duty first", "fewest hours")  # what the sim can follow
+
+
 def _log_fields(v):
     out = _names(v)
     if not {"entry_id", "asset_id", "time"} <= set(out) <= set(LOG_COLUMNS) or len(set(out)) != len(out):
@@ -53,6 +56,21 @@ def _rounds(v):
     return out
 
 
+def _pump_rule(v):
+    out = _names(v)
+    if not out or not set(out) <= set(PUMP_RULES):
+        raise ValueError
+    return out
+
+
+def _hours(v):
+    out = [float(x) for x in _names(v)]
+    if not out or any(not 0 <= h < 24 for h in out):
+        raise ValueError
+    return out
+
+
+_pump_rule.wants, _hours.wants = "one or more of " + ", ".join(PUMP_RULES), "hours from 0 to 24, separated by ;"
 _rounds.wants = "an hour and a name, separated by ;"
 _names.wants, _text.wants = "names separated by ;", "some text"
 _log_fields.wants = "entry_id, asset_id, time and any of " + ", ".join(LOG_COLUMNS)
@@ -65,6 +83,8 @@ KINDS = {
     "weeks between tier 3 meetings": _number(1, whole=True), "weeks between tier 4 meetings": _number(1, whole=True),
     "log fields": _log_fields, "jobs for electrical techs": _names, "walkdown team": _text,
     "operator rounds (hour and who)": _rounds, "tech time on other work (share)": _number(0, 0.99),
+    "which pump runs": _pump_rule, "days between pump swaps": _number(0, whole=True),
+    "backwash starts (hour)": _hours, "backwash length (hours)": _number(0, 24),
 }
 ROLES = ("engineer", "tech", "operator", "CEO", "left")
 

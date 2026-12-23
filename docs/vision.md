@@ -52,6 +52,7 @@ Decouplable as far as possible: take what you need, leave the rest, swap what yo
 | **Physics engines** | water now, others later | things still age and fail, but nothing flows |
 | **People** | skills, habits, learning, shifts | jobs are done by a standard crew |
 | **Company package** | a plant, a crew, a problem | bring your own |
+| **Theory** | general maintenance theory, as taught at a university: the shared ground and words for the rest | the core still runs, but nobody can look up why |
 | **Methods** | TPM, reliability engineering and others as skill files | the company works as it always has |
 | **Cast** | AI voices for the people | reports and decisions without conversations |
 | **Data outlets** | log, historian, files, later industrial protocols | read the files of the run |
@@ -62,6 +63,26 @@ Two examples: a researcher takes core, people and study kit, and no cast or view
 
 - **Each component says** what it needs, what it gives and its version, and has a simple stand-in, so the rest works without it.
 - **Still one repository** until somebody outside wants a single component. Splitting it earlier only costs time.
+
+### General maintenance theory (owner, 2026-12-23)
+"Like you study in uni." The same for every company, so it belongs to the Matrix. It is used in two ways that must not be mixed:
+1. **How things work** is built into the core: how failures come, what a repair does, what waiting costs. It acts whether anybody knows it or not.
+2. **What one ought to do** is a library: when to run to failure, how to choose a PM interval, how to plan. It acts only when somebody at the company has learned it and uses it. The Matrix
+   does not reward the book. If the advice is good, it shows in the pumps; if it does not, that is a finding to report.
+
+| Subject | In the core today |
+|---|---|
+| Failure and reliability: patterns, ageing, redundancy | ageing and random failures; standby pumps that fail to start missing |
+| Repair and maintainability | repair quality; access, weight and tools missing |
+| Strategies: run to failure, by calendar, by condition, by risk | calendar PM and finding faults early; the rest is for the company to choose |
+| Planning, spares and queues | parts, lead times and waiting; planned stops missing |
+| Causes and learning | causes that come back; people learning is queued |
+| Money over a lifetime | spend; life-cycle cost missing |
+| Safety and consequence | rules for critical assets; consequence for the water is queued |
+| Organisation and people | skill, shifts, travel; workload and morale missing |
+
+- The list doubles as a map of what the Matrix still lacks. A gap is filled when a company needs it.
+- One short page per subject, in our own words, with sources: what it says, where the Matrix uses it, which check shows it. No copied course material.
 
 ### Underneath: where the parts meet
 A part can be taken out, tested alone and replaced without opening the others. They meet only at these places:

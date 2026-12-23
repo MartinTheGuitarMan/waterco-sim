@@ -30,6 +30,23 @@ The grid in the [vision](vision.md) says which kinds of things there are; `ontol
 | Biology | almost empty: nights lower the quality of work. No tiredness, no bacteria. EPANET-MSX may help, not tried |
 | Psychology | fixed habits: care, noticing, telling. No learning (queued), no morale or trust |
 
+## Six questions for everything that happens
+**Amendment 2026-12-23 (owner):** what, who, when, where, how, why, plus our Matrix. Zachman's framework (1987 and later) uses the same six to describe a company on paper. Here the company runs,
+so the questions have true answers. The grid says what kinds of things exist; the six questions are asked of each thing that happens. They are not a third side of the grid.
+
+| Question | Example: a leaking seal |
+|---|---|
+| **What** | the asset and what is wrong with it |
+| **Where** | pump, station, zone |
+| **When** | began, noticed, repaired: three different times |
+| **Who** | who did the last job, who noticed, who was told |
+| **How** | the mechanism: fitted crooked, worn on one side |
+| **Why** | asked again and again; each answer may lie on another level of the grid |
+
+- **The test of the event graph:** for anything that happened, the Matrix can answer all six truthfully. A question it cannot answer shows what the core lacks. Today that is mostly *why* above
+  the physics.
+- **The company gets the same six questions,** but only the answers somebody noticed or wrote down. The difference between the two lists is what a root cause analysis has to work with.
+
 ## Where does a fact belong?
 1. **Is it the same at every company?** The Matrix.
 2. **Could the manager change it with a decision, or does the company believe it?** The package, company side.

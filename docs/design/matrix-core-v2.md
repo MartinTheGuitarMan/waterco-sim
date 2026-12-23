@@ -86,6 +86,10 @@ parts: noticing, deciding, waiting and working. Which states WaterCo formally *u
 
 ## 2c. The people
 The cast file stays the only source: the same sheet drives the meetings and the data.
+
+**Amendment 2026-12-23 (owner): general in the Matrix, individual in the package.** The Matrix says which traits exist and what they do to the work, the same for every company. Who
+has which traits belongs to WaterCo, or to any other company run later. The company side holds what the company believes; the hidden side holds what is true.
+
 - **Time.** Shifts, working hours, travel to stations, leave and sick days. One person does one job at a time.
 - **Skill per kind of work,** not one number. It sets the time a job takes, its quality and the chance of the right diagnosis. Leif hears a bearing early
   and writes "fixed"; Viktor writes well and needs help with the coupling. Doing and writing are separate traits.

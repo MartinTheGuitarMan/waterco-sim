@@ -30,6 +30,21 @@ The grid in the [vision](vision.md) says which kinds of things there are; `ontol
 | Biology | almost empty: nights lower the quality of work. No tiredness, no bacteria. EPANET-MSX may help, not tried |
 | Psychology | fixed habits: care, noticing, telling. No learning (queued), no morale or trust |
 
+## Four levels: from the general to one night
+**Amendment 2026-12-23 (owner):** companies are specialized instances of the Matrix.
+
+| Level | Example | Adds |
+|---|---|---|
+| **1. The Matrix** | pumps, bearings, people, work | what is the same everywhere |
+| **2. A kind of company** | water utility | which kinds of things it usually has: stations, dosing, customers |
+| **3. A company** | WaterCo | these pumps, these people, these decisions |
+| **4. A run** | WaterCo with one seed | this bearing, that night |
+
+- **A level may add and choose, never overrule.** A water utility can have dosing pumps; it cannot have its own version of how a bearing wears.
+- **Going down is getting specific, going up is learning.** Something seen in one run may be true for the company, for the kind of company, or for all. It moves up one level at a time, and each step
+  needs a check that can fail.
+- **Level 2 has no files yet, on purpose.** With one company, nobody can tell what is typical of a water utility and what is only WaterCo. The second company shows it.
+
 ## Six questions for everything that happens
 **Amendment 2026-12-23 (owner):** what, who, when, where, how, why, plus our Matrix. Zachman's framework (1987 and later) uses the same six to describe a company on paper. Here the company runs,
 so the questions have true answers. The grid says what kinds of things exist; the six questions are asked of each thing that happens. They are not a third side of the grid.

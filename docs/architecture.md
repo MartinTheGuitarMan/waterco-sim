@@ -33,6 +33,9 @@ The grid in the [vision](vision.md) says which kinds of things there are; `ontol
 ## Four levels: from the general to one night
 **Amendment 2026-12-23 (owner):** companies are specialized instances of the Matrix.
 
+> **A company is a specialized, instantiated knowledge graph of the Matrix's ontology.** The Matrix's rules make it live, and a run is what then happens.
+
+
 | Level | Example | Adds |
 |---|---|---|
 | **1. The Matrix** | pumps, bearings, people, work | what is the same everywhere |

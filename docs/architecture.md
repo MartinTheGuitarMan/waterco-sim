@@ -62,6 +62,22 @@ so the questions have true answers. The grid says what kinds of things exist; th
   the physics.
 - **The company gets the same six questions,** but only the answers somebody noticed or wrote down. The difference between the two lists is what a root cause analysis has to work with.
 
+## Graphs keep it together
+**Amendment 2026-12-23 (owner):** graphs are a key method. Four of them, joined by using the same name for the same thing in all four:
+
+| Graph | Says | Belongs to | Today |
+|---|---|---|---|
+| **What can be** | a pump has a bearing, a bearing needs a part and a skill | Matrix | `ontology/sim.yaml` |
+| **What is** | this pump feeds that zone, she works that shift | package, one for each side: believed and true | tables, no links between them; the pipe network comes with WNTR |
+| **What happened** | cause → defect → seen by → job → person → part → next defect | run, hidden | `src/wpc/graph.py`, 61 lines |
+| **What the company knows** | what it noticed, wrote down and connected | company, seen through the window | none; the log is a list |
+
+- **The core reads the first two and only writes the third.** What happens next comes from rules and seeds, never from the graph of what has happened.
+- **Comparing the third with the fourth** shows what the company missed. That is for studies and for looking back, never shown to the company.
+- **The company gets a graph only if it decides to build one.** Its own ontology is its own work.
+- **The method is the point, not the product.** Files and a small library are enough. A graph database waits for a question that needs one.
+- **Next, when a run needs it:** the level of the grid on every node, so that *why* can be followed from physics to a meeting; decisions as nodes, so that a failure can be traced to one.
+
 ## Where does a fact belong?
 1. **Is it the same at every company?** The Matrix.
 2. **Could the manager change it with a decision, or does the company believe it?** The package, company side.

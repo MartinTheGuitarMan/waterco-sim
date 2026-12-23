@@ -41,6 +41,11 @@ rushed repair, which makes the next failure come sooner (reliability). In the si
 h(v) = (β/η)(v/η)^(β−1). β > 1 wears out, β = 1 is random, β < 1 is early-life trouble. Nowlan and Heap found several distinct patterns, most of them
 not related to age [2]; their percentages describe one airline's items in 1968 [3], so we borrow the shapes, never the numbers.
 
+**Two clocks: hours and starts** (owner, 2026-12-23). Running wears a pump, and so does starting it. Virtual age grows with both: v rises by the hours run plus w for each start, where
+w is set per failure mode. Bearings go mostly by hours; seals, couplings and windings also by starts. How often a pump starts is not physics: it follows from
+demand, setpoints and how the company runs its pumps. Standing still is a third kind of wear and comes later, with the standby pumps that do not start. The weights are
+invented and follow from general maintenance experience, not from a source; find one before trusting their size.
+
 **2.2 Work changes the age.** After a job, v becomes a·v: a = 0 is as good as new, a = 1 as bad as old. This is Kijima's general repair
 [4], later extended to cover preventive and corrective work together [5]. The factor depends on how the work was done: planned or rushed,
 right part or not, who did it.

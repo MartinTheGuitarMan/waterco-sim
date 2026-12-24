@@ -164,7 +164,7 @@ def test_12_the_company_does_not_see_it(tmp_path, monkeypatch):
     ("pipes.csv", "feed 3,", "feed 9,", "feed 9: no such pipe.*feed 3: no row"), ("pipes.csv", "cast iron,1958", "bamboo,1958", "unknown material 'bamboo'"),
     ("pipes.csv", "1958", "2958", "installed must be a year"), ("settings.csv", 'earliest (days)",3,', 'earliest (days)",30,', "the first not above the last")])
 def test_13_a_broken_file_stops(tmp_path, name, old, new, why):
-    d = shutil.copytree(ROOT / "plant", tmp_path / "plant")
+    d = shutil.copytree(ROOT / water.FOLDER, tmp_path / "plant")
     assert old in (d / name).read_text()
     (d / name).write_text((d / name).read_text().replace(old, new))
     with pytest.raises(water.NetworkError, match=why):

@@ -28,6 +28,14 @@
   "work": {"standing_day_counts": 0.5, "done_badly": 0.15, "plants_a_defect": {"good": 0.01, "poor": 0.08},
     "early_share_of_hours": 0.6, "false_report_hours": 1.0},
   "noticing": {"hands_on": 4, "false_report_per_round": 0.02, "without_a_sheet": {"observation": 0.5, "reports": 0.7}, "relief_operator": {"observation": 0.6, "reports": 0.6}},
+  "traits": {
+    "mechanical": {"range": [0, 1], "does": "mechanical jobs go faster and are done badly less often; 0 cannot do them"},
+    "electrical": {"range": [0, 1], "does": "the same for electrical jobs"},
+    "care": {"range": [0, 1], "does": "fewer jobs done badly"},
+    "pace": {"range": [0.2, 3], "does": "a job takes this many times as long as for somebody ordinary"},
+    "observation": {"range": [0, 1], "does": "a better chance to see that something is wrong"},
+    "reports": {"range": [0, 1], "does": "the chance to tell when they have seen it"}
+  },
   "people": {"absent_share_of_weeks": 0.08, "slowest": 1.5, "skill_saves": 0.6, "badly": {"skill": 0.45, "care": 0.25, "night": 0.10}},
   "parts": {
     "bearing set": {"lead_days": [3, 20], "promised_days": 14},

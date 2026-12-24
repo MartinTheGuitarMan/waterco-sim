@@ -387,3 +387,12 @@ Lives, hole sizes and the chance that a leak shows are guesses. The orifice equa
 **What the company sees.** A little more water leaves the reservoirs than the zones use, and it has no meter that tells the difference. Calls about wet streets are in the hidden truth and reach nobody at WaterCo yet: there is nobody in the story who takes the call.
 **For the owner.** Who takes the call, who digs, and how fast. Until then an outside contractor mends it 3 to 14 days after the call.
 **Decision.** The physics in the queue is done. Traits next.
+
+
+## 2026-12-24: true traits move to the package (build session)
+TLDR: What WaterCo's techs are really like now lies in the company's own package and not in the Matrix, because another company could not use the Matrix with them in it; nothing in the sim changed.
+**Built.** `hidden/`, the package's hidden side, with the true traits, the pipe network and the doses. `ontology/sim.yaml` says which traits exist, their range and what they do. One name in the code moved to a file. Checks first, in `decisions/traits-belong-to-the-package-acceptance.md`.
+**Result.** All seven checks pass. The replay digests of sim weeks 5, 6 and 8 are the same before and after. An invented crew of three techs runs eight weeks with no change to the code.
+**New.** The night refuses a change to a true trait once a week has run with it. Before, such a change would have rewritten finished weeks without a word.
+**Read honestly.** Trait values are still a proposal. Changing one now needs a start week of its own, and there is no way to give it one yet. The travel times to WaterCo's stations are still in the ontology, and the rest of its true plant in the code.
+**Decision.** Skills and learning next.

@@ -57,7 +57,9 @@ class Core:
         self.last_pm = {}
         self.eye_rng, self.who_rng = random.Random(f"core eyes {seed}"), random.Random(f"core who {seed}")
         self.sights, self.rounds, self.checks, self.down, self._round_h = [], [], [], [], None
-        self.people = people or ontology.people()
+        self.people = people or ontology.people(traits=self.o["traits"])
+        if strangers := [p for p, rows in self.co.crew.items() if any(r["role"] == "tech" for r in rows.values()) and p not in self.people]:
+            raise ontology.OntologyError(f"no true traits for {', '.join(strangers)}")
         self.crew_rng, self.jobs, self.finished, self.backlog = random.Random(f"core crew {seed}"), [], [], []
         self.seed, self._busy, self._away = seed, {}, {}
         self.part_rng, self.shelf, self.orders, self.delivered = random.Random(f"core parts {seed}"), None, [], []

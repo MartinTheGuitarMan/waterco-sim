@@ -3,10 +3,10 @@ import csv
 import json
 from pathlib import Path
 
-from . import assets
+from . import assets, package
 
-FILE, PEOPLE = "ontology/sim.yaml", "ontology/people.csv"
-ROOT = Path(__file__).resolve().parent.parent.parent
+FILE, PEOPLE = "ontology/sim.yaml", package.PEOPLE
+ROOT = package.ROOT
 
 
 class OntologyError(ValueError):
@@ -46,6 +46,8 @@ def check(o):
         bad += [f"cause {c!r}: unknown job {j!r}" for j in d.get("jobs", []) if j not in jobs]
         if not d.get("wears") or not 0 < d.get("life_left", 0) <= 1:
             bad.append(f"cause {c!r}: needs something it wears and life_left between 0 and 1")
+    if not o.get("traits") or any(len(d.get("range", [])) != 2 or not d.get("does") for d in o["traits"].values()):
+        bad.append("traits: each needs a range and what it does")
     leak = o.get("leak")
     if leak is None or not o.get("pipe_materials"):
         bad.append("pipes: leak or pipe_materials is missing")
@@ -55,14 +57,29 @@ def check(o):
     return bad
 
 
-def people(root=ROOT):
-    """What each tech is really like: {person: {trait: number}}. The company's own view of its people is org/crew.csv."""
+def people(root=ROOT, techs=(), traits=None):
+    """What each tech is really like: {person: {trait: number}}, checked against the traits the Matrix knows.
+    techs = who must be there. The company's own view of its people is org/crew.csv."""
+    traits, bad, out = traits or load()["traits"], [], {}
+    if not (Path(root) / PEOPLE).is_file():
+        raise OntologyError(f"{PEOPLE} is missing")
     with open(Path(root) / PEOPLE, newline="") as f:
         rows = list(csv.DictReader(f))
-    out = {r["person"]: {k: float(v) for k, v in r.items() if k not in ("person", "why")} for r in rows}
-    for p, t in out.items():
-        if not all(0 <= v <= 1 for k, v in t.items() if k != "pace") or not 0.2 <= t["pace"] <= 3:
-            raise OntologyError(f"{PEOPLE}: {p} has a trait outside its range")
+    for r in rows:
+        who = r.get("person")
+        bad += [f"{who}: the Matrix knows no trait {k!r}" for k in r if k not in ("person", "why", *traits)]
+        out[who] = {}
+        for k, d in traits.items():
+            try:
+                x = float(r.get(k) or "nan")
+            except ValueError:
+                x = float("nan")
+            if not d["range"][0] <= x <= d["range"][1]:
+                bad.append(f"{who}: {k} must be a number from {d['range'][0]} to {d['range'][1]}, not {r.get(k)!r}")
+            out[who][k] = x
+    bad += [f"{p}: no true traits" for p in techs if p not in out]
+    if bad:
+        raise OntologyError(f"{PEOPLE}: " + "; ".join(bad))
     return out
 
 

@@ -244,13 +244,13 @@ def test_14_without_the_engine_nothing_imports(tmp_path):
 
 def test_14_a_changed_network_is_refused(tmp_path):
     root, out = tmp_path / "root", tmp_path / "out"
-    for d in ("org", "decisions", "plant", "docs", "inbox"):
+    for d in ("org", "decisions", "hidden", "docs", "inbox"):
         shutil.copytree(ROOT / d, root / d)
     shutil.copy(ROOT / "README.md", root)
     listed = root / "decisions/dated-changes.csv"
     listed.write_text(listed.read_text().replace(f"{world.WATER},6,", f"{world.WATER},1,"))
     assert nightrun.run_night(root, out, "a", free=lambda: 1.0)["ran"]
-    f = root / "plant/links.csv"
+    f = root / water.FOLDER / "links.csv"
     f.write_text(f.read_text().replace(",3400,350,", ",3400,300,"))
     before = {p: p.read_bytes() for p in out.rglob("*") if p.is_file()}
     with pytest.raises(water.NetworkError, match="sim week 1 ran with it"):

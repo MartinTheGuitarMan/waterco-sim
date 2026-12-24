@@ -21,7 +21,7 @@ PEAK_CAP = 1500.0      # m3/h
 HL_Q = 500.0           # high-lift pump, nominal m3/h
 RW_Q = 800.0           # raw water pump, nominal m3/h
 VMAX = 24000.0         # storage across reservoirs and tower, m3
-SHARES = [0.17, 0.12, 0.10, 0.16, 0.11, 0.12, 0.22]  # booster station shares of demand; from sim week 6 plant/nodes.csv says it
+SHARES = [0.17, 0.12, 0.10, 0.16, 0.11, 0.12, 0.22]  # booster station shares of demand; from sim week 6 the package's nodes.csv says it
 PROCESS = 0.02         # share of the raw water used in the plant itself (backwash, sampling)
 
 PLANT_FILES = {WATER: (water.NODES, water.LINKS), CHLORINE: (water.DOSING, water.SUBSTANCES), PIPES: (pipes.PIPES, pipes.SETTINGS)}   # what a week has run with once the change is live
@@ -185,14 +185,15 @@ def _pumps(seed):
 
 
 def run(seed=1, start=datetime(2027, 1, 4), hours=168, step_min=5, faults=True,
-        reactive_repair=True, forced=None, record_every=1, fault_assets=None, repair_delay=None, co=None, dated=None, cast=None, net=None, dose=None, mains=None):
+        reactive_repair=True, forced=None, record_every=1, fault_assets=None, repair_delay=None, co=None, dated=None, cast=None, net=None, dose=None, mains=None, people=None):
     """Simulate. forced = {asset_id: (from_hour, to_hour)} holds a pump tripped (for tests and drills).
     fault_assets = a set of asset ids: only these can get faults (a clean experiment on one pump).
     repair_delay = optional function(asset_id, fault_type, fail_hour, base_delay_h) -> delay in hours (an on-call decision).
     dated = the list of dated changes; the matrix core starts where it says. Without it the first, constant fault process runs throughout.
     net = the pipe network (default: the package's), used from the start week of `water-1-stations`.
     dose = who adds chlorine and how fast it fades (default: the package's), from `water-2-chlorine`.
-    mains = what the pipes are and how fast they are mended (default: the package's), from `water-3-pipes`."""
+    mains = what the pipes are and how fast they are mended (default: the package's), from `water-3-pipes`.
+    people = what the techs are really like (default: the package's)."""
     forced, co = forced or {}, co or company.load()
     dt = step_min / 60.0
     res = Result(start, step_min, record_every)
@@ -234,7 +235,7 @@ def run(seed=1, start=datetime(2027, 1, 4), hours=168, step_min=5, faults=True,
             rule, swap_days, wash_starts, wash_h = control(t)
         if t >= res.core_from and faults:
             if mc is None:
-                mc = core.Core(pumps, seed, res.truth, co=co, repair_delay=repair_delay, start=t, cast=cast,
+                mc = core.Core(pumps, seed, res.truth, co=co, repair_delay=repair_delay, start=t, cast=cast, people=people,
                                starts={s: core.start_h(dated, s) for s in core.STEPS},
                                installed={r["asset_id"]: int(r["installed"]) for r in assets.build() if r["installed"]})
                 res.pms, res.checks, res.core = mc.pms, mc.checks, mc

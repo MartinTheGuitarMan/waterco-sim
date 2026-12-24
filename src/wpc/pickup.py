@@ -17,6 +17,7 @@ FOLDER = "inbox/engineering/"
 NAME = re.compile(r"^inbox/engineering/(\d{4}-\d{2}-\d{2}-[a-z0-9-]+)\.md$")
 PARTS = ("Want", "Done when", "Limits")
 GUARDED = re.compile(r"^(docs/success-criteria[^/]*\.md|org/.*|CLAUDE\.md|LICENSE|\.github/.*|src/wpc/(pickup|reportspush|sitepush)\.py|tests/test_pickup\.py)$")
+LOCKED = re.compile(r"https://files\.pythonhosted\.org/packages/[0-9a-f]{2}/[0-9a-f]{2}/[0-9a-f]{60}/[\w.+-]+|\bsha256:[0-9a-f]{64}\b")   # what a lock file is made of
 NOREPLY = ("@users.noreply.github.com", "noreply@anthropic.com")
 
 
@@ -107,7 +108,9 @@ def guard(repo=".", branch: str | None = None) -> dict:
             if not who.endswith(NOREPLY):
                 bad.append(f"{short}: author or committer is not a no-reply address")
         files |= set(git(repo, "diff-tree", "-m", "--no-commit-id", "--name-only", "--no-renames", "-r", c).splitlines())
-        added = [l[1:] for l in git(repo, "show", "-m", "--format=", "--no-ext-diff", c).splitlines() if l.startswith("+") and not l.startswith("+++")]
+        show = ("show", "-m", "--format=", "--no-ext-diff", c, "--")
+        plus = lambda text: [l[1:] for l in text.splitlines() if l.startswith("+") and not l.startswith("+++")]
+        added = plus(git(repo, *show, ".", ":(exclude,top)uv.lock")) + [LOCKED.sub("", l) for l in plus(git(repo, *show, ":(top)uv.lock"))]
         for line in added + git(repo, "log", "-1", "--format=%B", c).splitlines():
             for x in NOREPLY:
                 line = re.sub(r"[\w.+-]*" + re.escape(x), "", line)

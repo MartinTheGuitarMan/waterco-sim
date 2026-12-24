@@ -23,3 +23,9 @@ Asked for by the owner. TLDR: An item that needs another item now waits until th
 11. **Only `main` counts.** An item marked done on a chat branch or a local branch does not release anything.
 12. **The queue of today comes out in the right order.** With each item marked done in turn, the tool offers: failures reach the water (stations), chlorine, pipes, then the others, with traits before skills.
 Nothing else changes: other `needs` still only have to be on `main`.
+
+## Amendment, 2026-12-24: package checksums in the lock file
+Approved by the owner ("Yes, exception and push"). TLDR: The guard lets the package index's own addresses and checksums in `uv.lock` through, because it read 279 of them as tokens and stopped a clean branch.
+
+13. **Only there, only that.** In `uv.lock`, an address under `https://files.pythonhosted.org/packages/` with its hash path, and a `sha256:` sum of 64 hex digits, are taken out of the line before it is read.
+    What is left of the line is still checked: a token, an email or a home path in `uv.lock` is refused, and so is a sum or address like that in any other file.

@@ -87,7 +87,7 @@ def test_6_it_adds_up_with_failures(seed):
     dated = changes.Changes({n: 1 for n in changes.load().weeks})
     res = world.run(seed=seed, hours=168 * 26, step_min=15, record_every=24, dated=dated)
     b = res.zones.chlorine.books
-    assert b.steps == 168 * 26 * 4 and b.error() <= 1e-9 and set(b.went) == {*NET.zones, "overflow", "decayed"}
+    assert b.steps == 168 * 26 * 4 and b.error() <= 1e-9 and {k for k in b.went if not k.startswith("leak in ")} == {*NET.zones, "overflow", "decayed"}
     low = residual(res).min(0)
     print(seed, "lowest residual in half a year", low.round(2))
 

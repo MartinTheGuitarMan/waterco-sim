@@ -102,7 +102,7 @@ class Carried:
             if v > 0:
                 self.at[z] = m / v
             gone[z] = self.at[z] * flow.supply[z] * share * dt if v > 0 else 0.0
-        for p in flow.leak or ():
+        for p in flow.leak:
             v, m = waiting.get(water.LEAK + p, (0.0, 0.0))
             name = "leak in " + self.zone_of[p]
             gone[name] = gone.get(name, 0.0) + (m / v * flow.leak[p] * share * dt if v > 0 else 0.0)

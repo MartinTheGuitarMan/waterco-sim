@@ -10,7 +10,7 @@ import hashlib
 import math
 import tempfile
 from collections import OrderedDict
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 
 from wntr.epanet.toolkit import ENepanet
@@ -43,7 +43,7 @@ class Flow:
     pressure: dict    # zone -> m
     pump: dict        # pump -> m3/h
     pipe: dict        # pipe -> m3/h, below zero against the way it is written; a leaking pipe is there as its two halves
-    leak: dict        # leaking pipe -> m3/h
+    leak: dict = field(default_factory=dict)   # leaking pipe -> m3/h
     net: object = None   # the network these flows belong to, with its leaks
 
 

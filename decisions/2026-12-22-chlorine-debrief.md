@@ -33,3 +33,6 @@ the earlier account; whether it stays is the manager's to decide.
 The days above are wrong: the alarm came on Wednesday 13 January at 18:40 and the repair was logged on Thursday 14 January at 14:08 (shift report, sim week 2).
 
 Word for word: [`conversations/2026-12-22-chlorine-debrief.md`](../conversations/2026-12-22-chlorine-debrief.md).
+
+## Amendment, 2026-12-24
+This is a company event, not a sim incident (owner). A sim incident is when the machinery behind WaterCo fails. Here a pump failed, people followed WaterCo's own mandate, and WaterCo changed it.

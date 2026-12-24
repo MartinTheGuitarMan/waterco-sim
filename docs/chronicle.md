@@ -11,7 +11,7 @@ afterwards. And he agreed to take Viktor along, on his own terms.
 An hour later, by the coffee machine, Viktor took back what he had said at the chlorine debrief: Copilot never wrote that work order, he did, and he does not know that it
 was the seal. Nobody got angry. He writes a new line under the old one, and buys a paper notebook.
 
-## 2026-12-22 — Sim week 2: the chlorine pump waited for the day shift *(sim incident)*
+## 2026-12-22 — Sim week 2: the chlorine pump waited for the day shift
 Line 2's hypochlorite dosing pump lost flow in the evening. The on-call engineer did what the mandate said: the pump ran, the spare was
 cheap, so it waited for the day shift. The mandate covered cost and said nothing about safety. The debrief blamed the paperwork, not the
 people; the mandate gets a safety line, alarms on class A assets say so, and the dosing pumps' maintenance programme is reviewed. The

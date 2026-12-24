@@ -46,6 +46,12 @@ def check(o):
         bad += [f"cause {c!r}: unknown job {j!r}" for j in d.get("jobs", []) if j not in jobs]
         if not d.get("wears") or not 0 < d.get("life_left", 0) <= 1:
             bad.append(f"cause {c!r}: needs something it wears and life_left between 0 and 1")
+    leak = o.get("leak")
+    if leak is None or not o.get("pipe_materials"):
+        bad.append("pipes: leak or pipe_materials is missing")
+    else:
+        bad += [f"leak: {k} is missing" for k in ("shape", "age_left", "develops_days", "full_cm2", "counts_from_mm2", "discharge", "shows_from_m3h", "shows_per_day") if k not in leak]
+        bad += [f"pipe material {m!r}: life_years must be above 0" for m, d in o["pipe_materials"].items() if not d.get("life_years", 0) > 0]
     return bad
 
 

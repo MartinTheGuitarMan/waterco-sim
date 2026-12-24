@@ -7,13 +7,13 @@ Amounts are in m3 times the concentration: with mg/L that is grams.
 import math
 from collections import deque
 
-from . import balance
+from . import balance, water
 
 
 class Carried:
-    def __init__(self, net, what, decay_per_day, volume, at_first):
+    def __init__(self, net, what, decay_per_day, volume, at_first, zone_of=None):
         """at_first = the concentration everywhere when the run starts."""
-        self.net, self.k = net, decay_per_day / 24
+        self.net, self.k, self.zone_of = net, decay_per_day / 24, zone_of or {}   # zone_of: where a pipe's leak is counted
         self.size = {n: math.pi * (r["diameter_mm"] / 2000) ** 2 * r["length_m"] for n, r in net.links.items() if r["kind"] == "pipe"}
         self.pipes = {n: deque([[v, v * at_first]]) for n, v in self.size.items()}   # parcels [m3, amount], upstream first out at the right
         self.store, self.level = volume * at_first, at_first
@@ -41,16 +41,39 @@ class Carried:
                 break
         return out
 
+    def cut(self, n):
+        """A pipe that starts to leak half way: its water becomes two lots, each in its half."""
+        whole, first, left = self.pipes.pop(n), deque(), self.size[n] / 2
+        while left > 0 and whole:
+            v, m = whole.popleft()
+            if v > left:
+                whole.appendleft([v - left, m - m * (left / v)])
+                v, m = left, m * (left / v)
+            first.append([v, m])
+            left -= v
+        self.pipes[n + water.HALVES[0]], self.pipes[n + water.HALVES[1]] = first, whole
+
+    def join(self, n):
+        a, b = (self.pipes.pop(n + h) for h in water.HALVES)
+        a.extend(b)
+        self.pipes[n] = a
+
     def step(self, t, dt, before, made, added, flow, share, over, after):
         """One step. The store held `before` m3, got `made` m3 with the amount `added`, gave flow.out for `share` of the step,
         lost `over` m3 at the brim and holds `after`."""
+        net = flow.net or self.net
+        for n in self.size:
+            if n in net.links and n not in self.pipes:
+                self.join(n)
+            elif n not in net.links and n in self.pipes:
+                self.cut(n)
         have = before + made * dt
         c = (self.store + added) / have if have > 0 else 0.0
         self.store = c * after
         waiting = {self.net.store: (flow.out * share * dt, c * flow.out * share * dt)}   # node -> [m3, amount] ready to go on
         # links in the order the water takes them: each when all that feeds its start has come
         moving = []
-        for n, r in self.net.links.items():
+        for n, r in net.links.items():
             q = flow.pipe[n] if r["kind"] == "pipe" else sum(flow.pump[p] for p in r["pumps"])
             if q:
                 moving.append((n, r["from"], r["to"], q) if q > 0 else (n, r["to"], r["from"], -q))
@@ -79,6 +102,10 @@ class Carried:
             if v > 0:
                 self.at[z] = m / v
             gone[z] = self.at[z] * flow.supply[z] * share * dt if v > 0 else 0.0
+        for p in flow.leak or ():
+            v, m = waiting.get(water.LEAK + p, (0.0, 0.0))
+            name = "leak in " + self.zone_of[p]
+            gone[name] = gone.get(name, 0.0) + (m / v * flow.leak[p] * share * dt if v > 0 else 0.0)
         # then it fades, everywhere at once
         keep = math.exp(-self.k * dt)
         held = self.total()

@@ -7,6 +7,7 @@ network, because EPANET lets a trickle through both. Checks: decisions/failures-
 import csv
 import ctypes
 import hashlib
+import math
 import tempfile
 from collections import OrderedDict
 from dataclasses import dataclass
@@ -22,8 +23,9 @@ DOSING_FIELDS, SUBSTANCE_FIELDS = ["pump", "substance", "share_of_flow", "set_mg
 NODE_FIELDS = ["node", "kind", "ground_m", "demand_share", "volume_m3", "depth_m", "note"]
 LINK_FIELDS = ["link", "kind", "from", "to", "length_m", "diameter_mm", "roughness", "pumps", "pump_m3h", "pump_head_m", "note"]
 FULL_SUPPLY_M = 15.0      # pressure at which taps give all that is asked; below it the flow falls with the square root (Wagner). Invented
-KEEP = 48                 # networks kept ready, one for each set of running pumps
-BASEDEMAND, INFLOW, PRESSURE, HEAD, FLOW = 1, 9, 11, 0, 8   # EPANET's codes
+LEAK, HALVES = "leak in ", (", first half", ", second half")
+KEEP = 48                 # networks kept ready, one for each set of running pumps and leaking pipes
+BASEDEMAND, INFLOW, PRESSURE, HEAD, FLOW, EMITTER = 1, 9, 11, 0, 8, 3   # EPANET's codes
 
 
 class NetworkError(ValueError):
@@ -40,7 +42,9 @@ class Flow:
     supply: dict      # zone -> m3/h
     pressure: dict    # zone -> m
     pump: dict        # pump -> m3/h
-    pipe: dict        # pipe -> m3/h, below zero against the way it is written
+    pipe: dict        # pipe -> m3/h, below zero against the way it is written; a leaking pipe is there as its two halves
+    leak: dict        # leaking pipe -> m3/h
+    net: object = None   # the network these flows belong to, with its leaks
 
 
 class Network:
@@ -52,6 +56,20 @@ class Network:
         self.pipes = [k for k, r in links.items() if r["kind"] == "pipe"]
         self.pumps = {p: k for k, r in links.items() for p in r["pumps"]}   # pump -> its station
         self.nominal = {p: links[k]["pump_m3h"] for p, k in self.pumps.items()}
+
+    def with_leaks(self, pipes):
+        """The same network with a hole half way along these pipes: each becomes two halves with a node between them."""
+        if not pipes:
+            return self
+        nodes, links = dict(self.nodes), {}
+        for k, r in self.links.items():
+            if k not in pipes:
+                links[k] = r
+                continue
+            mid, half = LEAK + k, dict(r, length_m=r["length_m"] / 2)
+            nodes[mid] = dict(kind="leak", ground_m=(self.nodes[r["from"]]["ground_m"] + self.nodes[r["to"]]["ground_m"]) / 2)
+            links[k + HALVES[0]], links[k + HALVES[1]] = dict(half, to=mid), dict(half, **{"from": mid})
+        return Network(nodes, links)
 
     def reached(self, running):
         """Nodes with an open way from the store."""
@@ -67,7 +85,7 @@ class Network:
         return seen
 
     def flowing(self, running):
-        """(nodes, links) where water can move: reached, and on the way to a zone. Nothing flows into a dead end."""
+        """(nodes, links) where water can move: reached, and on the way to a zone. Nothing flows into a dead end, but a leak is none."""
         on = self.reached(running)
         ways = {k: {r["from"], r["to"]} for k, r in self.links.items() if {r["from"], r["to"]} <= on and (r["kind"] == "pipe" or running & set(r["pumps"]))}
         while ends := [n for n in on if self.nodes[n]["kind"] == "junction" and sum(n in w for w in ways.values()) < 2]:
@@ -209,7 +227,7 @@ class _Solved:
         L += curves + ["[OPTIONS]", "UNITS CMH", "HEADLOSS H-W", "ACCURACY 1e-5", "TRIALS 200", "DEMAND MODEL PDA", "MINIMUM PRESSURE 0",
                        f"REQUIRED PRESSURE {FULL_SUPPLY_M}", "PRESSURE EXPONENT 0.5", "[TIMES]", "DURATION 0", "[REPORT]", "STATUS NO", "SUMMARY NO", "[END]"]
         self.e = None
-        if not self.zones:
+        if not ways:
             return
         self.tmp = tempfile.TemporaryDirectory(prefix="water-")
         f = Path(self.tmp.name)
@@ -221,6 +239,7 @@ class _Solved:
         self.link = {p: self.e.ENgetlinkindex(f"P{i}") for i, p in enumerate(self.pumps)}
         # the store's own border: every link that touches it, with the sign of "out"
         self.flows = {k: self.e.ENgetlinkindex(i) for k, i in pipes.items()}
+        self.leaks = [n for n in on if net.nodes[n]["kind"] == "leak"]
         self.border = [(self.e.ENgetlinkindex(i), 1 if net.links[k]["from"] == net.store else -1) for k, i in pipes.items()
                        if net.store in (net.links[k]["from"], net.links[k]["to"])]
         self.border += [(self.link[p], 1) for p in self.pumps if net.links[net.pumps[p]]["from"] == net.store]
@@ -231,11 +250,13 @@ class _Solved:
         r = self.net.links[self.net.pumps[p]]
         return (0.0, r["pump_m3h"] * capacity, 2 * r["pump_m3h"] * capacity), (r["pump_head_m"] * 4 / 3, r["pump_head_m"], 0.0)
 
-    def solve(self, head, capacity, demand):
+    def solve(self, head, capacity, demand, holes, discharge):
         e, three = self.e, ctypes.c_double * 3
         e.ENsetnodevalue(self.at[self.net.store], HEAD, head)
         for z in self.zones:
             e.ENsetnodevalue(self.at[z], BASEDEMAND, demand[z])
+        for n in self.leaks:   # q = Cd A sqrt(2 g p), as m3/h for one metre of pressure
+            e.ENsetnodevalue(self.at[n], EMITTER, 3600 * discharge * holes[n[len(LEAK):]] * math.sqrt(2 * 9.81))
         for p in self.pumps:
             if capacity[p] != self.worn[p]:
                 index = ctypes.c_int()
@@ -253,7 +274,11 @@ class _Solved:
                     zero(self.net.zones) | {z: e.ENgetnodevalue(self.at[z], INFLOW) for z in self.zones},
                     zero(self.net.zones) | {z: max(0.0, e.ENgetnodevalue(self.at[z], PRESSURE)) for z in self.zones},
                     zero(self.net.pumps) | {p: e.ENgetlinkvalue(i, FLOW) for p, i in self.link.items()},
-                    zero(self.net.pipes) | {k: e.ENgetlinkvalue(i, FLOW) for k, i in self.flows.items()})
+                    zero(self.net.pipes) | {k: e.ENgetlinkvalue(i, FLOW) for k, i in self.flows.items()},
+                    dict.fromkeys(holes, 0.0) | {n[len(LEAK):]: e.ENgetnodevalue(self.at[n], INFLOW) for n in self.leaks}, self.net)
+
+    def pressure(self, node):
+        return self.e.ENgetnodevalue(self.at[node], PRESSURE)
 
     def close(self):
         if self.e is None:
@@ -264,22 +289,24 @@ class _Solved:
 
 
 class Water:
-    def __init__(self, net):
-        self.net, self.ready = net, OrderedDict()
+    def __init__(self, net, discharge=0.75):
+        self.net, self.discharge, self.ready, self.last = net, discharge, OrderedDict(), None
 
-    def solve(self, level, capacity, demand):
-        """level = how full the store is (0 to 1); capacity = {running pump: 0 to 1, how much of its flow is left}; demand = {zone: m3/h}."""
-        key = frozenset(capacity)
+    def solve(self, level, capacity, demand, holes=None):
+        """level = how full the store is (0 to 1); capacity = {running pump: 0 to 1, how much of its flow is left}; demand = {zone: m3/h};
+        holes = {leaking pipe: m2}."""
+        holes = holes or {}
+        key = frozenset(capacity), frozenset(holes)
         if key not in self.ready:
             if len(self.ready) >= KEEP:
                 self.ready.popitem(last=False)[1].close()
-            self.ready[key] = _Solved(self.net, key)
+            self.ready[key] = _Solved(self.net.with_leaks(set(holes)), key[0])
         self.ready.move_to_end(key)
-        s = self.ready[key]
-        if not s.zones:
-            none = dict.fromkeys(self.net.zones, 0.0)
-            return Flow(0.0, none, dict(none), dict.fromkeys(self.net.pumps, 0.0), dict.fromkeys(self.net.pipes, 0.0))
-        return s.solve(self.net.nodes[self.net.store]["ground_m"] + self.net.depth * level, capacity, demand)
+        s = self.last = self.ready[key]
+        if s.e is None:
+            zero = lambda what: dict.fromkeys(what, 0.0)
+            return Flow(0.0, zero(self.net.zones), zero(self.net.zones), zero(self.net.pumps), zero(s.net.pipes), zero(holes), s.net)
+        return s.solve(self.net.nodes[self.net.store]["ground_m"] + self.net.depth * level, capacity, demand, holes, self.discharge)
 
     def close(self):
         while self.ready:

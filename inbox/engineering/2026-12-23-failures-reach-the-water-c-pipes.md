@@ -1,4 +1,4 @@
-status: ready
+status: done
 kind: sim
 needs: inbox/engineering/2026-12-23-failures-reach-the-water-b-chlorine.md
 

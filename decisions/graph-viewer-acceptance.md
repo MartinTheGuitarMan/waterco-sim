@@ -4,7 +4,7 @@ TLDR: Setting the checks for a page that shows the graphs before the code, becau
 
 Item: `inbox/engineering/2026-12-23-graph-viewer.md`. A viewer only: nothing in the core reads it.
 
-- **Built once and kept:** `python -m wpc.graphview` writes `docs/graph/index.html` and the still picture `docs/graph/pump.svg`. They are in the repository, so the owner sees the page before it goes out.
+- **Built once and kept:** `python -m wpc.graphview` writes `docs/graph/graph.html` and the still picture `docs/graph/pump.svg`. They are in the repository, so the owner sees the page before it goes out.
   The dashboard copies the page and links to it under "Behind the matrix". Without the file there is no link, and the dashboard is as before.
 - **View 1, what can be:** pump types, causes, failure modes, jobs and parts from `ontology/sim.yaml`.
 - **View 2, what happened to one pump:** demo seed 101, one year, everything on from the first day, high-lift pump 4. A switch between what the company sees and the truth. WaterCo is not investigating that pump.

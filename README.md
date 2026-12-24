@@ -81,6 +81,10 @@ flowchart TD
 
 More: [how it works](docs/how-it-works.md) · [the core](docs/design/matrix-core-v2.md)
 
+**What it looks like from behind.** One pump, one year, in a demo life that is not WaterCo's own. The company saw four repairs. Three of them were the same misalignment, and nobody found it. [How it is drawn](docs/architecture.md)
+
+<img src="docs/graph/pump.svg" width="360" alt="One pump through a year: a misalignment on the left leads to three of four defects, each repaired by a job, with who did it and the part used">
+
 ## The idea behind the Matrix
 
 A leak starts at a seal. Or did it start in a meeting?

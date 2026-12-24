@@ -39,9 +39,9 @@ def publish(repo, remote, label="night"):
             dashboard.build(r, repo, work / "site")
         except ValueError as e:
             return {"result": "refused", "why": str(e)}
-        page = (work / "site" / "index.html").read_text()
+        pages = {f.name: f.read_text() for f in sorted((work / "site").glob("*.html"))}
         for name, rx in reportspush.LEAKS:
-            if rx.search(_visible(page)):
+            if any(rx.search(_visible(page)) for page in pages.values()):
                 return {"result": "refused", "why": f"the page contains a {name}"}
         w = work / "pages"
         c = _git(".", "clone", "-q", "--branch", BRANCH, "--single-branch", remote, str(w), check=False)
@@ -51,7 +51,8 @@ def publish(repo, remote, label="night"):
         for old in w.iterdir():
             if old.name != ".git":
                 shutil.rmtree(old) if old.is_dir() else old.unlink()
-        (w / "index.html").write_text(page)
+        for name, page in pages.items():
+            (w / name).write_text(page)
         (w / ".nojekyll").write_text("")
         _git(w, "add", "-A")
         if not _git(w, "status", "--porcelain").stdout.strip():

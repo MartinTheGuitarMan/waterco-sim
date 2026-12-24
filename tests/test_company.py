@@ -106,7 +106,7 @@ def test_5_a_tech_without_a_character_sheet_is_refused(tmp_path):
         nightrun.run_night(firm(tmp_path / "r", crew="Bertil,tech,yes,no,,2\n"), tmp_path / "o", "n1", free=lambda: 0.9)
 
 
-ALLOWED = {("assets.py", "Viktor")}  # the true plant's note on who installed the unapproved gateway: the sim's truth
+ALLOWED = set()
 
 
 def test_7_no_cast_name_in_the_code():

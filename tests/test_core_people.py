@@ -123,7 +123,7 @@ def test_the_jobs_reach_the_log_under_the_right_name():
 
 
 def test_an_impossible_person_is_refused(tmp_path):
-    (tmp_path / "ontology").mkdir()
+    (tmp_path / ontology.PEOPLE).parent.mkdir()
     (tmp_path / ontology.PEOPLE).write_text((ROOT / ontology.PEOPLE).read_text().replace("Leif,0.95", "Leif,9.5"))
     with pytest.raises(ontology.OntologyError, match="Leif"):
         ontology.people(tmp_path)

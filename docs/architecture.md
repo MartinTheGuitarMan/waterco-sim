@@ -89,7 +89,7 @@ so the questions have true answers. The grid says what kinds of things exist; th
 3. **Is it true about this plant or person, whether anybody knows it or not?** The package, hidden side.
 4. **Did it happen?** The run. Nobody writes it in.
 
-| | Matrix | Package, company side | Package, hidden side | Run |
+| | Matrix | Package, company side | Package, hidden side | `hidden/`: true traits, the pipe network and the doses. **Still in code:** the rest of the true plant (`assets.py`) |
 |---|---|---|---|---|
 | **Pump** | how bearings wear | which pumps, PM interval | the pump the register forgot | this bearing failed |
 | **Pipe** | how pipes leak | pipe list, material, age | what the list has wrong | the leak in zone 3 |
@@ -177,7 +177,7 @@ Cheap to keep to today, expensive to repair later. None of it means building the
 |---|---|
 | Matrix | ageing, noticing, people, parts and returning causes built; first live week is sim week 4. The law (`balance.py`) and the first engine (`water.py`, WNTR) from sim week 6, and chlorine with it (`transport.py`, ours, since WNTR's could not be checked step by step) and pipes that leak (`pipes.py`) |
 | Package, company side | rota, crew, shifts, stock and pump control are files in `org/`. **Still in code:** demand and storage control (`world.py`), the whole plant and its surprises (`assets.py`) |
-| Package, hidden side | **begun:** the true pipe network is in `plant/`. True traits still lie in the Matrix's folder; the true plant is in `assets.py` |
+| Package, hidden side | `hidden/`: true traits, the pipe network and the doses. **Still in code:** the rest of the true plant (`assets.py`) |
 | Run | reproducible, finished weeks protected, events linked in a graph |
 | Window | works, but spread over several modules. No single place says what the company can see |
 | People around it | dashboard and reports work. Decisions are turned into files by hand |

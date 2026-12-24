@@ -15,8 +15,9 @@ from pathlib import Path
 
 from wntr.epanet.toolkit import ENepanet
 
-ROOT = Path(__file__).resolve().parent.parent.parent
-FOLDER = "plant"
+from . import package
+
+ROOT, FOLDER = package.ROOT, package.PLANT
 NODES, LINKS = "nodes.csv", "links.csv"
 DOSING, SUBSTANCES = "dosing.csv", "substances.csv"
 DOSING_FIELDS, SUBSTANCE_FIELDS = ["pump", "substance", "share_of_flow", "set_mg_l", "note"], ["substance", "decay_per_day", "note"]
@@ -194,13 +195,13 @@ def dosing(substance, folder=ROOT / FOLDER, plant=None):
     return Dosing(fades, pumps)
 
 
-def fingerprint(root=ROOT, files=(NODES, LINKS)):
+def fingerprint(root=ROOT, files=(NODES, LINKS), folder=FOLDER):
     """{file: short name for what is in it now}, for the package files that weeks have run with."""
     out = {}
     for name in files:
-        path = Path(root) / FOLDER / name
+        path = Path(root) / folder / name
         if not path.is_file():
-            raise NetworkError(f"{FOLDER}/{name} is missing")
+            raise NetworkError(f"{path.relative_to(root)} is missing")
         out[name] = hashlib.sha256(path.read_bytes()).hexdigest()[:16]
     return out
 

@@ -8,6 +8,8 @@ import random
 import sys
 from pathlib import Path
 
+from . import package
+
 SEED = 20261220
 FIELDS = ["asset_id", "parent_id", "level", "site", "area", "unit", "asset_type",
           "name", "duty", "criticality", "rotating", "installed"]
@@ -169,6 +171,11 @@ UNKNOWN_YEAR = {"WC1-PL-EL-TRF02", "WC1-PL-EL-SWG01", "WC1-PL-IN-UPS01", "WC1-PL
                 "WC1-PL-CW-CWT01", "WC1-PL-L1-FIL02", "WC1-PL-L2-FIL01"}  # no readable nameplate
 
 
+def _notes():
+    with open(package.ROOT / package.PLANT / "asset-notes.csv", newline="") as f:
+        return {r["asset_id"]: r["note"] for r in csv.DictReader(f)}
+
+
 def _extras():
     """(asset_id, parent, area, unit, type, name, duty, rotating, count, status, note); units have type 'unit'."""
     x = []
@@ -200,7 +207,7 @@ def _extras():
     for i in range(1, 5):
         a(f"WC1-PL-HL-VSD{i:02d}", "WC1-PL-HL", "plant", "high-lift", "variable-speed drive", f"High-lift pump {i} drive")
     a("WC1-PL-HL-SBC01", "WC1-PL-HL", "plant", "high-lift", "single-board computer", "Unapproved single-board computer in the pump hall",
-      st="unapproved", note="installed by Viktor Nyberg; IT/OT security informed")
+      st="unapproved", note=_notes().get("WC1-PL-HL-SBC01", ""))
     # electrical room
     u("WC1-PL-EL", "WC1-PL", "plant", "electrical room", "Electrical room")
     a("WC1-PL-EL-TRF01", "WC1-PL-EL", "plant", "electrical room", "transformer", "Transformer 1", "duty")

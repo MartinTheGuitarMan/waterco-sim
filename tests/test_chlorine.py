@@ -187,7 +187,7 @@ def test_11_the_company_does_not_see_it(tmp_path):
     ("dosing.csv", "WC1-PL-L1-DOS02", "WC1-PL-L9-DOS02", "no such pump"), ("dosing.csv", "chlorine,0.5,0.8,line 1", "chlorine,0.4,0.8,line 1", "add up to 0.9"),
     ("dosing.csv", "0.5,0.8,line 1", "0.5,much,line 1", "set_mg_l must be a number"), ("substances.csv", "chlorine", "ozone", "no decay rate for chlorine"), ("substances.csv", None, None, "is missing")])
 def test_12_a_broken_file_stops(tmp_path, name, old, new, why):
-    d = shutil.copytree(ROOT / "plant", tmp_path / "plant")
+    d = shutil.copytree(ROOT / water.FOLDER, tmp_path / "plant")
     if old is None:
         (d / name).unlink()
     else:

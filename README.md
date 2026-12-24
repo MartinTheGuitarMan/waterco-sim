@@ -122,7 +122,7 @@ without a change underneath, it is a platform. Until then it is a simulation wit
 - **Everything is invented.** No real plant, utility, vendor or person. The numbers are plausible, not calibrated against field data.
 - **It does not predict your plant.** A result here is a hypothesis for a real one, not a finding about it.
 - **People are a handful of numbers,** and the human side is the hardest part to get right.
-- **Much is missing.** The chlorine does not yet follow the dosing pumps, no pipe leaks, and nobody gets tired or better at their job. We expected overloaded maintenance to spiral, a well-known pattern; our model
+- **Much is missing.** No pipe leaks, and nobody gets tired or better at their job. We expected overloaded maintenance to spiral, a well-known pattern; our model
   did not show it. We left it untuned and [wrote it down](JOURNAL.md).
 - **One plant, one author.** A practitioner's sandbox, not peer-reviewed research.
 

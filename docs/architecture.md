@@ -26,7 +26,7 @@ The grid in the [vision](vision.md) says which kinds of things there are; `ontol
 | Level | Today |
 |---|---|
 | Physics | strongest: wear, two clocks, repair quality. Water balance and pipes queued |
-| Chemistry | chlorine queued; corrosion only as pipe ageing |
+| Chemistry | chlorine: dose, mixing and decay; corrosion only as pipe ageing |
 | Biology | almost empty: nights lower the quality of work. No tiredness, no bacteria. EPANET-MSX may help, not tried |
 | Psychology | fixed habits: care, noticing, telling. No learning (queued), no morale or trust |
 
@@ -175,7 +175,7 @@ Cheap to keep to today, expensive to repair later. None of it means building the
 ## Where the code is today (read 2026-12-23)
 | Part | State |
 |---|---|
-| Matrix | ageing, noticing, people, parts and returning causes built; first live week is sim week 4. The law (`balance.py`) and the first engine (`water.py`, WNTR) from sim week 6. Chlorine and pipes queued |
+| Matrix | ageing, noticing, people, parts and returning causes built; first live week is sim week 4. The law (`balance.py`) and the first engine (`water.py`, WNTR) from sim week 6, and chlorine with it (`transport.py`, ours, since WNTR's could not be checked step by step). Pipes queued |
 | Package, company side | rota, crew, shifts, stock and pump control are files in `org/`. **Still in code:** demand and storage control (`world.py`), the whole plant and its surprises (`assets.py`) |
 | Package, hidden side | **begun:** the true pipe network is in `plant/`. True traits still lie in the Matrix's folder; the true plant is in `assets.py` |
 | Run | reproducible, finished weeks protected, events linked in a graph |

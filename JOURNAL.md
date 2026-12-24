@@ -365,3 +365,14 @@ The balance closes at rounding level in every step. Sim weeks before 6 are uncha
 **Read honestly.** The network, the pumps' curves and the pressure at which taps stop giving (15 m) are guesses. There is no way round a station's pumps, so a dead station means no water at all; a real one may have a bypass. The three reservoirs are still one volume.
 **What the company sees.** Less water leaving the reservoirs, and the pumps' own readings. The weekly report still says 100 % delivered when a zone is dry, since that figure only asks if the reservoirs ran out. Booster pump current reads higher from week 6, because the load is now real.
 **Decision.** WNTR has to be installed on the night host before the merge takes effect there. Part B, chlorine, next.
+
+
+## 2026-12-24: failures reach the water, part B, chlorine (build session)
+TLDR: The chlorine in the water now follows what the dosing pumps deliver, because a stopped dosing pump changed nothing before; it falls after a delay, comes back after the repair, and the company cannot see it yet.
+**Built.** `wpc.transport` moves a substance with the water: one mixed reservoir volume, first in first out through the pipes, first-order decay. Dose and decay are in `plant/`. From sim week 6. Checks first, in `decisions/failures-reach-the-water-b-acceptance.md`.
+**WNTR's own chlorine did not fit.** Its ledger closes over a whole run, but from outside a single step is off by up to 0.07 %, and it does not show the decay. The owner chose a small transport of our own; flows still come from WNTR.
+**Result.** Healthy taps hold 0.52 to 0.62 mg/L in January and July. Half a dose on one line takes 25 % off after ten days, nothing after one hour, 37 to 52 % of the way after twelve. The balance closes at rounding level.
+In five half-years with failures the lowest residual at a tap was 0.40 to 0.45 mg/L in four of them and 0.24 in one.
+**Not met: check 8 as written.** It said a dead zone leaves the others alone. They fall about 3 %, because less water leaves the reservoirs and it stands longer. The model is right and the expectation was wrong; the check stays on record as failing, beside one that follows the formula.
+**Read honestly.** Dose, decay rate and shares are invented, and no loss at the pipe walls is modelled. The set dose is the company's to decide and lies in `plant/` only until it takes it over.
+**Decision.** Part C, pipes that leak, next.

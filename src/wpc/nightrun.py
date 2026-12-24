@@ -118,7 +118,8 @@ def run_night(root, out, night_id, free=free_fraction, writer=None, min_free=MIN
             raise changes.ChangeError("; ".join(late))
         if late := company.rewrites(st.get("company"), co.table(), st["week"]):
             raise company.CompanyError("; ".join(late))
-        plant = water.fingerprint(root) if world.WATER in dated.weeks and dated.weeks[world.WATER] <= st["week"] + 1 else {}
+        live = lambda name: name in dated.weeks and dated.weeks[name] <= st["week"] + 1
+        plant = water.fingerprint(root, [f for name, files in world.PLANT_FILES.items() if live(name) for f in files])
         if late := [n for n, was in st.get("plant", {}).items() if plant.get(n) != was]:
             raise water.NetworkError(f"{water.FOLDER}/{', '.join(late)} changed, but sim week {st['week']} ran with it as it was. A change needs its own start week")
         f = free()
@@ -132,7 +133,8 @@ def run_night(root, out, night_id, free=free_fraction, writer=None, min_free=MIN
             raise company.CompanyError(f"{company.CREW_FILE}: no character sheet in org/characters.md for {', '.join(strangers)}")
         oc = oncall.OnCall(seed, dated=dated, co=co)
         res = world.run(seed=seed, start=START, hours=168 * (w + 1), step_min=5, repair_delay=oc, co=co, dated=dated, cast=cast,
-                        net=water.load(root / water.FOLDER) if plant else None)
+                        net=water.load(root / water.FOLDER) if live(world.WATER) else None,
+                        dose=water.dosing("chlorine", root / water.FOLDER) if live(world.CHLORINE) else None)
         rows, sides = worklog.build_log(res, cast, seed)
         tmp = out / f".tmp-{w}"
         shutil.rmtree(tmp, ignore_errors=True)

@@ -1,0 +1,3 @@
+pump,substance,share_of_flow,set_mg_l,note
+WC1-PL-L1-DOS02,chlorine,0.5,0.8,line 1 treats half of the water
+WC1-PL-L2-DOS02,chlorine,0.5,0.8,line 2 treats the other half

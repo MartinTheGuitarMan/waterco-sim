@@ -7,7 +7,7 @@ needs: decisions/2026-12-22-matrix-core-first.md, decisions/matrix-core-step-5-a
 ## Want
 A pump that fails must matter to the water, or nothing WaterCo does about it matters. Read in `src/wpc/world.py` on 2026-12-23: delivered water depends only on the raw water
 and high-lift pumps. A booster station with every pump stopped changes nothing for its customers, and a stopped or weak dosing pump changes nothing in the water.
-Three parts, one pull request each, in this order:
+Three parts, one pull request each, in this order. **Split 2026-12-24 (engineering, so the pickup tool can hand out each part):** this item is part A; B and C have items of their own, with their own checks, and this page is what all three build on.
 
 **A. Stations and zones.** Each booster station supplies its share of the demand. When its pumps cannot carry the flow, that zone gets less water. Pressures and flows come from WNTR (below).
 
@@ -39,17 +39,12 @@ If WNTR turns out not to fit, stop and say why before building anything of our o
 - The checks with their numbers are in `decisions/failures-reach-the-water-acceptance.md`, committed before the code. For B, a published model for mixing and decay is named there.
 - **A:** all pumps at one station out gives less water in that zone and in no other. A standby that takes over gives no loss. With no failures, the delivered share is the same as today.
 - **A:** water adds up in every time step and over the whole run: in = out + change in storage. Every loss has a name and a place it goes.
-- **B:** with all pumps healthy the residual stays inside a band set beforehand. One line's hypochlorite pump at half flow lowers it by about the share that is missing, not at once, and it comes back after the repair.
-- **B:** chlorine adds up in every time step and over the whole run: added = change in the water + decayed + delivered + lost with named water losses.
 - The balance may be off by floating-point rounding only (relative error at most 1e-9), and a run that breaks it stops with a message. No correction term that makes it fit.
 - The company sees only what an instrument it has, a lab sample or a customer would tell it. True zone supply and true residual stay in the sim until then. List in the pull request which
   instruments WaterCo has for this, and what it therefore cannot see.
 - Live from the next sim week that has not run when it is merged, on the list of dated changes. Digests of finished weeks are unchanged.
 - The week runs with every language model switched off.
 
-- **C:** the leaked water is a named loss in the balance, per zone. With leaks switched off, results are the same as after part B.
-- **C:** no pipe, zone or company name in the sim's code. Another pipe file gives other leaks from the same code.
-- **C:** old pipes leak more often than new ones, and higher pressure gives a larger flow through the same hole, by the amounts the named model says. Pressure comes from WNTR.
 
 ## Conservation of mass
 Do not cheat it (owner, 2026-12-23). Two places in today's code to look at first:

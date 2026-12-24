@@ -1,6 +1,6 @@
 status: ready
 kind: sim
-needs: inbox/engineering/2026-12-23-failures-reach-the-water.md, decisions/matrix-core-step-3-acceptance.md
+needs: decisions/matrix-core-step-3-acceptance.md, inbox/engineering/2026-12-23-failures-reach-the-water-c-pipes.md
 
 # People: the general in the Matrix, the individual in the package
 

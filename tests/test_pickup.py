@@ -1,4 +1,5 @@
 """The engineering pickup (decisions/2026-12-22-engineering-pickup-acceptance.md). Test numbers follow that list."""
+import re
 import subprocess
 
 import pytest
@@ -95,6 +96,46 @@ def test_4_waits_for_its_decision(repo):
     add(repo, "2026-01-01-a", item(needs="decisions/2026-01-01-a.md, decisions/2026-02-02-later.md"))
     out = pickup.next_item(repo)
     assert out["item"] is None and out["waiting"] == {"2026-01-01-a": ["decisions/2026-02-02-later.md"]}
+
+
+def test_9_10_11_waits_until_the_other_item_is_done_on_main(repo):
+    first = "inbox/engineering/2026-01-02-first.md"
+    add(repo, "2026-01-01-second", item(needs=first))
+    assert pickup.next_item(repo)["waiting"] == {"2026-01-01-second": [first]}   # not there at all
+    add(repo, "2026-01-02-first", item())
+    out = pickup.next_item(repo)
+    assert out["item"]["name"] == "2026-01-02-first" and out["waiting"] == {"2026-01-01-second": [first]}
+    g(repo, "push", "-q", "origin", "main:eng/2026-01-02-first")   # started is not done
+    add(repo, "2026-01-02-first", item("done"), "chat/2026-01-02")
+    assert pickup.next_item(repo)["item"] is None
+    add(repo, "2026-01-02-first", item("done"))
+    out = pickup.next_item(repo)
+    assert out["item"]["name"] == "2026-01-01-second" and out["in_progress"] == [] and out["waiting"] == {}
+
+
+def test_12_the_real_queue_comes_out_in_order(repo):
+    from pathlib import Path
+    src = Path(__file__).parent.parent / "inbox/engineering"
+    texts = {f.stem: f.read_text() for f in src.glob("2026-*.md")}
+    # done items and decisions may have moved on since: start from a queue where nothing is built, with every decision in place
+    texts = {n: re.sub(r"^status: done$", "status: ready", t, flags=re.M) for n, t in texts.items() if n >= "2026-12-23"}
+    g(repo, "checkout", "-q", "-B", "tmp", "origin/main")
+    for n, t in texts.items():
+        put(repo, f"inbox/engineering/{n}.md", t)
+        for need in pickup.parse(t)["needs"]:
+            if not pickup.NAME.match(need):
+                put(repo, need, "x\n")
+    save(repo, "main")
+    order = []
+    while (nxt := pickup.next_item(repo)["item"]) is not None:
+        order.append(nxt["name"])
+        put(repo, nxt["path"], re.sub(r"^status: ready$", "status: done", texts[nxt["name"]], flags=re.M))
+        save(repo, "main")
+    pos = {n[11:]: i for i, n in enumerate(order)}
+    physics = [pos["failures-reach-the-water"], pos["failures-reach-the-water-b-chlorine"], pos["failures-reach-the-water-c-pipes"]]
+    assert physics == [0, 1, 2]
+    assert pos["traits-belong-to-the-package"] < pos["skills-and-learning"]
+    assert pickup.next_item(repo)["waiting"] == {}
 
 
 @pytest.mark.parametrize("kind", ("company", "mixed"))

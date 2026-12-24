@@ -10,9 +10,9 @@ import random
 
 import numpy as np
 
-from . import ageing, company, ontology, worklog
+from . import ageing, company, ontology, skills, worklog
 
-STEPS = {1: "core-1-ageing", 2: "core-2-noticing", 3: "core-3-people", 4: "core-4-parts", 5: "core-5-causes", "starts": "core-1-starts"}
+STEPS = {1: "core-1-ageing", 2: "core-2-noticing", 3: "core-3-people", 4: "core-4-parts", 5: "core-5-causes", "starts": "core-1-starts", "learning": "skills-1-learning"}
 NOT_COMPARABLE = "Key figures from this week on are not comparable with earlier weeks."
 
 
@@ -57,9 +57,10 @@ class Core:
         self.last_pm = {}
         self.eye_rng, self.who_rng = random.Random(f"core eyes {seed}"), random.Random(f"core who {seed}")
         self.sights, self.rounds, self.checks, self.down, self._round_h = [], [], [], [], None
-        self.people = people or ontology.people(traits=self.o["traits"])
+        self.people = people or ontology.people(traits=ontology.known(self.o))
         if strangers := [p for p, rows in self.co.crew.items() if any(r["role"] == "tech" for r in rows.values()) and p not in self.people]:
             raise ontology.OntologyError(f"no true traits for {', '.join(strangers)}")
+        self.skills = skills.Skills(self.o, self.people)
         self.crew_rng, self.jobs, self.finished, self.backlog = random.Random(f"core crew {seed}"), [], [], []
         self.seed, self._busy, self._away = seed, {}, {}
         self.part_rng, self.shelf, self.orders, self.delivered = random.Random(f"core parts {seed}"), None, [], []
@@ -134,11 +135,10 @@ class Core:
     def quality(self, job, t, person=None):
         """Was the job done well? The one place that decides it."""
         if person is not None:
-            b, (name, prefix) = self.o["people"]["badly"], person
-            p, trade = self.people[name], "electrical" if prefix or job == "motor swap" else "mechanical"
+            b, (name, skill) = self.o["people"]["badly"], person
             h = t % 24
             night = h >= self.co.fact("night starts (hour)", t) or h < self.co.fact("night ends (hour)", t)
-            return "poor" if self.work_rng.random() < b["skill"] * (1 - p[trade]) + b["care"] * (1 - p["care"]) + b["night"] * night else "good"
+            return "poor" if self.work_rng.random() < b["skill"] * (1 - self.skills.level[name][skill]) + b["care"] * (1 - self.people[name]["care"]) + b["night"] * night else "good"
         return "poor" if self.work_rng.random() < self.o["work"]["done_badly"] else "good"
 
     def work(self, i, job, t, person=None, share=1.0, took=None):
@@ -263,12 +263,21 @@ class Core:
         return d["base"] if ask is None else ask(self.pumps[d["i"]].asset_id, self.modes[d["j"]], t, d["base"])
 
     # step 3: jobs are done by people
+    def skill(self, job, i):
+        """The skill a job needs: the pump's own if its type names one, else the job's."""
+        return self.o["pump_types"][self.pumps[i].kind].get("skill") or (self.o["jobs"][job]["skill"] if job in self.o["jobs"] else self.o["work"]["check_skill"])
+
+    def beside(self, person, t):
+        """(learner, teacher) if this person is half of a pair now, by the company's file."""
+        return next(((a, b) for a, b in self.co.pairs(t) if person in (a, b)), None) if self.on("learning", t) else None
+
     def trade(self, kind, i, t):
         return "electrical" if {kind, self.pumps[i].kind} & set(self.co.fact("jobs for electrical techs", t)) else "mechanical"
 
     def add_job(self, t, i, kind, hours, ready, who, why, urgent=False, defect=None, assessed=None):
         """A new job. `who` noticed it; `assessed` = (engineer, reason) when the on-call engineer has looked at it."""
-        x = dict(i=i, asset_id=self.pumps[i].asset_id, kind=kind, trade=self.trade(kind, i, t), hours=hours, left=None, ready=ready, urgent=urgent, told=t, defect=defect,
+        job = self.o["modes"][kind]["repaired_by"] if kind in self.o["modes"] else kind
+        x = dict(i=i, asset_id=self.pumps[i].asset_id, kind=kind, trade=self.trade(kind, i, t), skill=self.skill(job, i), other=None, hours=hours, left=None, ready=ready, urgent=urgent, told=t, defect=defect,
                  person=None, there=False, travel=0.0, called_in=False, begun=None, spent=0.0, stints=[], states=[("reported", t, who, why)])
         if assessed:
             x["states"].append(("assessed", t, *assessed))
@@ -375,10 +384,10 @@ class Core:
         on = self.on_shift(t)
         if not on and not waiting[0]["urgent"]:
             return
-        taken = {x["person"] for x in self.jobs if x["person"]}
+        taken = {p for x in self.jobs for p in (x["person"], x["other"]) if p}
         left_today = self.co.fact("day shift ends (hour)", t) - t % 24
         for x in waiting:
-            can = [p for p in self.co.names(t, "tech", x["trade"]) if p not in taken and not self.away(p, t) and self.people[p][x["trade"]] > 0]
+            can = [p for p in self.co.names(t, "tech", x["trade"]) if p not in taken and not self.away(p, t) and self.skills.level[p][x["skill"]] > 0]
             travel = self.o["travel_hours"].get(x["asset_id"].split("-")[2], self.o["travel_hours"]["PL"])
             free = [p for p in can if on and not self.elsewhere(p, t) and left_today >= travel + 0.5]
             called = not free and x["urgent"]
@@ -387,7 +396,16 @@ class Core:
                 continue
             p = self.crew_rng.choice(free)
             taken.add(p)
-            x.update(person=p, called_in=called and not on, travel=travel, there=False)
+            other = None
+            if (pair := self.beside(p, t)) and not called:
+                other = pair[1] if p == pair[0] else pair[0]
+                if other in taken or self.away(other, t) or self.elsewhere(other, t):
+                    other = None
+                else:
+                    taken.add(other)
+                    if self.skills.level[other][x["skill"]] > self.skills.level[p][x["skill"]]:
+                        p, other = other, p   # the better one leads
+            x.update(other=other, person=p, called_in=called and not on, travel=travel, there=False)
             if x["left"] is None:
                 x["left"] = x["hours"]
             x["stints"].append([p, t, None, x["called_in"]])
@@ -396,7 +414,7 @@ class Core:
     def rate(self, person, x):
         """How many normal hours this person gets done in an hour."""
         w = self.o["people"]
-        return self.people[person]["pace"] / (w["slowest"] - w["skill_saves"] * self.people[person][x["trade"]])
+        return self.people[person]["pace"] / (w["slowest"] - w["skill_saves"] * self.skills.level[person][x["skill"]])
 
     def people_work(self, t, dt):
         """What the techs got done in the step that ends now."""
@@ -407,7 +425,7 @@ class Core:
             if not x["called_in"] and not self.on_shift(t - dt / 2):
                 x["stints"][-1][2] = t - dt
                 x["states"].append(("waiting", t - dt, p, "the shift ended"))
-                x.update(person=None, there=False)
+                x.update(person=None, other=None, there=False)
                 continue
             time = dt
             if x["travel"] > 0:
@@ -417,7 +435,10 @@ class Core:
                 x["there"] = True
                 x["begun"] = t - time if x["begun"] is None else x["begun"]
                 need = x["left"] / self.rate(p, x)
-                x["spent"] += min(time, need)
+                worked = min(time, need)
+                x["spent"] += worked * (2 if x["other"] else 1)
+                if self.on("learning", t):
+                    x["practice"] = [*x.get("practice", []), (p, x["other"], worked)]
                 x["left"] -= time * self.rate(p, x)
                 if x["left"] <= 1e-9:
                     self.finish(x, t)
@@ -428,9 +449,8 @@ class Core:
         x["states"] += [("done", t, p, "the work is finished"), ("closed", t, p, "back in service")]
         self.jobs.remove(x)
         self.finished.append(x)
-        prefix = "electrical " if x["trade"] == "electrical" else ""
         if x["kind"] == "PM":
-            q = self.work(i, "PM", t, person=(p, prefix), took=x["spent"])
+            q = self.work(i, "PM", t, person=(p, x["skill"]), took=x["spent"])
             self.pms.append(dict(asset_id=x["asset_id"], due_h=x["told"], work_h=t, quality=q, who=p, hours=x["spent"]))
         elif x["kind"] == "check":
             self.hours.append((t, x["spent"], "check"))
@@ -442,8 +462,12 @@ class Core:
             self.free[i, j], self.cum[i, j], self.limit[i, j] = True, 0.0, self.rng[i].expovariate(1.0)
             early = t < d["onset"] + d["dur"]
             rec.update(repair_h=round(t, 2), early=early, who=p, hours=x["spent"], job=x)
-            rec["quality"] = self.work(i, self.o["modes"][self.modes[j]]["repaired_by"], t, person=(p, prefix), took=x["spent"])
+            rec["quality"] = self.work(i, self.o["modes"][self.modes[j]]["repaired_by"], t, person=(p, x["skill"]), took=x["spent"])
             self.down.append(dict(asset_id=x["asset_id"], start=rec["fail_h"] if rec["fail_h"] is not None else x["begun"], end=t, defect=rec))
+        for lead, other, hours in x.get("practice", ()):   # what the work taught them, once it is done
+            for me, mate in ((lead, other), (other, lead)):
+                if me:
+                    self.skills.practise(me, x["skill"], hours, t, beside=mate)
         self.look_around(i, p, t)
 
     def trace(self, rec):
@@ -462,6 +486,8 @@ class Core:
                 self.set_life(i)
         if self.on(4, t):
             self.deliveries(t)
+        if self.on("learning", t):
+            self.skills.fade(t)
         if self.on(3, t):
             self.people_work(t, dt)
             if t // 24 != (t - dt) // 24:

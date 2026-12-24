@@ -50,7 +50,7 @@ Dag,tech,yes,yes,,1
 Eva,operator,no,no,,1
 Finn,CEO,no,no,,1
 """
-TRAITS = "person,mechanical,electrical,care,pace,observation,reports,why\nBo,0.6,0,0.5,1.1,0.5,0.9,x\nCleo,0,0.9,0.7,0.7,0.8,0.2,y\nDag,0.8,0.4,0.95,1.5,0.3,0.6,z\n"
+TRAITS = "person,pump maintenance,electrical work,dosing,care,pace,observation,reports,learns,shares,why\nBo,0.6,0,0,0.5,1.1,0.5,0.9,1,1,x\nCleo,0,0.9,0.5,0.7,0.7,0.8,0.2,1,1,y\nDag,0.8,0.4,0.6,0.95,1.5,0.3,0.6,1,1,z\n"
 
 
 @pytest.fixture
@@ -73,7 +73,7 @@ def test_3_another_crew(other):
 
 
 @pytest.mark.parametrize("old,new,why", [
-    ("Bo,0.6", "Bob,0.6", "Bo: no true traits"), ("observation,reports", "eyesight,reports", "no trait 'eyesight'.*observation must be a number"),
+    ("Bo,0.6", "Bob,0.6", "Bo: no true traits"), ("observation,reports", "eyesight,reports", "no trait or skill 'eyesight'.*observation must be a number"),
     ("0.95,1.5", ",1.5", "Dag: care must be a number"), ("0.7,0.7", "0.7,9", "Cleo: pace must be a number from 0.2 to 3")])
 def test_4_refused_with_a_message(other, old, new, why):
     p = other / package.PEOPLE

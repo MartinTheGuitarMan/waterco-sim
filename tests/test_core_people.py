@@ -59,7 +59,7 @@ def test_11_nobody_in_two_places_or_where_they_should_not_be(year):
             for p, a, b, called_in in x["stints"]:
                 stints.setdefault(p, []).append((a, b))
                 called += called_in
-                assert CO.person(p)[x["trade"]] == "yes" and PEOPLE[p][x["trade"]] > 0
+                assert CO.person(p)[x["trade"]] == "yes" and PEOPLE[p][x["skill"]] > 0
                 assert not c.away(p, a)
                 if not called_in:
                     assert c.on_shift(a) and b % 24 <= CO.fact("day shift ends (hour)") and b - a <= 8
@@ -82,7 +82,7 @@ def test_12_the_person_matters():
 
 def test_12_a_skilled_and_careful_crew_gets_fewer_failures():
     def all_like(x):
-        return {p: dict(t, mechanical=x, electrical=x, care=x) for p, t in PEOPLE.items()}
+        return {p: {**t, "pump maintenance": x, "electrical work": x, "dosing": x, "care": x} for p, t in PEOPLE.items()}
     good, bad = (np.array([failures(alone(s, 3 * YEAR, people=all_like(x))) for s in range(10)]) for x in (0.95, 0.3))
     assert good.mean() < bad.mean() and (good < bad).sum() >= 8
 

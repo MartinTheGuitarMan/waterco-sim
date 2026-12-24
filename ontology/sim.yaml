@@ -4,9 +4,9 @@
     "raw water pump": {"modes": ["bearing", "seal", "winding", "blockage"]},
     "high-lift pump": {"modes": ["bearing", "seal", "winding", "blockage"]},
     "booster pump": {"modes": ["bearing", "seal", "winding", "blockage"]},
-    "dosing pump": {"modes": ["bearing", "seal", "winding", "blockage"]},
+    "dosing pump": {"skill": "dosing", "modes": ["bearing", "seal", "winding", "blockage"]},
     "backwash pump": {"modes": ["bearing", "seal", "winding", "blockage"]},
-    "blower": {"modes": ["bearing", "seal", "winding", "blockage"]}
+    "blower": {"skill": "electrical work", "modes": ["bearing", "seal", "winding", "blockage"]}
   },
   "modes": {
     "bearing": {"shape": 2.5, "life_days": 300, "hours_per_start": 0.1, "develops_days": [10, 40], "stops_the_pump": true, "repaired_by": "bearing repair",
@@ -19,23 +19,29 @@
       "sign": {"text": "low flow", "seen_by": ["operator", "mechanical"], "per_visit": 0.08}}
   },
   "jobs": {
-    "PM": {"renews": ["bearing", "seal"], "age_left": {"good": 0.40, "poor": 0.75}, "hours": 1.5},
-    "bearing repair": {"part": "bearing set", "renews": ["bearing"], "age_left": {"good": 0.05, "poor": 0.40}, "hours": 6},
-    "seal repair": {"part": "seal kit", "renews": ["seal"], "age_left": {"good": 0.05, "poor": 0.40}, "hours": 4},
-    "motor swap": {"part": "motor", "renews": ["winding"], "age_left": {"good": 0.05, "poor": 0.40}, "hours": 10},
-    "strainer cleaning": {"renews": ["blockage"], "age_left": {"good": 0.05, "poor": 0.40}, "hours": 2}
+    "PM": {"skill": "pump maintenance", "renews": ["bearing", "seal"], "age_left": {"good": 0.40, "poor": 0.75}, "hours": 1.5},
+    "bearing repair": {"skill": "pump maintenance", "part": "bearing set", "renews": ["bearing"], "age_left": {"good": 0.05, "poor": 0.40}, "hours": 6},
+    "seal repair": {"skill": "pump maintenance", "part": "seal kit", "renews": ["seal"], "age_left": {"good": 0.05, "poor": 0.40}, "hours": 4},
+    "motor swap": {"skill": "electrical work", "part": "motor", "renews": ["winding"], "age_left": {"good": 0.05, "poor": 0.40}, "hours": 10},
+    "strainer cleaning": {"skill": "pump maintenance", "renews": ["blockage"], "age_left": {"good": 0.05, "poor": 0.40}, "hours": 2}
   },
   "work": {"standing_day_counts": 0.5, "done_badly": 0.15, "plants_a_defect": {"good": 0.01, "poor": 0.08},
-    "early_share_of_hours": 0.6, "false_report_hours": 1.0},
+    "early_share_of_hours": 0.6, "false_report_hours": 1.0, "check_skill": "pump maintenance"},
   "noticing": {"hands_on": 4, "false_report_per_round": 0.02, "without_a_sheet": {"observation": 0.5, "reports": 0.7}, "relief_operator": {"observation": 0.6, "reports": 0.6}},
   "traits": {
-    "mechanical": {"range": [0, 1], "does": "mechanical jobs go faster and are done badly less often; 0 cannot do them"},
-    "electrical": {"range": [0, 1], "does": "the same for electrical jobs"},
     "care": {"range": [0, 1], "does": "fewer jobs done badly"},
     "pace": {"range": [0.2, 3], "does": "a job takes this many times as long as for somebody ordinary"},
     "observation": {"range": [0, 1], "does": "a better chance to see that something is wrong"},
-    "reports": {"range": [0, 1], "does": "the chance to tell when they have seen it"}
+    "reports": {"range": [0, 1], "does": "the chance to tell when they have seen it"},
+    "learns": {"range": [0, 3], "does": "how fast practice helps, against somebody ordinary"},
+    "shares": {"range": [0, 1], "does": "how much somebody working beside them learns from them"}
   },
+  "skills": {
+    "pump maintenance": {"for": "bearings, seals, strainers and the regular service of pumps", "without": "slower work, more jobs done badly, sometimes a new fault"},
+    "electrical work": {"for": "motors, and the blowers with their drives", "without": "the same"},
+    "dosing": {"for": "everything on a dosing pump: small, exact and full of chemicals", "without": "the same"}
+  },
+  "learning": {"per_hour": 0.0007, "beside": 4.0, "fades_after_days": 30, "fades_per_year": 0.1},
   "people": {"absent_share_of_weeks": 0.08, "slowest": 1.5, "skill_saves": 0.6, "badly": {"skill": 0.45, "care": 0.25, "night": 0.10}},
   "parts": {
     "bearing set": {"lead_days": [3, 20], "promised_days": 14},

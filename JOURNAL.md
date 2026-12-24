@@ -396,3 +396,13 @@ TLDR: What WaterCo's techs are really like now lies in the company's own package
 **New.** The night refuses a change to a true trait once a week has run with it. Before, such a change would have rewritten finished weeks without a word.
 **Read honestly.** Trait values are still a proposal. Changing one now needs a start week of its own, and there is no way to give it one yet. The travel times to WaterCo's stations are still in the ontology, and the rest of its true plant in the code.
 **Decision.** Skills and learning next.
+
+
+## 2026-12-24: skills and learning (build session)
+TLDR: WaterCo's techs now get better at what they do and slowly worse at what they do not, because until now a tech was two numbers that never changed; working beside somebody who shares helps most.
+**Built.** `wpc.skills`; a catalogue of three skills in `ontology/sim.yaml` (pump maintenance, electrical work, dosing), each job naming one; two new habits in `hidden/people.csv` (learns, shares); and room for `org/pairs.csv`, which WaterCo does not have. From sim week 6. Checks first, in `decisions/skills-and-learning-acceptance.md`.
+**Result.** All ten checks pass. With learning off, the replay digests of sim weeks 5, 6 and 8 are unchanged. A beginner at 0.30 stands after two years at 0.54 beside somebody who shares, 0.44 beside somebody who does not, and 0.43 alone (ten seeds). A careful, slow tech takes 5.7 hours for a seal and does 20 % of the jobs badly; a quick, careless one 3.8 hours and 39 %.
+**Read honestly.** The learning speeds, the fading and the two habits are invented. The law of practice is cited from memory and was not read. Some techs lose ground in a year, since these pumps give too little electrical work to keep a level up; their work elsewhere is not counted as practice.
+**What the company sees.** Nothing directly: only hours and repeat jobs.
+**For the owner.** The two new habits per person are proposals. Pairing is WaterCo's decision, by adding `org/pairs.csv`.
+**Decision.** No writing from the sofa next.

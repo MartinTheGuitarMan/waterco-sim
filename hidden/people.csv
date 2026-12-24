@@ -1,7 +1,7 @@
-person,mechanical,electrical,care,pace,observation,reports,why
-Leif,0.95,0,0.85,0.80,0.90,0.40,28 years here and diagnoses by ear; takes his time; keeps what he hears to himself
-Amir,0.80,0,0.90,0.90,0.65,0.85,standard work and checklists from the automotive supplier; does it once
-Maria,0,0.95,0.95,0.80,0.80,0.80,calibration specialist and meticulous
-Viktor,0,0.50,0.60,1.00,0.45,0.70,two years out of his apprenticeship; quick and drawn to other things
-Pelle,0.70,0.65,0.45,1.20,0.55,0.50,fixes anything at 03:00; running is what counts
-Linda,0.75,0.70,0.90,0.85,0.70,0.90,calm and thorough; safety representative
+person,pump maintenance,electrical work,dosing,care,pace,observation,reports,learns,shares,why
+Leif,0.95,0,0,0.85,0.80,0.90,0.40,0.6,0.25,28 years here and diagnoses by ear; takes his time; keeps what he hears to himself; shows little unless asked
+Amir,0.80,0,0,0.90,0.90,0.65,0.85,1.1,0.85,standard work and checklists from the automotive supplier; does it once; writes standards and explains them
+Maria,0,0.95,0.95,0.95,0.80,0.80,0.80,0.9,0.6,calibration specialist and meticulous; precise and patient but short of time
+Viktor,0,0.50,0.50,0.60,1.00,0.45,0.70,1.5,0.6,two years out of his apprenticeship; quick and drawn to other things; learns quickly what interests him
+Pelle,0.70,0.65,0.65,0.45,1.20,0.55,0.50,0.8,0.5,fixes anything at 03:00; running is what counts; shows by doing and does not explain
+Linda,0.75,0.70,0.70,0.90,0.85,0.70,0.90,1.0,0.9,calm and thorough; safety representative; likes to teach

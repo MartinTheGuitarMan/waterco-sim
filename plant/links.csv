@@ -1,0 +1,23 @@
+link,kind,from,to,length_m,diameter_mm,roughness,pumps,pump_m3h,pump_head_m,note
+trunk main,pipe,reservoirs,main end,800,900,120,,,,
+feed 1,pipe,main end,station 1 in,1900,400,120,,,,
+station 1,station,station 1 in,station 1 out,,,,WC1-NW-BS1-BP01; WC1-NW-BS1-BP02; WC1-NW-BS1-BP03,130,40,no way round the pumps
+delivery 1,pipe,station 1 out,zone 1,1400,400,110,,,,
+feed 2,pipe,main end,station 2 in,2600,350,120,,,,
+station 2,station,station 2 in,station 2 out,,,,WC1-NW-BS2-BP01; WC1-NW-BS2-BP02,180,40,no way round the pumps
+delivery 2,pipe,station 2 out,zone 2,1600,350,110,,,,
+feed 3,pipe,main end,station 3 in,3400,350,120,,,,
+station 3,station,station 3 in,station 3 out,,,,WC1-NW-BS3-BP01; WC1-NW-BS3-BP02,150,40,no way round the pumps
+delivery 3,pipe,station 3 out,zone 3,1800,350,110,,,,
+feed 4,pipe,main end,station 4 in,1500,400,120,,,,
+station 4,station,station 4 in,station 4 out,,,,WC1-NW-BS4-BP01; WC1-NW-BS4-BP02; WC1-NW-BS4-BP03,120,40,no way round the pumps
+delivery 4,pipe,station 4 out,zone 4,2000,400,110,,,,
+feed 5,pipe,main end,station 5 in,4100,350,120,,,,
+station 5,station,station 5 in,station 5 out,,,,WC1-NW-BS5-BP01; WC1-NW-BS5-BP02,165,40,no way round the pumps
+delivery 5,pipe,station 5 out,zone 5,2200,350,110,,,,
+feed 6,pipe,main end,station 6 in,2900,350,120,,,,
+station 6,station,station 6 in,station 6 out,,,,WC1-NW-BS6-BP01; WC1-NW-BS6-BP02,180,40,no way round the pumps
+delivery 6,pipe,station 6 out,zone 6,2400,350,110,,,,
+feed 7,pipe,main end,station 7 in,1200,450,120,,,,
+station 7,station,station 7 in,station 7 out,,,,WC1-NW-BS7-BP01; WC1-NW-BS7-BP02; WC1-NW-BS7-BP03,165,40,no way round the pumps
+delivery 7,pipe,station 7 out,zone 7,2600,450,110,,,,

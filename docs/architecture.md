@@ -175,9 +175,9 @@ Cheap to keep to today, expensive to repair later. None of it means building the
 ## Where the code is today (read 2026-12-23)
 | Part | State |
 |---|---|
-| Matrix | ageing, noticing, people, parts and returning causes built; first live week is sim week 4. Water balance, stations, chlorine and pipes queued |
-| Package, company side | rota, crew, shifts, stock and pump control are files in `org/`. **Still in code:** demand, storage and station shares (`world.py`), the whole plant and its surprises (`assets.py`) |
-| Package, hidden side | **no place of its own.** True traits lie in the Matrix's folder; the true plant is in `assets.py` |
+| Matrix | ageing, noticing, people, parts and returning causes built; first live week is sim week 4. The law (`balance.py`) and the first engine (`water.py`, WNTR) from sim week 6. Chlorine and pipes queued |
+| Package, company side | rota, crew, shifts, stock and pump control are files in `org/`. **Still in code:** demand and storage control (`world.py`), the whole plant and its surprises (`assets.py`) |
+| Package, hidden side | **begun:** the true pipe network is in `plant/`. True traits still lie in the Matrix's folder; the true plant is in `assets.py` |
 | Run | reproducible, finished weeks protected, events linked in a graph |
 | Window | works, but spread over several modules. No single place says what the company can see |
 | People around it | dashboard and reports work. Decisions are turned into files by hand |

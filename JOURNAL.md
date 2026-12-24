@@ -376,3 +376,14 @@ In five half-years with failures the lowest residual at a tap was 0.40 to 0.45 m
 **Not met: check 8 as written.** It said a dead zone leaves the others alone. They fall about 3 %, because less water leaves the reservoirs and it stands longer. The model is right and the expectation was wrong; the check stays on record as failing, beside one that follows the formula.
 **Read honestly.** Dose, decay rate and shares are invented, and no loss at the pipe walls is modelled. The set dose is the company's to decide and lies in `plant/` only until it takes it over.
 **Decision.** Part C, pipes that leak, next.
+
+
+## 2026-12-24: failures reach the water, part C, pipes that leak (build session)
+TLDR: WaterCo's pipes now age and leak, because the network never wore before; a leak grows until somebody calls and it is mended, and small ones run on without anybody knowing.
+**Built.** `wpc.pipes`, the ageing formula shared with the pumps in `wpc.ageing`, a hole half way along a pipe in the engine, and `plant/pipes.csv` and `plant/settings.csv`. From sim week 6. Checks first, in `decisions/failures-reach-the-water-c-acceptance.md`.
+**Result.** All fourteen checks pass, no limit moved. Five invented two-year runs gave 1 to 5 leaks each, taking 0.04 to 0.11 % of the raw water; four of the fourteen were never called in, or not yet. Pipes laid in 1950 leak about eight times as often as those laid in 2010, and four times the length gives four times the leaks.
+**Read honestly.** Real networks lose far more, often ten per cent or more, mostly to many small old leaks. Ours starts with no leaks at all and has only one hole per pipe, in 15 pipes. That is a gap in the model, not a good result for WaterCo.
+Lives, hole sizes and the chance that a leak shows are guesses. The orifice equation is used as WNTR documents it; the book it cites was not read.
+**What the company sees.** A little more water leaves the reservoirs than the zones use, and it has no meter that tells the difference. Calls about wet streets are in the hidden truth and reach nobody at WaterCo yet: there is nobody in the story who takes the call.
+**For the owner.** Who takes the call, who digs, and how fast. Until then an outside contractor mends it 3 to 14 days after the call.
+**Decision.** The physics in the queue is done. Traits next.

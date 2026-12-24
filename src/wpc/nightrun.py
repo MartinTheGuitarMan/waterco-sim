@@ -12,7 +12,7 @@ import sys
 from datetime import date, datetime, timedelta
 from pathlib import Path
 
-from . import changes, company, core, incidents, spend, grapevine, historian, kpi, oncall, report, status, water, world, worklog
+from . import changes, company, core, incidents, spend, grapevine, historian, kpi, oncall, pipes, report, status, water, world, worklog
 
 SEED = 11
 START = datetime(2027, 1, 4)
@@ -132,9 +132,10 @@ def run_night(root, out, night_id, free=free_fraction, writer=None, min_free=MIN
         if strangers:
             raise company.CompanyError(f"{company.CREW_FILE}: no character sheet in org/characters.md for {', '.join(strangers)}")
         oc = oncall.OnCall(seed, dated=dated, co=co)
+        net = water.load(root / water.FOLDER) if live(world.WATER) else None
         res = world.run(seed=seed, start=START, hours=168 * (w + 1), step_min=5, repair_delay=oc, co=co, dated=dated, cast=cast,
-                        net=water.load(root / water.FOLDER) if live(world.WATER) else None,
-                        dose=water.dosing("chlorine", root / water.FOLDER) if live(world.CHLORINE) else None)
+                        net=net, dose=water.dosing("chlorine", root / water.FOLDER) if live(world.CHLORINE) else None,
+                        mains=pipes.load(net, root / water.FOLDER) if live(world.PIPES) else None)
         rows, sides = worklog.build_log(res, cast, seed)
         tmp = out / f".tmp-{w}"
         shutil.rmtree(tmp, ignore_errors=True)

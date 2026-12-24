@@ -10,7 +10,7 @@ import random
 
 import numpy as np
 
-from . import company, ontology, worklog
+from . import ageing, company, ontology, worklog
 
 STEPS = {1: "core-1-ageing", 2: "core-2-noticing", 3: "core-3-people", 4: "core-4-parts", 5: "core-5-causes", "starts": "core-1-starts"}
 NOT_COMPARABLE = "Key figures from this week on are not comparable with earlier weeks."
@@ -499,9 +499,8 @@ class Core:
         if self.on("starts", t):
             self.starts_counted += new.sum()
             grow = grow + new[:, None] * self.per_start * self.free
-        before = self.age
-        self.age = before + grow
-        self.cum += (self.age / self.life_of) ** self.shape - (before / self.life_of) ** self.shape
+        self.age, more = ageing.wear(self.age, grow, self.life_of, self.shape)
+        self.cum += more
         self.exposed += float((run[:, None] * self.free * dt / 24).sum()) / 365 / len(self.modes)
         for i, j in zip(*np.where(self.free & (self.cum >= self.limit))):
             self.plant(int(i), int(j), t)

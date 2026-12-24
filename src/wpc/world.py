@@ -11,11 +11,12 @@ from datetime import datetime, timedelta
 
 import numpy as np
 
-from . import assets, balance, company, core, transport, water
+from . import assets, balance, company, core, pipes, transport, water
 
 MEAN_DEMAND = 1000.0   # m3/h
 WATER = "water-1-stations"   # the dated change from which failures reach the water
 CHLORINE = "water-2-chlorine"  # and from which the chlorine follows the dosing pumps
+PIPES = "water-3-pipes"        # and from which pipes leak
 PEAK_CAP = 1500.0      # m3/h
 HL_Q = 500.0           # high-lift pump, nominal m3/h
 RW_Q = 800.0           # raw water pump, nominal m3/h
@@ -23,7 +24,7 @@ VMAX = 24000.0         # storage across reservoirs and tower, m3
 SHARES = [0.17, 0.12, 0.10, 0.16, 0.11, 0.12, 0.22]  # booster station shares of demand; from sim week 6 plant/nodes.csv says it
 PROCESS = 0.02         # share of the raw water used in the plant itself (backwash, sampling)
 
-PLANT_FILES = {WATER: (water.NODES, water.LINKS), CHLORINE: (water.DOSING, water.SUBSTANCES)}   # what a week has run with once the change is live
+PLANT_FILES = {WATER: (water.NODES, water.LINKS), CHLORINE: (water.DOSING, water.SUBSTANCES), PIPES: (pipes.PIPES, pipes.SETTINGS)}   # what a week has run with once the change is live
 
 # per pump and year; trips = pump unavailable when the fault has fully developed
 FAULTS = {
@@ -86,19 +87,24 @@ class Zones:
     def __init__(self, net, stored):
         self.net, self.engine, self.books = net, water.Water(net), balance.Books("water", stored)
         self.t, self.demand, self.supply, self.pressure = [], [], [], []   # one row per recorded step, one column per zone
-        self.chlorine, self.dose, self.residual, self.in_store = None, None, [], []
+        self.chlorine, self.dose, self.residual, self.in_store, self.pipes = None, None, [], [], None
         self.asked, self.missing = dict.fromkeys(net.zones, 0.0), dict.fromkeys(net.zones, 0.0)   # m3 so far
 
     def add_chlorine(self, dose, V, made):
         """From now on the water carries chlorine. It starts at the level a healthy plant settles at."""
         full = sum(share * mg for share, mg in dose.pumps.values())
         self.dose = dose
-        self.chlorine = transport.Carried(self.net, "chlorine", dose.decay_per_day, V, full / (1 + dose.decay_per_day / 24 * V / made))
+        self.chlorine = transport.Carried(self.net, "chlorine", dose.decay_per_day, V, full / (1 + dose.decay_per_day / 24 * V / made),
+                                          {p: d["zone"] for p, d in self.pipes.what.items()} if self.pipes else None)
 
     def step(self, t, dt, V, made, demand, capacity, dosing=None):
         """One step. dosing = {pump: 0 to 1, how much of its dose it can still deliver}. Returns (flows of the engine, share of the step the store could keep up, new volume, overflow in m3)."""
         asks = {z: demand * s for z, s in self.net.zones.items()}
-        f = self.engine.solve(V / self.net.volume, capacity, asks)
+        holes = {}
+        if self.pipes is not None:
+            self.pipes.step(t, dt)
+            holes = self.pipes.holes(t)
+        f = self.engine.solve(V / self.net.volume, capacity, asks, holes)
         have, wanted = V + made * dt, f.out * dt
         dry = wanted > have                       # an empty store passes on only what comes in, everybody gets the same share
         keep_up = have / wanted if dry else 1.0
@@ -107,6 +113,11 @@ class Zones:
         V2 -= over
         raw = made / (1 - PROCESS)
         gone = {z: q * keep_up * dt for z, q in f.supply.items()}
+        for p, q in f.leak.items():
+            name = "leak in " + self.pipes.what[p]["zone"]
+            gone[name] = gone.get(name, 0.0) + q * keep_up * dt
+        if self.pipes is not None:
+            self.pipes.flowed(t, dt, {p: q * keep_up for p, q in f.leak.items()})
         self.books.step(t, {"raw water": raw * dt}, {**gone, "process water": raw * PROCESS * dt, "overflow": over}, V2)
         if self.chlorine is not None:
             added = sum(share * mg * dosing.get(p, 0.0) for p, (share, mg) in self.dose.pumps.items()) * made * dt
@@ -174,13 +185,14 @@ def _pumps(seed):
 
 
 def run(seed=1, start=datetime(2027, 1, 4), hours=168, step_min=5, faults=True,
-        reactive_repair=True, forced=None, record_every=1, fault_assets=None, repair_delay=None, co=None, dated=None, cast=None, net=None, dose=None):
+        reactive_repair=True, forced=None, record_every=1, fault_assets=None, repair_delay=None, co=None, dated=None, cast=None, net=None, dose=None, mains=None):
     """Simulate. forced = {asset_id: (from_hour, to_hour)} holds a pump tripped (for tests and drills).
     fault_assets = a set of asset ids: only these can get faults (a clean experiment on one pump).
     repair_delay = optional function(asset_id, fault_type, fail_hour, base_delay_h) -> delay in hours (an on-call decision).
     dated = the list of dated changes; the matrix core starts where it says. Without it the first, constant fault process runs throughout.
     net = the pipe network (default: the package's), used from the start week of `water-1-stations`.
-    dose = who adds chlorine and how fast it fades (default: the package's), from `water-2-chlorine`."""
+    dose = who adds chlorine and how fast it fades (default: the package's), from `water-2-chlorine`.
+    mains = what the pipes are and how fast they are mended (default: the package's), from `water-3-pipes`."""
     forced, co = forced or {}, co or company.load()
     dt = step_min / 60.0
     res = Result(start, step_min, record_every)
@@ -207,7 +219,7 @@ def run(seed=1, start=datetime(2027, 1, 4), hours=168, step_min=5, faults=True,
     V = setpoint * VMAX
     n_steps = int(round(hours / dt))
     mc = None
-    zones_from, chlorine_from = (dated.start_h(n) if dated is not None and n in dated.weeks else math.inf for n in (WATER, CHLORINE))
+    zones_from, chlorine_from, pipes_from = (dated.start_h(n) if dated is not None and n in dated.weeks else math.inf for n in (WATER, CHLORINE, PIPES))
 
     def out(p, t):
         a, b = forced.get(p.asset_id, (None, None))
@@ -284,6 +296,8 @@ def run(seed=1, start=datetime(2027, 1, 4), hours=168, step_min=5, faults=True,
             if res.zones is None:
                 res.zones = Zones(net or water.load(plant={p.asset_id for p in pumps}), V)
             on = {p.asset_id: p.capmult(t) for sid in turn for p in turn[sid][:n_duty[sid]]}
+            if t >= pipes_from and res.zones.pipes is None:
+                res.zones.pipes = pipes.Pipes(res.zones.net, *(mains or pipes.load(res.zones.net)), seed, start=start, t0=t)
             if t >= chlorine_from and res.zones.chlorine is None:
                 res.zones.add_chlorine(dose or water.dosing("chlorine", plant={p.asset_id for p in pumps}), V, MEAN_DEMAND)
             doses = {p.asset_id: p.capmult(t) for p in by_type["dosing pump"] if not out(p, t)}

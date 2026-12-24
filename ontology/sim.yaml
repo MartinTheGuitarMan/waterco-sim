@@ -40,5 +40,10 @@
     "wrong seal material": {"wears": ["seal"], "life_left": 0.5, "at_start": {"dosing pump": 0.15, "backwash pump": 0.15}},
     "standstill between doses": {"wears": ["seal"], "life_left": 0.5, "at_start": {"dosing pump": 0.30}}
   },
+  "pipe_materials": {
+    "cast iron": {"life_years": 45}, "steel": {"life_years": 55}, "ductile iron": {"life_years": 80}, "PVC": {"life_years": 90}, "PE": {"life_years": 100}
+  },
+  "leak": {"shape": 2.5, "age_left": 1.0, "develops_days": [30, 200], "full_cm2": [0.2, 5.0], "counts_from_mm2": 1.0, "discharge": 0.75,
+    "shows_from_m3h": 3.0, "shows_per_day": 0.05, "note": "life_years is for one km of pipe"},
   "travel_hours": {"PL": 0.1, "BS1": 0.3, "BS2": 0.4, "BS3": 0.5, "BS4": 0.6, "BS5": 0.7, "BS6": 0.4, "BS7": 0.9}
 }

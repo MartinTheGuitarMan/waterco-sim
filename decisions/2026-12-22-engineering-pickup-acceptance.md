@@ -14,3 +14,12 @@ TLDR: Setting the checks for the engineering pickup before the code, because the
   7. `guard` passes a clean branch, and lists what it checked.
   8. Neither command writes to the repo, pushes or merges.
 - **Limit.** The guard is a fence for mistakes, not for a hostile session. The gate that counts is the owner's merge.
+
+## Amendment, 2026-12-24: an item can wait for another item to be built
+Asked for by the owner. TLDR: An item that needs another item now waits until that one is done, because the tool only looked for the file and would have taken skills before traits, and the graph viewer before the physics.
+
+9. **Waits for the work, not the file.** If `needs` names a file in `inbox/engineering/`, that item must say `status: done` on `main`. While it says anything else, or is missing, the item is listed as waiting.
+10. **Done is said in one place.** The pull request that finishes an item sets its `status: done`, so the owner's merge makes it true. A done item is never offered and never listed as in progress.
+11. **Only `main` counts.** An item marked done on a chat branch or a local branch does not release anything.
+12. **The queue of today comes out in the right order.** With each item marked done in turn, the tool offers: failures reach the water (stations), chlorine, pipes, then the others, with traits before skills.
+Nothing else changes: other `needs` still only have to be on `main`.

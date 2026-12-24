@@ -1,4 +1,5 @@
 """The engineering pickup (decisions/2026-12-22-engineering-pickup-acceptance.md). Test numbers follow that list."""
+import re
 import subprocess
 
 import pytest
@@ -97,6 +98,46 @@ def test_4_waits_for_its_decision(repo):
     assert out["item"] is None and out["waiting"] == {"2026-01-01-a": ["decisions/2026-02-02-later.md"]}
 
 
+def test_9_10_11_waits_until_the_other_item_is_done_on_main(repo):
+    first = "inbox/engineering/2026-01-02-first.md"
+    add(repo, "2026-01-01-second", item(needs=first))
+    assert pickup.next_item(repo)["waiting"] == {"2026-01-01-second": [first]}   # not there at all
+    add(repo, "2026-01-02-first", item())
+    out = pickup.next_item(repo)
+    assert out["item"]["name"] == "2026-01-02-first" and out["waiting"] == {"2026-01-01-second": [first]}
+    g(repo, "push", "-q", "origin", "main:eng/2026-01-02-first")   # started is not done
+    add(repo, "2026-01-02-first", item("done"), "chat/2026-01-02")
+    assert pickup.next_item(repo)["item"] is None
+    add(repo, "2026-01-02-first", item("done"))
+    out = pickup.next_item(repo)
+    assert out["item"]["name"] == "2026-01-01-second" and out["in_progress"] == [] and out["waiting"] == {}
+
+
+def test_12_the_real_queue_comes_out_in_order(repo):
+    from pathlib import Path
+    src = Path(__file__).parent.parent / "inbox/engineering"
+    texts = {f.stem: f.read_text() for f in src.glob("2026-*.md")}
+    # done items and decisions may have moved on since: start from a queue where nothing is built, with every decision in place
+    texts = {n: re.sub(r"^status: done$", "status: ready", t, flags=re.M) for n, t in texts.items() if n >= "2026-12-23"}
+    g(repo, "checkout", "-q", "-B", "tmp", "origin/main")
+    for n, t in texts.items():
+        put(repo, f"inbox/engineering/{n}.md", t)
+        for need in pickup.parse(t)["needs"]:
+            if not pickup.NAME.match(need):
+                put(repo, need, "x\n")
+    save(repo, "main")
+    order = []
+    while (nxt := pickup.next_item(repo)["item"]) is not None:
+        order.append(nxt["name"])
+        put(repo, nxt["path"], re.sub(r"^status: ready$", "status: done", texts[nxt["name"]], flags=re.M))
+        save(repo, "main")
+    pos = {n[11:]: i for i, n in enumerate(order)}
+    physics = [pos["failures-reach-the-water"], pos["failures-reach-the-water-b-chlorine"], pos["failures-reach-the-water-c-pipes"]]
+    assert physics == [0, 1, 2]
+    assert pos["traits-belong-to-the-package"] < pos["skills-and-learning"]
+    assert pickup.next_item(repo)["waiting"] == {}
+
+
 @pytest.mark.parametrize("kind", ("company", "mixed"))
 def test_5_company_matters_go_back(repo, kind):
     add(repo, "2026-01-01-a", item(kind=kind))
@@ -144,6 +185,21 @@ def test_6_leaks_are_found_also_when_removed_later_or_in_a_message(repo, leak, w
     put(repo, "b.txt", "ok\n")
     save(repo, msg="see " + leak)
     assert any(why in p for p in pickup.guard(repo)["problems"])
+
+
+def test_13_checksums_in_the_lock_file_and_nothing_else(repo):
+    sha, url = "sha256:" + "a1" * 32, "https://files." + "pythonhosted.org/packages/58/01/" + "b2" * 30 + "/thing-1.0-py3-none-any.whl"
+    line = f'    {{ url = "{url}", hash = "{sha}", size = 12 }},\n'
+    start(repo)
+    put(repo, "uv.lock", line)
+    save(repo)
+    assert pickup.guard(repo)["ok"]
+    for n, (path, text) in enumerate([("uv.lock", line + "gh" + "p_" + "a" * 30 + "\n"), ("uv.lock", line + "a.b@" + "example.com\n"), ("uv.lock", line + "c3" * 32 + "\n"),
+                                      ("uv.lock", line.replace("files.", "elsewhere.")), ("sub/uv.lock", line), ("notes.txt", line)]):
+        start(repo, f"eng/x{n}")
+        put(repo, path, text)
+        save(repo)
+        assert not pickup.guard(repo)["ok"], (path, n)
 
 
 def test_6_wrong_author_and_behind_main(repo):

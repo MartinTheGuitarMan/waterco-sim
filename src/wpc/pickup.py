@@ -17,6 +17,7 @@ FOLDER = "inbox/engineering/"
 NAME = re.compile(r"^inbox/engineering/(\d{4}-\d{2}-\d{2}-[a-z0-9-]+)\.md$")
 PARTS = ("Want", "Done when", "Limits")
 GUARDED = re.compile(r"^(docs/success-criteria[^/]*\.md|org/.*|CLAUDE\.md|LICENSE|\.github/.*|src/wpc/(pickup|reportspush|sitepush)\.py|tests/test_pickup\.py)$")
+LOCKED = re.compile(r"https://files\.pythonhosted\.org/packages/[0-9a-f]{2}/[0-9a-f]{2}/[0-9a-f]{60}/[\w.+-]+|\bsha256:[0-9a-f]{64}\b")   # what a lock file is made of
 NOREPLY = ("@users.noreply.github.com", "noreply@anthropic.com")
 
 
@@ -57,6 +58,13 @@ def items(repo) -> dict:
     return out
 
 
+def met(repo, need: str) -> bool:
+    """A decision has to be on main. Another item has to be built: its file on main says done."""
+    if not on_ref(repo, "origin/main", need):
+        return False
+    return not NAME.match(need) or parse(git(repo, "show", f"origin/main:{need}"))["status"] == "done"
+
+
 def next_item(repo=".") -> dict:
     taken = {r.split("eng/", 1)[1] for r in refs(repo, "refs/heads/eng/", "refs/remotes/origin/eng/")}
     out: dict = {"item": None, "incomplete": {}, "waiting": {}, "to_owner": [], "in_progress": []}
@@ -70,7 +78,7 @@ def next_item(repo=".") -> dict:
             out["to_owner"].append(name)
         elif p["missing"]:
             out["incomplete"][name] = p["missing"]
-        elif late := [n for n in p["needs"] if not on_ref(repo, "origin/main", n)]:
+        elif late := [n for n in p["needs"] if not met(repo, n)]:
             out["waiting"][name] = late
         elif out["item"] is None:
             out["item"] = {"name": name, "from": ref, "path": f"{FOLDER}{name}.md", "branch": f"eng/{name}"}
@@ -100,7 +108,9 @@ def guard(repo=".", branch: str | None = None) -> dict:
             if not who.endswith(NOREPLY):
                 bad.append(f"{short}: author or committer is not a no-reply address")
         files |= set(git(repo, "diff-tree", "-m", "--no-commit-id", "--name-only", "--no-renames", "-r", c).splitlines())
-        added = [l[1:] for l in git(repo, "show", "-m", "--format=", "--no-ext-diff", c).splitlines() if l.startswith("+") and not l.startswith("+++")]
+        show = ("show", "-m", "--format=", "--no-ext-diff", c, "--")
+        plus = lambda text: [l[1:] for l in text.splitlines() if l.startswith("+") and not l.startswith("+++")]
+        added = plus(git(repo, *show, ".", ":(exclude,top)uv.lock")) + [LOCKED.sub("", l) for l in plus(git(repo, *show, ":(top)uv.lock"))]
         for line in added + git(repo, "log", "-1", "--format=%B", c).splitlines():
             for x in NOREPLY:
                 line = re.sub(r"[\w.+-]*" + re.escape(x), "", line)

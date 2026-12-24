@@ -416,3 +416,12 @@ TLDR: Log entries are now written while their author is at work, because the sim
 **Asked in the item.** Writing late does not make the text worse today: what somebody writes depends on their care with the log, never on how long they waited.
 **What the company sees.** Later entries, more of them after the weekend, and more jobs that show up in the next week's report.
 **Decision.** The graph viewer is the last item in the queue that is ready.
+
+
+## 2026-12-24: a page to look at the graphs (build session)
+TLDR: There is now a page that shows what can go wrong with a pump and what did go wrong with one, because the links existed but nobody could see them; it shows a demo life and never WaterCo's own.
+**Built.** `python -m wpc.graphview` draws `docs/graph/graph.html` and a still picture for the README. The dashboard copies the page and links to it under "Behind the matrix". No library and no server. Checks first, in `decisions/graph-viewer-acceptance.md`.
+**Result.** All eight checks pass, and the page was looked at in a browser at 360 and 1200 pixels. The demo is high-lift pump 4 in seed 101: four repairs in a year, three of them with one misalignment behind, still there at the end.
+**Read honestly.** The demo's techs have the same traits as WaterCo's, shown by role and a letter. Links between far-apart boxes run close together; tapping a box brings its own forward. The first sketch said that the misalignment was put right in the fourth repair. With learning and the changes since, it is not.
+**When the core changes,** the page changes too: a test says so, and one command draws it again.
+**Decision.** The queue has no engineering items left that are ready.

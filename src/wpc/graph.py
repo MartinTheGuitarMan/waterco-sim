@@ -59,3 +59,31 @@ def why(nodes, links, defect):
         if at:
             chain.append(at)
     return causes, chain[::-1]
+
+
+def possible(onto):
+    """What can be: the ontology as a graph. Nodes are {id: facts}, links are (from, what, to)."""
+    nodes = {(kind, name): d for kind, part in (("pump type", "pump_types"), ("cause", "causes"), ("mode", "modes"), ("job", "jobs"), ("part", "parts"))
+             for name, d in onto[part].items()}
+    links = [(("pump type", t), "can have", ("mode", m)) for t, d in onto["pump_types"].items() for m in d["modes"]]
+    links += [(("mode", m), "is repaired by", ("job", d["repaired_by"])) for m, d in onto["modes"].items()]
+    for j, d in onto["jobs"].items():
+        links += [(("job", j), "renews", ("mode", m)) for m in d["renews"]]
+        links += [(("job", j), "uses", ("part", d["part"]))] if "part" in d else []
+    for c, d in onto["causes"].items():
+        links += [(("cause", c), "wears", ("mode", m)) for m in d["wears"]]
+        links += [(("cause", c), "can sit in", ("pump type", t)) for t in d["at_start"]]
+        for j in d.get("jobs", []):
+            links += [(("job", j), "can leave behind", ("cause", c)), (("job", j), "can put right", ("cause", c))]
+    return nodes, links
+
+
+def one_pump(nodes, links, asset):
+    """The part of a run's graph that is about one pump."""
+    def about(k):
+        facts = nodes[k]
+        return (facts.get("rec") or facts.get("job") or {}).get("asset_id") == asset if k[0] in ("defect", "job") else k[-1] == asset
+    mine = {k for k in nodes if about(k)}
+    kept = [x for x in links if x[0] in mine or x[2] in mine]
+    seen = mine | {k for a, _, b, _ in kept for k in (a, b)}
+    return {k: nodes[k] for k in nodes if k in seen}, kept

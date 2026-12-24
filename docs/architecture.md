@@ -72,7 +72,7 @@ so the questions have true answers. The grid says what kinds of things exist; th
 |---|---|---|---|
 | **What can be** | a pump has a bearing, a bearing needs a part and a skill | Matrix | `ontology/sim.yaml` |
 | **What is** | this pump feeds that zone, she works that shift | package, one for each side: believed and true | tables, no links between them; the pipe network comes with WNTR |
-| **What happened** | cause → defect → seen by → job → person → part → next defect | run, hidden | `src/wpc/graph.py`, 61 lines |
+| **What happened** | cause → defect → seen by → job → person → part → next defect | run, hidden | `src/wpc/graph.py`; to look at, for a demo life only: `src/wpc/graphview.py`, `docs/graph/` |
 | **What the company knows** | what it noticed, wrote down and connected | company, seen through the window | none; the log is a list |
 
 - **The core reads the first two and only writes the third.** What happens next comes from rules and seeds, never from the graph of what has happened.

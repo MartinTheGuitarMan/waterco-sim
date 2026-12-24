@@ -1,4 +1,4 @@
-status: ready
+status: done
 kind: sim
 needs: docs/architecture.md, decisions/matrix-core-step-5-acceptance.md, inbox/engineering/2026-12-23-failures-reach-the-water-c-pipes.md
 

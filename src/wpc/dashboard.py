@@ -12,7 +12,7 @@ import re
 import sys
 from pathlib import Path
 
-from . import reportspush, walkdown
+from . import graphview, reportspush, walkdown
 
 REPO_URL = "https://github.com/MartinTheGuitarMan/waterco-sim"
 HIDDEN = ("ground truth", "morale", "true wear", "floor credibility", "locked seed")
@@ -23,6 +23,7 @@ PAIRS = [("text", "panel"), ("strong", "panel"), ("muted", "panel"), ("quiet", "
          ("A", "panel"), ("C", "panel"), ("live", "panel"), ("extra", "panel"), ("text", "ground"), ("muted", "ground")]
 MAIN_TYPE = {"intake": "raw water pump", "line": "dosing pump", "high-lift": "high-lift pump",
              "reservoir": "level transmitter", "water tower": "level transmitter", "booster station": "booster pump"}
+GRAPH_LINK = '<p><a href="graph.html">See the graphs: why did it fail again?</a> A demo life of one pump, not WaterCo\'s own.</p>'
 E_ = html.escape
 
 
@@ -316,6 +317,7 @@ figcaption{{font-size:13.5px;color:{TOK['muted']}}}footer{{color:{TOK['muted']};
 <h2 style="margin-top:22px">Latest company decisions</h2>{dl(m["decisions"])}</section>
 <section class="panel narrow" aria-labelledby="b"><p class="label mono" style="color:{TOK['live']}">Behind the matrix</p><h2 id="b">How the simulation is built</h2>
 <p class="note">The company above is the story. This is the machinery under it: the checks set before each piece was built, and the times the machinery itself broke.</p>
+{GRAPH_LINK if m.get("graph") else ""}
 <h2 style="margin-top:18px;font-size:18px">Sim incidents</h2><ul>{incidents}</ul>
 <h2 style="margin-top:18px;font-size:18px">Latest engineering decisions</h2>{dl(m["sim_decisions"])}</section></div>
 <section aria-labelledby="q"><h2 id="q">Overheard at the coffee machine</h2><div class="quotes">{quotes}</div></section>
@@ -326,9 +328,15 @@ figcaption{{font-size:13.5px;color:{TOK['muted']}}}footer{{color:{TOK['muted']};
 
 def build(reports, repo, out):
     m = build_model(reports, repo)
+    graphs = Path(repo) / graphview.PAGE
+    m["graph"] = graphs.is_file()
+    if m["graph"]:
+        graphview.shown_seed(graphs.read_text())
     page = render(m)
     out = Path(out)
     out.mkdir(parents=True, exist_ok=True)
+    if m["graph"]:
+        (out / "graph.html").write_text(graphs.read_text())
     (out / "index.html").write_text(page)
     return m
 

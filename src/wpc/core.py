@@ -368,6 +368,25 @@ class Core:
             self._away[k] = random.Random(f"away {self.seed} {k}").random() < self.o["people"]["absent_share_of_weeks"]
         return self._away[k]
 
+    def present(self, person, t):
+        """On shift and not away, or called in and still on the job."""
+        row = self.co.person(person, t)
+        if row is None or row["role"] == "left":
+            return False
+        if self.on_shift(t) and not self.away(person, t):
+            return True
+        return any(who == person and called and a <= t and (b is None or t <= b) for x in (*self.jobs, *self.finished) for who, a, b, called in x["stints"])
+
+    def next_present(self, person, t):
+        """This hour if they are at work, else when their next shift begins; None if they never come back."""
+        if self.present(person, t):
+            return t
+        for day in range(int(t // 24), int(t // 24) + 366):
+            begins = day * 24 + self.co.fact("day shift starts (hour)", day * 24.0)
+            if begins > t and self.present(person, begins + 1e-6):
+                return begins
+        return None
+
     def elsewhere(self, person, t):
         """On other work than these pumps, half a shift at a time."""
         a, b = self.co.fact("day shift starts (hour)", t), self.co.fact("day shift ends (hour)", t)

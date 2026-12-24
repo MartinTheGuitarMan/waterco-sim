@@ -138,10 +138,10 @@ Two examples: a researcher takes core, people and study kit, and no cast or view
 | Repair and maintainability | repair quality; access, weight and tools missing |
 | Strategies: run to failure, by calendar, by condition, by risk | calendar PM and finding faults early; the rest is for the company to choose |
 | Planning, spares and queues | parts, lead times and waiting; planned stops missing |
-| Causes and learning | causes that come back; people learning is queued |
+| Causes and learning | causes that come back; people learn and forget |
 | Money over a lifetime | spend; life-cycle cost missing |
 | Safety and consequence | rules for critical assets; consequence for the water is queued |
-| Organisation and people | skill, shifts, travel; workload and morale missing |
+| Organisation and people | skill, shifts, travel, and writing the log at work; workload and morale missing |
 
 - **A company may skip the theory** (owner, 2026-12-23), for good reasons, bad ones or none, and it is allowed to screw up its MTBF. No warning, no block, no hint from the Matrix. It can do so in
   two ways: the pumps really get worse, or they are counted wrong. The Matrix keeps the true figure, and the company sees its own.

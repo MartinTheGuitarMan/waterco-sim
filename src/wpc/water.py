@@ -134,15 +134,15 @@ def load(folder=ROOT / FOLDER, plant=None):
     return net
 
 
-def fingerprint(root=ROOT):
-    """A short name for the network files as they are now."""
-    h = hashlib.sha256()
-    for name in (NODES, LINKS):
+def fingerprint(root=ROOT, files=(NODES, LINKS)):
+    """{file: short name for what is in it now}, for the package files that weeks have run with."""
+    out = {}
+    for name in files:
         path = Path(root) / FOLDER / name
         if not path.is_file():
             raise NetworkError(f"{FOLDER}/{name} is missing")
-        h.update(path.read_bytes())
-    return h.hexdigest()[:16]
+        out[name] = hashlib.sha256(path.read_bytes()).hexdigest()[:16]
+    return out
 
 
 class _Solved:

@@ -118,9 +118,9 @@ def run_night(root, out, night_id, free=free_fraction, writer=None, min_free=MIN
             raise changes.ChangeError("; ".join(late))
         if late := company.rewrites(st.get("company"), co.table(), st["week"]):
             raise company.CompanyError("; ".join(late))
-        plant = water.fingerprint(root) if world.WATER in dated.weeks and dated.weeks[world.WATER] <= st["week"] + 1 else None
-        if st.get("plant") not in (None, plant):
-            raise water.NetworkError(f"{water.FOLDER}/ has changed, but sim week {st['week']} ran with it as it was. A change needs its own start week")
+        plant = water.fingerprint(root) if world.WATER in dated.weeks and dated.weeks[world.WATER] <= st["week"] + 1 else {}
+        if late := [n for n, was in st.get("plant", {}).items() if plant.get(n) != was]:
+            raise water.NetworkError(f"{water.FOLDER}/{', '.join(late)} changed, but sim week {st['week']} ran with it as it was. A change needs its own start week")
         f = free()
         if f < min_free:
             incidents.record(out, "memory_skip", night_id, st["week"])

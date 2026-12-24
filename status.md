@@ -1,4 +1,4 @@
-**Status:** chapter 1 (baseline) · sim week 4 · maturity: data 1 · human capital 2 · internal 1 · external 1.
+**Status:** chapter 1 (baseline) · sim week 5 · maturity: data 1 · human capital 2 · internal 1 · external 1.
 
 Latest decisions: [vision](decisions/2026-12-23-vision.md); [viktor coffee](decisions/2026-12-23-viktor-coffee.md); [pump control and starts acceptance](decisions/2026-12-23-pump-control-and-starts-acceptance.md).
 

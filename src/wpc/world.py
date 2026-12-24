@@ -11,14 +11,16 @@ from datetime import datetime, timedelta
 
 import numpy as np
 
-from . import assets, company, core
+from . import assets, balance, company, core, water
 
 MEAN_DEMAND = 1000.0   # m3/h
+WATER = "water-1-stations"   # the dated change from which failures reach the water
 PEAK_CAP = 1500.0      # m3/h
 HL_Q = 500.0           # high-lift pump, nominal m3/h
 RW_Q = 800.0           # raw water pump, nominal m3/h
 VMAX = 24000.0         # storage across reservoirs and tower, m3
-SHARES = [0.17, 0.12, 0.10, 0.16, 0.11, 0.12, 0.22]  # booster station shares of demand
+SHARES = [0.17, 0.12, 0.10, 0.16, 0.11, 0.12, 0.22]  # booster station shares of demand; from sim week 6 plant/nodes.csv says it
+PROCESS = 0.02         # share of the raw water used in the plant itself (backwash, sampling)
 
 # per pump and year; trips = pump unavailable when the fault has fully developed
 FAULTS = {
@@ -74,6 +76,44 @@ class Pump:
         return 1 - 0.30 * self.sev(t, "blockage") - 0.08 * self.sev(t, "seal") - 0.10 * self.sev(t, "bearing")
 
 
+class Zones:
+    """Where the water really goes, from the start week of `water-1-stations`. Hidden truth: it never goes into `Result.series`,
+    which the historian and the reports read."""
+
+    def __init__(self, net, stored):
+        self.net, self.engine, self.books = net, water.Water(net), balance.Books("water", stored)
+        self.t, self.demand, self.supply, self.pressure = [], [], [], []   # one row per recorded step, one column per zone
+        self.asked, self.missing = dict.fromkeys(net.zones, 0.0), dict.fromkeys(net.zones, 0.0)   # m3 so far
+
+    def step(self, t, dt, V, made, demand, capacity):
+        """One step: (flows of the engine, share of the step the store could keep up, new volume, overflow in m3)."""
+        asks = {z: demand * s for z, s in self.net.zones.items()}
+        f = self.engine.solve(V / self.net.volume, capacity, asks)
+        have, wanted = V + made * dt, f.out * dt
+        dry = wanted > have                       # an empty store passes on only what comes in, everybody gets the same share
+        keep_up = have / wanted if dry else 1.0
+        V2 = 0.0 if dry else have - wanted
+        over = max(0.0, V2 - self.net.volume)
+        V2 -= over
+        raw = made / (1 - PROCESS)
+        gone = {z: q * keep_up * dt for z, q in f.supply.items()}
+        self.books.step(t, {"raw water": raw * dt}, {**gone, "process water": raw * PROCESS * dt, "overflow": over}, V2)
+        for z in asks:
+            self.asked[z] += asks[z] * dt
+            self.missing[z] += max(0.0, asks[z] * dt - gone[z])
+        self.now = (asks, {z: q * keep_up for z, q in f.supply.items()}, f.pressure)
+        return f, keep_up, V2, over
+
+    def record(self, t):
+        self.t.append(t)
+        for rows, now in zip((self.demand, self.supply, self.pressure), self.now):
+            rows.append([now[z] for z in self.net.zones])
+
+    def close(self):
+        self.books.close()
+        self.engine.close()
+
+
 class Result:
     def __init__(self, start, step_min, record_every):
         self.start, self.step_min, self.record_every = start, step_min, record_every
@@ -82,6 +122,7 @@ class Result:
         self.demand_m3 = 0.0
         self.short_steps = 0
         self.steps = 0
+        self.zones = None   # Zones, hidden truth, from its start week
 
     def put(self, key, value):
         self.series.setdefault(key, []).append(float(value))
@@ -115,11 +156,12 @@ def _pumps(seed):
 
 
 def run(seed=1, start=datetime(2027, 1, 4), hours=168, step_min=5, faults=True,
-        reactive_repair=True, forced=None, record_every=1, fault_assets=None, repair_delay=None, co=None, dated=None, cast=None):
+        reactive_repair=True, forced=None, record_every=1, fault_assets=None, repair_delay=None, co=None, dated=None, cast=None, net=None):
     """Simulate. forced = {asset_id: (from_hour, to_hour)} holds a pump tripped (for tests and drills).
     fault_assets = a set of asset ids: only these can get faults (a clean experiment on one pump).
     repair_delay = optional function(asset_id, fault_type, fail_hour, base_delay_h) -> delay in hours (an on-call decision).
-    dated = the list of dated changes; the matrix core starts where it says. Without it the first, constant fault process runs throughout."""
+    dated = the list of dated changes; the matrix core starts where it says. Without it the first, constant fault process runs throughout.
+    net = the pipe network (default: the package's), used from the start week of `water-1-stations`."""
     forced, co = forced or {}, co or company.load()
     dt = step_min / 60.0
     res = Result(start, step_min, record_every)
@@ -146,6 +188,7 @@ def run(seed=1, start=datetime(2027, 1, 4), hours=168, step_min=5, faults=True,
     V = setpoint * VMAX
     n_steps = int(round(hours / dt))
     mc = None
+    zones_from = dated.start_h(WATER) if dated is not None and WATER in dated.weeks else math.inf
 
     def out(p, t):
         a, b = forced.get(p.asset_id, (None, None))
@@ -187,7 +230,10 @@ def run(seed=1, start=datetime(2027, 1, 4), hours=168, step_min=5, faults=True,
                                   "repair_h": None if repair == math.inf else round(repair, 2)})
 
         dem = demand(ts) * (1 + 0.02 * noise.standard_normal())
-        target = max(0.0, dem + (setpoint * VMAX - V) / 6.0)
+        zoned = t >= zones_from
+        # production follows what leaves the reservoirs; nobody can measure what a dry zone would have used
+        leaving = dem if not zoned or res.zones is None else left_h
+        target = max(0.0, leaving + (setpoint * VMAX - V) / 6.0)
 
         swap = swap_days > 0 and k > 0 and int(t // (24 * swap_days)) != int((t - dt) // (24 * swap_days))
         order = [keys[r] for r in rule if not (swap and r == "running first")]
@@ -206,18 +252,30 @@ def run(seed=1, start=datetime(2027, 1, 4), hours=168, step_min=5, faults=True,
                 left -= q
             return flows
 
-        raw = dispatch(by_type["raw water pump"], target / 0.98, RW_Q)
         hl = dispatch(by_type["high-lift pump"], target, HL_Q)
+        # there is no tank between the two pump halls: the intake takes what can be passed on, and nothing vanishes in between
+        raw = dispatch(by_type["raw water pump"], (sum(hl.values()) if zoned else target) / (1 - PROCESS), RW_Q)
         raw_total = sum(raw.values())
         hl_total = sum(hl.values())
-        delivered = min(hl_total, raw_total * 0.98)
+        delivered = min(hl_total, raw_total * (1 - PROCESS))
         scale = delivered / hl_total if hl_total > 0 else 0.0
-        V += (delivered - dem) * dt
-        short = 0.0
-        if V < 0:
-            short = -V / dt
-            V = 0.0
-        V = min(V, VMAX)
+        turn = {sid: sorted([p for p in group if not out(p, t)], key=rank) for sid, group in stations.items()}
+        n_duty = {sid: sum(1 for p in group if p.duty == "duty") for sid, group in stations.items()}
+        if zoned:
+            if res.zones is None:
+                res.zones = Zones(net or water.load(plant={p.asset_id for p in pumps}), V)
+            on = {p.asset_id: p.capmult(t) for sid in turn for p in turn[sid][:n_duty[sid]]}
+            f, keep_up, V, _ = res.zones.step(t, dt, V, delivered, dem, on)
+            # what the company can tell: how much leaves the reservoirs, and whether they ran dry. Not who got it.
+            short = f.out * (1 - keep_up)
+            dem = left_h = f.out
+        else:
+            V += (delivered - dem) * dt
+            short = 0.0
+            if V < 0:
+                short = -V / dt
+                V = 0.0
+            V = min(V, VMAX)
         res.shortfall_m3 += short * dt
         res.demand_m3 += dem * dt
         res.short_steps += 1 if short > 1 else 0
@@ -228,12 +286,12 @@ def run(seed=1, start=datetime(2027, 1, 4), hours=168, step_min=5, faults=True,
             loads[p.asset_id] = raw.get(p.asset_id, 0) / RW_Q
         for p in by_type["high-lift pump"]:
             loads[p.asset_id] = hl.get(p.asset_id, 0) * scale / HL_Q
-        for sid, group in stations.items():
-            share = SHARES[int(sid[2:]) - 1]
-            n_duty = sum(1 for p in group if p.duty == "duty")
-            avail = sorted([p for p in group if not out(p, t)], key=rank)
+        for sid, avail in turn.items():
             for j, p in enumerate(avail):
-                loads[p.asset_id] = 0.6 * (dem * share / 1000.0) if j < n_duty else 0.0
+                if zoned:
+                    loads[p.asset_id] = f.pump[p.asset_id] * keep_up / res.zones.net.nominal[p.asset_id]
+                else:
+                    loads[p.asset_id] = 0.6 * (dem * SHARES[int(sid[2:]) - 1] / 1000.0) if j < n_duty[sid] else 0.0
         h = ts.hour + ts.minute / 60
         backwash = any(0 <= h - s < wash_h for s in wash_starts)
         for p in pumps:
@@ -249,6 +307,8 @@ def run(seed=1, start=datetime(2027, 1, 4), hours=168, step_min=5, faults=True,
             if p.running:
                 p.hours += dt
         if k % record_every == 0:
+            if zoned:
+                res.zones.record(t)
             res.t.append(t)
             for p in pumps:
                 load = min(1.0, max(0.0, loads.get(p.asset_id, 0.0)))
@@ -271,6 +331,8 @@ def run(seed=1, start=datetime(2027, 1, 4), hours=168, step_min=5, faults=True,
             res.put(("WC1", "delivered_m3h"), delivered)
             res.put(("WC1", "storage_pct"), 100 * V / VMAX)
             res.put(("WC1", "shortfall_m3h"), short)
+    if res.zones is not None:
+        res.zones.close()
     return res
 
 

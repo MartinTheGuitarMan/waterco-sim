@@ -15,7 +15,7 @@ CAST = worklog.load_cast()
 
 def firm(tmp_path, *swaps, add="", crew=""):
     """A copy of the company's files with lines changed or added."""
-    for f in ("org", "decisions"):
+    for f in ("org", "decisions", "plant"):
         shutil.copytree(ROOT / f, tmp_path / f, dirs_exist_ok=True)
     p, c = tmp_path / company.FACTS_FILE, tmp_path / company.CREW_FILE
     text = p.read_text()

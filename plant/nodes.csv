@@ -1,0 +1,24 @@
+node,kind,ground_m,demand_share,volume_m3,depth_m,note
+reservoirs,store,55,,24000,6,"two reservoirs and a tower, seen as one"
+main end,junction,20,,,,where the trunk main divides
+station 1 in,junction,20,,,,
+station 1 out,junction,20,,,,
+zone 1,zone,44,0.17,,,everybody behind station 1
+station 2 in,junction,20,,,,
+station 2 out,junction,20,,,,
+zone 2,zone,38,0.12,,,everybody behind station 2
+station 3 in,junction,20,,,,
+station 3 out,junction,20,,,,
+zone 3,zone,47,0.1,,,everybody behind station 3
+station 4 in,junction,20,,,,
+station 4 out,junction,20,,,,
+zone 4,zone,41,0.16,,,everybody behind station 4
+station 5 in,junction,20,,,,
+station 5 out,junction,20,,,,
+zone 5,zone,35,0.11,,,everybody behind station 5
+station 6 in,junction,20,,,,
+station 6 out,junction,20,,,,
+zone 6,zone,49,0.12,,,everybody behind station 6
+station 7 in,junction,20,,,,
+station 7 out,junction,20,,,,
+zone 7,zone,42,0.22,,,everybody behind station 7

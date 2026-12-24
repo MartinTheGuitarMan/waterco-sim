@@ -1,0 +1,242 @@
+"""The engine for water: flows and pressures in a pipe network, from WNTR's EPANET 2.2. Knows no company.
+
+One narrow interface: Water(network).solve(level, capacity, demand) -> Flow. The network comes from the package's files (load).
+A steady solution per step; how much is stored is the caller's to keep. Stopped pumps and dead ends are left out of the
+network, because EPANET lets a trickle through both. Checks: decisions/failures-reach-the-water-acceptance.md.
+"""
+import csv
+import ctypes
+import hashlib
+import tempfile
+from collections import OrderedDict
+from dataclasses import dataclass
+from pathlib import Path
+
+from wntr.epanet.toolkit import ENepanet
+
+ROOT = Path(__file__).resolve().parent.parent.parent
+FOLDER = "plant"
+NODES, LINKS = "nodes.csv", "links.csv"
+NODE_FIELDS = ["node", "kind", "ground_m", "demand_share", "volume_m3", "depth_m", "note"]
+LINK_FIELDS = ["link", "kind", "from", "to", "length_m", "diameter_mm", "roughness", "pumps", "pump_m3h", "pump_head_m", "note"]
+FULL_SUPPLY_M = 15.0      # pressure at which taps give all that is asked; below it the flow falls with the square root (Wagner). Invented
+KEEP = 48                 # networks kept ready, one for each set of running pumps
+BASEDEMAND, INFLOW, PRESSURE, HEAD, FLOW = 1, 9, 11, 0, 8   # EPANET's codes
+
+
+class NetworkError(ValueError):
+    pass
+
+
+class EngineError(RuntimeError):
+    pass
+
+
+@dataclass
+class Flow:
+    out: float        # m3/h that leaves the store
+    supply: dict      # zone -> m3/h
+    pressure: dict    # zone -> m
+    pump: dict        # pump -> m3/h
+
+
+class Network:
+    def __init__(self, nodes, links):
+        self.nodes, self.links = nodes, links
+        self.store = next(n for n, r in nodes.items() if r["kind"] == "store")
+        self.volume, self.depth = nodes[self.store]["volume_m3"], nodes[self.store]["depth_m"]
+        self.zones = {n: r["demand_share"] for n, r in nodes.items() if r["kind"] == "zone"}
+        self.pumps = {p: k for k, r in links.items() for p in r["pumps"]}   # pump -> its station
+        self.nominal = {p: links[k]["pump_m3h"] for p, k in self.pumps.items()}
+
+    def reached(self, running):
+        """Nodes with an open way from the store."""
+        seen, todo = {self.store}, [self.store]
+        ways = [(r["from"], r["to"], r["kind"] == "pipe") for r in self.links.values() if r["kind"] == "pipe" or running & set(r["pumps"])]
+        while todo:
+            at = todo.pop()
+            for a, b, both in ways:
+                for x, y in ((a, b), (b, a)) if both else ((a, b),):
+                    if x == at and y not in seen:
+                        seen.add(y)
+                        todo.append(y)
+        return seen
+
+    def flowing(self, running):
+        """(nodes, links) where water can move: reached, and on the way to a zone. Nothing flows into a dead end."""
+        on = self.reached(running)
+        ways = {k: {r["from"], r["to"]} for k, r in self.links.items() if {r["from"], r["to"]} <= on and (r["kind"] == "pipe" or running & set(r["pumps"]))}
+        while ends := [n for n in on if self.nodes[n]["kind"] == "junction" and sum(n in w for w in ways.values()) < 2]:
+            on = on - set(ends)
+            ways = {k: w for k, w in ways.items() if w <= on}
+        return on, set(ways)
+
+
+def _rows(path, fields, name):
+    if not path.is_file():
+        raise NetworkError(f"{FOLDER}/{name} is missing")
+    with open(path, newline="") as f:
+        r = csv.DictReader(f)
+        if r.fieldnames != fields:
+            raise NetworkError(f"{FOLDER}/{name}: the first line must be {','.join(fields)}")
+        return [{k: (v or "").strip() for k, v in x.items()} for x in r]
+
+
+def load(folder=ROOT / FOLDER, plant=None):
+    """The network, checked; every problem is reported at once. plant = pump ids that exist, if they should be compared."""
+    folder, bad, nodes, links = Path(folder), [], {}, {}
+
+    def num(row, key, where, low=0.0):
+        try:
+            x = float(row[key])
+        except ValueError:
+            x = float("nan")
+        if not x > low and not (low == 0.0 and x == 0.0 and key == "ground_m"):
+            bad.append(f"{where}: {key} must be a number above {low:g}, not {row[key]!r}")
+        return x
+
+    for r in _rows(folder / NODES, NODE_FIELDS, NODES):
+        n, k = r["node"], r["kind"]
+        if n in nodes:
+            bad.append(f"{n}: there twice")
+        if k not in ("store", "junction", "zone"):
+            bad.append(f"{n}: kind must be store, junction or zone, not {k!r}")
+        need = {"store": ["ground_m", "volume_m3", "depth_m"], "zone": ["ground_m", "demand_share"]}.get(k, ["ground_m"])
+        nodes[n] = dict(kind=k, **{x: num(r, x, n) for x in need})
+    for r in _rows(folder / LINKS, LINK_FIELDS, LINKS):
+        n, k = r["link"], r["kind"]
+        if n in links:
+            bad.append(f"{n}: there twice")
+        if k not in ("pipe", "station"):
+            bad.append(f"{n}: kind must be pipe or station, not {k!r}")
+        for end in ("from", "to"):
+            if r[end] not in nodes:
+                bad.append(f"{n}: no node called {r[end]!r}")
+        need = ["length_m", "diameter_mm", "roughness"] if k == "pipe" else ["pump_m3h", "pump_head_m"]
+        pumps = [p.strip() for p in r["pumps"].split(";") if p.strip()]
+        if k == "station" and not pumps:
+            bad.append(f"{n}: a station without pumps")
+        links[n] = dict(kind=k, pumps=pumps, **{e: r[e] for e in ("from", "to")}, **{x: num(r, x, n) for x in need})
+    every = [p for r in links.values() for p in r["pumps"]]
+    bad += [f"{p}: in two stations" for p in sorted({p for p in every if every.count(p) > 1})]
+    if plant is not None:
+        bad += [f"{p}: no such pump in the plant" for p in every if p not in plant]
+    if sum(1 for r in nodes.values() if r["kind"] == "store") != 1:
+        bad.append("needs exactly one store")
+    shares = sum(r.get("demand_share", 0) for r in nodes.values())
+    if not abs(shares - 1) < 1e-9:
+        bad.append(f"the zones' shares of the demand add up to {shares:g}, not 1")
+    if not bad:
+        net = Network(nodes, links)
+        bad += [f"{z}: cannot be reached with every pump running" for z in net.zones if z not in net.reached(set(every))]
+    if bad:
+        raise NetworkError(f"{FOLDER}/: " + "; ".join(bad))
+    return net
+
+
+def fingerprint(root=ROOT, files=(NODES, LINKS)):
+    """{file: short name for what is in it now}, for the package files that weeks have run with."""
+    out = {}
+    for name in files:
+        path = Path(root) / FOLDER / name
+        if not path.is_file():
+            raise NetworkError(f"{FOLDER}/{name} is missing")
+        out[name] = hashlib.sha256(path.read_bytes()).hexdigest()[:16]
+    return out
+
+
+class _Solved:
+    """One EPANET project: the network that is left when only these pumps run."""
+
+    def __init__(self, net, running):
+        self.net, (on, ways) = net, net.flowing(running)
+        self.pumps, self.zones = [p for p in net.pumps if p in running and net.pumps[p] in ways], [z for z in net.zones if z in on]
+        name = {n: f"N{i}" for i, n in enumerate(net.nodes)}
+        L = ["[JUNCTIONS]"] + [f"{name[n]} {net.nodes[n]['ground_m']} 0" for n in net.nodes if n in on and n != net.store]
+        L += ["[RESERVOIRS]", f"{name[net.store]} {net.nodes[net.store]['ground_m']}", "[PIPES]"]
+        pipes = {k: f"L{i}" for i, k in enumerate(net.links) if net.links[k]["kind"] == "pipe" and k in ways}
+        for k, i in pipes.items():
+            r = net.links[k]
+            L.append(f"{i} {name[r['from']]} {name[r['to']]} {r['length_m']} {r['diameter_mm']} {r['roughness']} 0 Open")
+        curves = ["[CURVES]"]
+        L.append("[PUMPS]")
+        for i, p in enumerate(self.pumps):
+            r = net.links[net.pumps[p]]
+            L.append(f"P{i} {name[r['from']]} {name[r['to']]} HEAD C{i}")
+            curves += [f"C{i} {q} {h}" for q, h in zip(*self.curve(p, 1.0))]
+        L += curves + ["[OPTIONS]", "UNITS CMH", "HEADLOSS H-W", "ACCURACY 1e-5", "TRIALS 200", "DEMAND MODEL PDA", "MINIMUM PRESSURE 0",
+                       f"REQUIRED PRESSURE {FULL_SUPPLY_M}", "PRESSURE EXPONENT 0.5", "[TIMES]", "DURATION 0", "[REPORT]", "STATUS NO", "SUMMARY NO", "[END]"]
+        self.e = None
+        if not self.zones:
+            return
+        self.tmp = tempfile.TemporaryDirectory(prefix="water-")
+        f = Path(self.tmp.name)
+        (f / "n.inp").write_text("\n".join(L) + "\n")
+        self.e = ENepanet(str(f / "n.inp"), str(f / "n.rpt"), str(f / "n.bin"))
+        self.e.ENopen()
+        self.e.ENopenH()
+        self.at = {n: self.e.ENgetnodeindex(name[n]) for n in on}
+        self.link = {p: self.e.ENgetlinkindex(f"P{i}") for i, p in enumerate(self.pumps)}
+        # the store's own border: every link that touches it, with the sign of "out"
+        self.border = [(self.e.ENgetlinkindex(i), 1 if net.links[k]["from"] == net.store else -1) for k, i in pipes.items()
+                       if net.store in (net.links[k]["from"], net.links[k]["to"])]
+        self.border += [(self.link[p], 1) for p in self.pumps if net.links[net.pumps[p]]["from"] == net.store]
+        self.worn = dict.fromkeys(self.pumps, 1.0)
+
+    def curve(self, p, capacity):
+        """A worn pump moves less water against the same head: its curve shrinks along the flow axis."""
+        r = self.net.links[self.net.pumps[p]]
+        return (0.0, r["pump_m3h"] * capacity, 2 * r["pump_m3h"] * capacity), (r["pump_head_m"] * 4 / 3, r["pump_head_m"], 0.0)
+
+    def solve(self, head, capacity, demand):
+        e, three = self.e, ctypes.c_double * 3
+        e.ENsetnodevalue(self.at[self.net.store], HEAD, head)
+        for z in self.zones:
+            e.ENsetnodevalue(self.at[z], BASEDEMAND, demand[z])
+        for p in self.pumps:
+            if capacity[p] != self.worn[p]:
+                index = ctypes.c_int()
+                q, h = self.curve(p, capacity[p])
+                if e.ENlib.EN_getheadcurveindex(e._project, self.link[p], ctypes.byref(index)) or e.ENlib.EN_setcurve(e._project, index, three(*q), three(*h), 3):
+                    raise EngineError(f"the engine did not take the curve of {p}")
+                self.worn[p] = capacity[p]
+        e.ENinitH(10)   # start every step from the same guess, so a step does not depend on the one before
+        clock = ctypes.c_long()
+        code = e.ENlib.EN_runH(e._project, ctypes.byref(clock))
+        if code >= 100 or code in (1, 2):   # not solved, or not settled; 3 to 6 are remarks about a network that is solved
+            raise EngineError(f"the engine found no solution (code {code})")
+        zero = lambda what: dict.fromkeys(what, 0.0)
+        return Flow(sum(s * e.ENgetlinkvalue(i, FLOW) for i, s in self.border),
+                    zero(self.net.zones) | {z: e.ENgetnodevalue(self.at[z], INFLOW) for z in self.zones},
+                    zero(self.net.zones) | {z: max(0.0, e.ENgetnodevalue(self.at[z], PRESSURE)) for z in self.zones},
+                    zero(self.net.pumps) | {p: e.ENgetlinkvalue(i, FLOW) for p, i in self.link.items()})
+
+    def close(self):
+        if self.e is None:
+            return
+        self.e.ENcloseH()
+        self.e.ENclose()
+        self.tmp.cleanup()
+
+
+class Water:
+    def __init__(self, net):
+        self.net, self.ready = net, OrderedDict()
+
+    def solve(self, level, capacity, demand):
+        """level = how full the store is (0 to 1); capacity = {running pump: 0 to 1, how much of its flow is left}; demand = {zone: m3/h}."""
+        key = frozenset(capacity)
+        if key not in self.ready:
+            if len(self.ready) >= KEEP:
+                self.ready.popitem(last=False)[1].close()
+            self.ready[key] = _Solved(self.net, key)
+        self.ready.move_to_end(key)
+        s = self.ready[key]
+        if not s.zones:
+            none = dict.fromkeys(self.net.zones, 0.0)
+            return Flow(0.0, none, dict(none), dict.fromkeys(self.net.pumps, 0.0))
+        return s.solve(self.net.nodes[self.net.store]["ground_m"] + self.net.depth * level, capacity, demand)
+
+    def close(self):
+        while self.ready:
+            self.ready.popitem()[1].close()

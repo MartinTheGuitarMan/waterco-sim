@@ -354,3 +354,14 @@ TLDR: Made the walkdown report by script, because the owner asked for it and it 
 **Result.** 60 items found that were not on the list, 1 listed pump scrapped years ago, 8 without a readable year. The counts equal those written in the acceptance document on 2026-12-21.
 **Read honestly.** From the merge the public pages may show the true plant's numbers. The nightly sim still runs on the starting list; how the finds enter the company's register is on hold (`inbox/engineering/2026-12-23-company-register.md`).
 **Decision.** The finds are the company's to sort.
+
+
+## 2026-12-24: failures reach the water, part A, stations and zones (build session)
+TLDR: A booster station that stops now leaves the people behind it without water, because until now no failure there changed anything; from sim week 6, and the company cannot see it yet.
+**Built.** The law that everything adds up (`wpc.balance`), the engine for flows and pressures (`wpc.water`, WNTR's EPANET 2.2), and WaterCo's invented pipe network in `plant/`, a first piece of the hidden side of the package. Checks first, in `decisions/failures-reach-the-water-acceptance.md`.
+**Result.** All fourteen checks pass, no limit moved. A dead station empties its own zone and no other. One pump where two are needed still carries the July peak, but pressure falls from about 53 to 15 m. In five invented half-years with failures, two had water missing in one zone, 233 and 295 m3.
+The balance closes at rounding level in every step. Sim weeks before 6 are unchanged. A sim week takes about 0.1 s more.
+**What the law caught.** The first version of the engine failed the balance check: EPANET lets a trickle, about 0.0001 m3/h, through a closed pump and into a dead end. Both are now left out of the network that is solved. Nothing is adjusted afterwards.
+**Read honestly.** The network, the pumps' curves and the pressure at which taps stop giving (15 m) are guesses. There is no way round a station's pumps, so a dead station means no water at all; a real one may have a bypass. The three reservoirs are still one volume.
+**What the company sees.** Less water leaving the reservoirs, and the pumps' own readings. The weekly report still says 100 % delivered when a zone is dry, since that figure only asks if the reservoirs ran out. Booster pump current reads higher from week 6, because the load is now real.
+**Decision.** WNTR has to be installed on the night host before the merge takes effect there. Part B, chlorine, next.

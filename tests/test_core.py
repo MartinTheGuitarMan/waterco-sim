@@ -138,7 +138,7 @@ def test_16_no_leaks_and_one_line_about_the_figures(tmp_path):
         assert not HIDDEN.search(text), p.name
         if p.parent.name == "weekly" and core.NOT_COMPARABLE in text:
             said.append(p.stem)
-    starts = {w for n, w in changes.load().weeks.items() if n.startswith("core-")}
+    starts = {w for n, w in changes.load().weeks.items() if n.startswith(("core-", "water-"))}
     assert said == [f"2027-W{w:02d}" for w in sorted(starts) if w <= 6]
     assert not HIDDEN.search(json.dumps(reportspush.sim_state(tmp_path, ROOT)))
 

@@ -12,7 +12,7 @@ import sys
 from datetime import date, datetime, timedelta
 from pathlib import Path
 
-from . import changes, company, core, incidents, spend, grapevine, historian, kpi, oncall, report, status, world, worklog
+from . import changes, company, core, incidents, spend, grapevine, historian, kpi, oncall, report, status, water, world, worklog
 
 SEED = 11
 START = datetime(2027, 1, 4)
@@ -118,6 +118,9 @@ def run_night(root, out, night_id, free=free_fraction, writer=None, min_free=MIN
             raise changes.ChangeError("; ".join(late))
         if late := company.rewrites(st.get("company"), co.table(), st["week"]):
             raise company.CompanyError("; ".join(late))
+        plant = water.fingerprint(root) if world.WATER in dated.weeks and dated.weeks[world.WATER] <= st["week"] + 1 else {}
+        if late := [n for n, was in st.get("plant", {}).items() if plant.get(n) != was]:
+            raise water.NetworkError(f"{water.FOLDER}/{', '.join(late)} changed, but sim week {st['week']} ran with it as it was. A change needs its own start week")
         f = free()
         if f < min_free:
             incidents.record(out, "memory_skip", night_id, st["week"])
@@ -128,7 +131,8 @@ def run_night(root, out, night_id, free=free_fraction, writer=None, min_free=MIN
         if strangers:
             raise company.CompanyError(f"{company.CREW_FILE}: no character sheet in org/characters.md for {', '.join(strangers)}")
         oc = oncall.OnCall(seed, dated=dated, co=co)
-        res = world.run(seed=seed, start=START, hours=168 * (w + 1), step_min=5, repair_delay=oc, co=co, dated=dated, cast=cast)
+        res = world.run(seed=seed, start=START, hours=168 * (w + 1), step_min=5, repair_delay=oc, co=co, dated=dated, cast=cast,
+                        net=water.load(root / water.FOLDER) if plant else None)
         rows, sides = worklog.build_log(res, cast, seed)
         tmp = out / f".tmp-{w}"
         shutil.rmtree(tmp, ignore_errors=True)
@@ -174,6 +178,7 @@ def run_night(root, out, night_id, free=free_fraction, writer=None, min_free=MIN
         st["week"] = w + 1
         st["changes"] = dated.weeks
         st["company"] = co.table()
+        st["plant"] = plant
         st["done"] = (st["done"] + [night_id])[-60:]
         save_state(out, st)
         return dict(ran=True, week=w, report=str(out / "reports" / "weekly" / path.name), points=points)
@@ -204,7 +209,7 @@ def main(argv=None):
         writer = historian.influx_writer(c)
     try:
         r = run_night(a.root, a.out, a.night, writer=writer, copilot_factory=None if a.no_copilot else local_copilot)
-    except (changes.ChangeError, company.CompanyError) as e:
+    except (changes.ChangeError, company.CompanyError, water.NetworkError) as e:
         print(json.dumps(dict(ran=False, reason=f"the night is refused: {e}")))
         return 1
     print(json.dumps(r))

@@ -24,7 +24,8 @@ def start_h(dated, step):
 
 def note(dated, week):
     """The one line for the weekly report in a week (0-based) where the core changes."""
-    return NOT_COMPARABLE if dated is not None and any(start_h(dated, s) == 168.0 * week for s in STEPS) else None
+    physics = [n for n in dated.weeks if n.startswith(("core-", "water-"))] if dated is not None else []
+    return NOT_COMPARABLE if any(dated.start_h(n) == 168.0 * week for n in physics) else None
 
 
 class Core:

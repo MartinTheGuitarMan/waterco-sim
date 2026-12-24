@@ -1,4 +1,4 @@
-status: ready
+status: done
 kind: sim
 needs: decisions/2026-12-22-matrix-core-first.md, decisions/matrix-core-step-5-acceptance.md
 

@@ -187,6 +187,21 @@ def test_6_leaks_are_found_also_when_removed_later_or_in_a_message(repo, leak, w
     assert any(why in p for p in pickup.guard(repo)["problems"])
 
 
+def test_13_checksums_in_the_lock_file_and_nothing_else(repo):
+    sha, url = "sha256:" + "a1" * 32, "https://files." + "pythonhosted.org/packages/58/01/" + "b2" * 30 + "/thing-1.0-py3-none-any.whl"
+    line = f'    {{ url = "{url}", hash = "{sha}", size = 12 }},\n'
+    start(repo)
+    put(repo, "uv.lock", line)
+    save(repo)
+    assert pickup.guard(repo)["ok"]
+    for n, (path, text) in enumerate([("uv.lock", line + "gh" + "p_" + "a" * 30 + "\n"), ("uv.lock", line + "a.b@" + "example.com\n"), ("uv.lock", line + "c3" * 32 + "\n"),
+                                      ("uv.lock", line.replace("files.", "elsewhere.")), ("sub/uv.lock", line), ("notes.txt", line)]):
+        start(repo, f"eng/x{n}")
+        put(repo, path, text)
+        save(repo)
+        assert not pickup.guard(repo)["ok"], (path, n)
+
+
 def test_6_wrong_author_and_behind_main(repo):
     start(repo)
     put(repo, "a.txt", "x\n")

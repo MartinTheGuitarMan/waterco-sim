@@ -37,3 +37,12 @@ The item says to stop and say so if WNTR does not fit, before building anything 
 13. **Fast enough.** One sim week takes at most 1 s more than after part A.
 
 Start week: 6, `water-2-chlorine`, the same night as part A.
+
+## Amendment, 2026-12-24, after the first run: check 8 is not met as written
+TLDR: Half of check 8 failed because the expectation was wrong, not the model; it stays on record as not met, and a check that follows from the published formula stands beside it.
+- **As written:** no other zone changes by more than 0.1 % when one zone is dead. **Measured:** about 3 % lower in the others after five days. The dead zone itself goes stale as expected.
+- **Why:** a dead zone takes no water, so the reservoirs turn over more slowly and lose more chlorine. With 10 % less flow, dose / (1 + k V/Q) falls by 2.5 %, and the trunk main adds a little. That is
+  a real effect: one dead station makes the water weaker for everybody.
+- **8b, new:** with one zone dead for ten days, the level in the reservoirs falls by what the formula says for the smaller flow, within 0.5 percentage points, and every other zone falls by at least that and
+  by at most 2 points more.
+The code was not changed. The first check is kept in the tests, marked as failing.

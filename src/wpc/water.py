@@ -17,6 +17,8 @@ from wntr.epanet.toolkit import ENepanet
 ROOT = Path(__file__).resolve().parent.parent.parent
 FOLDER = "plant"
 NODES, LINKS = "nodes.csv", "links.csv"
+DOSING, SUBSTANCES = "dosing.csv", "substances.csv"
+DOSING_FIELDS, SUBSTANCE_FIELDS = ["pump", "substance", "share_of_flow", "set_mg_l", "note"], ["substance", "decay_per_day", "note"]
 NODE_FIELDS = ["node", "kind", "ground_m", "demand_share", "volume_m3", "depth_m", "note"]
 LINK_FIELDS = ["link", "kind", "from", "to", "length_m", "diameter_mm", "roughness", "pumps", "pump_m3h", "pump_head_m", "note"]
 FULL_SUPPLY_M = 15.0      # pressure at which taps give all that is asked; below it the flow falls with the square root (Wagner). Invented
@@ -38,6 +40,7 @@ class Flow:
     supply: dict      # zone -> m3/h
     pressure: dict    # zone -> m
     pump: dict        # pump -> m3/h
+    pipe: dict        # pipe -> m3/h, below zero against the way it is written
 
 
 class Network:
@@ -46,6 +49,7 @@ class Network:
         self.store = next(n for n, r in nodes.items() if r["kind"] == "store")
         self.volume, self.depth = nodes[self.store]["volume_m3"], nodes[self.store]["depth_m"]
         self.zones = {n: r["demand_share"] for n, r in nodes.items() if r["kind"] == "zone"}
+        self.pipes = [k for k, r in links.items() if r["kind"] == "pipe"]
         self.pumps = {p: k for k, r in links.items() for p in r["pumps"]}   # pump -> its station
         self.nominal = {p: links[k]["pump_m3h"] for p, k in self.pumps.items()}
 
@@ -134,6 +138,44 @@ def load(folder=ROOT / FOLDER, plant=None):
     return net
 
 
+@dataclass
+class Dosing:
+    decay_per_day: float
+    pumps: dict       # pump -> (share of the water it treats, set dose in mg/L)
+
+
+def dosing(substance, folder=ROOT / FOLDER, plant=None):
+    """Who adds a substance and how fast it fades, checked like the network."""
+    folder, bad, pumps, fades = Path(folder), [], {}, None
+
+    def num(r, key, where):
+        try:
+            x = float(r[key])
+        except ValueError:
+            x = float("nan")
+        if not 0 <= x < float("inf"):
+            bad.append(f"{where}: {key} must be a number from 0 up, not {r[key]!r}")
+        return x
+
+    for r in _rows(folder / DOSING, DOSING_FIELDS, DOSING):
+        if r["substance"] == substance:
+            if r["pump"] in pumps:
+                bad.append(f"{r['pump']}: there twice")
+            if plant is not None and r["pump"] not in plant:
+                bad.append(f"{r['pump']}: no such pump in the plant")
+            pumps[r["pump"]] = (num(r, "share_of_flow", r["pump"]), num(r, "set_mg_l", r["pump"]))
+    for r in _rows(folder / SUBSTANCES, SUBSTANCE_FIELDS, SUBSTANCES):
+        if r["substance"] == substance:
+            fades = num(r, "decay_per_day", substance)
+    if fades is None:
+        bad.append(f"no decay rate for {substance}")
+    if not abs(sum(s for s, _ in pumps.values()) - 1) < 1e-9:
+        bad.append(f"the shares of the water that get {substance} add up to {sum(s for s, _ in pumps.values()):g}, not 1")
+    if bad:
+        raise NetworkError(f"{FOLDER}/: " + "; ".join(bad))
+    return Dosing(fades, pumps)
+
+
 def fingerprint(root=ROOT, files=(NODES, LINKS)):
     """{file: short name for what is in it now}, for the package files that weeks have run with."""
     out = {}
@@ -178,6 +220,7 @@ class _Solved:
         self.at = {n: self.e.ENgetnodeindex(name[n]) for n in on}
         self.link = {p: self.e.ENgetlinkindex(f"P{i}") for i, p in enumerate(self.pumps)}
         # the store's own border: every link that touches it, with the sign of "out"
+        self.flows = {k: self.e.ENgetlinkindex(i) for k, i in pipes.items()}
         self.border = [(self.e.ENgetlinkindex(i), 1 if net.links[k]["from"] == net.store else -1) for k, i in pipes.items()
                        if net.store in (net.links[k]["from"], net.links[k]["to"])]
         self.border += [(self.link[p], 1) for p in self.pumps if net.links[net.pumps[p]]["from"] == net.store]
@@ -209,7 +252,8 @@ class _Solved:
         return Flow(sum(s * e.ENgetlinkvalue(i, FLOW) for i, s in self.border),
                     zero(self.net.zones) | {z: e.ENgetnodevalue(self.at[z], INFLOW) for z in self.zones},
                     zero(self.net.zones) | {z: max(0.0, e.ENgetnodevalue(self.at[z], PRESSURE)) for z in self.zones},
-                    zero(self.net.pumps) | {p: e.ENgetlinkvalue(i, FLOW) for p, i in self.link.items()})
+                    zero(self.net.pumps) | {p: e.ENgetlinkvalue(i, FLOW) for p, i in self.link.items()},
+                    zero(self.net.pipes) | {k: e.ENgetlinkvalue(i, FLOW) for k, i in self.flows.items()})
 
     def close(self):
         if self.e is None:
@@ -234,7 +278,7 @@ class Water:
         s = self.ready[key]
         if not s.zones:
             none = dict.fromkeys(self.net.zones, 0.0)
-            return Flow(0.0, none, dict(none), dict.fromkeys(self.net.pumps, 0.0))
+            return Flow(0.0, none, dict(none), dict.fromkeys(self.net.pumps, 0.0), dict.fromkeys(self.net.pipes, 0.0))
         return s.solve(self.net.nodes[self.net.store]["ground_m"] + self.net.depth * level, capacity, demand)
 
     def close(self):

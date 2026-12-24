@@ -33,7 +33,9 @@ def check(o):
         elif not set(sign.get("seen_by", [])) & {"operator", "mechanical", "electrical"}:
             bad.append(f"mode {m!r}: nobody can see its sign")
     for j, d in jobs.items():
-        bad += [f"job {j!r}: {k} is missing" for k in ("renews", "age_left", "hours") if k not in d]
+        bad += [f"job {j!r}: {k} is missing" for k in ("skill", "renews", "age_left", "hours") if k not in d]
+        if d.get("skill", "") not in ["", *o.get("skills", {})]:
+            bad.append(f"job {j!r}: unknown skill {d['skill']!r}")
         bad += [f"job {j!r}: unknown failure mode {m!r}" for m in d.get("renews", []) if m not in modes]
         if d.get("part") is not None and d["part"] not in o.get("parts", {}):
             bad.append(f"job {j!r}: unknown part {d['part']!r}")
@@ -46,6 +48,11 @@ def check(o):
         bad += [f"cause {c!r}: unknown job {j!r}" for j in d.get("jobs", []) if j not in jobs]
         if not d.get("wears") or not 0 < d.get("life_left", 0) <= 1:
             bad.append(f"cause {c!r}: needs something it wears and life_left between 0 and 1")
+    bad += [f"pump type {t!r}: unknown skill {d['skill']!r}" for t, d in o.get("pump_types", {}).items() if "skill" in d and d["skill"] not in o.get("skills", {})]
+    if o.get("work", {}).get("check_skill") not in o.get("skills", {}):
+        bad.append("work: check_skill must be a skill in the catalogue")
+    if not o.get("skills") or any(k not in o.get("learning", {}) for k in ("per_hour", "beside", "fades_after_days", "fades_per_year")):
+        bad.append("skills or learning is missing")
     if not o.get("traits") or any(len(d.get("range", [])) != 2 or not d.get("does") for d in o["traits"].values()):
         bad.append("traits: each needs a range and what it does")
     leak = o.get("leak")
@@ -57,17 +64,22 @@ def check(o):
     return bad
 
 
+def known(o):
+    """Every number a person can have: the traits, and a level from 0 to 1 for each skill."""
+    return {**{s: {"range": [0, 1]} for s in o["skills"]}, **o["traits"]}
+
+
 def people(root=ROOT, techs=(), traits=None):
-    """What each tech is really like: {person: {trait: number}}, checked against the traits the Matrix knows.
+    """What each tech is really like: {person: {skill or trait: number}}, checked against the skills and traits the Matrix knows.
     techs = who must be there. The company's own view of its people is org/crew.csv."""
-    traits, bad, out = traits or load()["traits"], [], {}
+    traits, bad, out = traits or known(load()), [], {}
     if not (Path(root) / PEOPLE).is_file():
         raise OntologyError(f"{PEOPLE} is missing")
     with open(Path(root) / PEOPLE, newline="") as f:
         rows = list(csv.DictReader(f))
     for r in rows:
         who = r.get("person")
-        bad += [f"{who}: the Matrix knows no trait {k!r}" for k in r if k not in ("person", "why", *traits)]
+        bad += [f"{who}: the Matrix knows no trait or skill {k!r}" for k in r if k not in ("person", "why", *traits)]
         out[who] = {}
         for k, d in traits.items():
             try:

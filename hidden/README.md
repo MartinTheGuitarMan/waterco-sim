@@ -4,7 +4,7 @@ What is true about this plant and these people, whether anybody at WaterCo knows
 
 | Belongs here | Does not |
 |---|---|
-| how good somebody really is, and why (`people.csv`) | what WaterCo believes they can do: `org/crew.csv` |
+| how good somebody really is at each skill at the start, their habits, and why (`people.csv`) | what WaterCo believes they can do: `org/crew.csv` |
 | the pipes, pumps and doses as they really are (`plant/`) | what the company has on its list or has decided: `org/` |
 | | what is the same at every company (how a bearing wears, what a trait does): `ontology/sim.yaml` |
 

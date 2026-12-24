@@ -117,7 +117,8 @@ def _table(root, file, header, key):
 
 
 class Company:
-    def __init__(self, facts, crew, spares=None):
+    def __init__(self, facts, crew, spares=None, paired=None):
+        self.paired = paired or {}  # {learner: {week: with whom, or nobody}}
         self.spares = spares or {}  # {part: {week: how many to keep on the shelf}}
         self.facts, self.crew = facts, crew  # {fact: {week: text}}, {person: {week: row}}
         self._read = {k: {w: KINDS[k](v) for w, v in ws.items()} for k, ws in facts.items()}
@@ -146,23 +147,30 @@ class Company:
         """How many of a part the company keeps on the shelf."""
         return self._at(self.spares[part], hour)
 
+    def pairs(self, hour=0.0):
+        """[(learner, with whom)] now."""
+        return [(a, b) for a, ws in self.paired.items() if (b := self._at(ws, hour))]
+
     def table(self):
         """Everything as plain text for the night's memory: {name: {week: value}}."""
         out = {f"fact {k}": {str(w): v for w, v in ws.items()} for k, ws in self.facts.items()}
         out.update({f"person {k}": {str(w): "; ".join(r[c] for c in CREW_HEADER[1:-1]) for w, r in ws.items()} for k, ws in self.crew.items()})
         out.update({f"spares {k}": {str(w): str(v) for w, v in ws.items()} for k, ws in self.spares.items()})
+        out.update({f"pair {k}": {str(w): v for w, v in ws.items()} for k, ws in self.paired.items()})
         return out
 
 
 FACTS_HEADER = ["fact", "value", "from_week", "note"]
 CREW_HEADER = ["person", "role", "mechanical", "electrical", "on-call habit", "from_week"]
 SPARES_HEADER = ["part", "keep on the shelf", "from_week", "note"]
+PAIRS_FILE = "org/pairs.csv"   # who learns beside whom. The company makes it when it decides to; without it nobody is paired
+PAIRS_HEADER = ["learner", "with", "from_week", "note"]
 _cache = {}
 
 
 def load(root=ROOT):
-    """The three files, checked. Every problem is reported at once."""
-    paths = [Path(root) / FACTS_FILE, Path(root) / CREW_FILE, Path(root) / SPARES_FILE]
+    """The company's files, checked. Every problem is reported at once."""
+    paths = [Path(root) / FACTS_FILE, Path(root) / CREW_FILE, Path(root) / SPARES_FILE, Path(root) / PAIRS_FILE]
     key = tuple((str(p), p.stat().st_mtime_ns, p.stat().st_size) if p.is_file() else str(p) for p in paths)
     if key in _cache:
         return _cache[key]
@@ -197,10 +205,15 @@ def load(root=ROOT):
         for r in weeks.values():
             if not re.fullmatch(r"[0-9]+", r["keep on the shelf"]):
                 bad.append(f"{SPARES_FILE}: {part!r}: keep on the shelf must be a whole number from 0 up, got {r['keep on the shelf']!r}")
+    paired = {}
+    if paths[3].is_file():
+        paired, more = _table(root, PAIRS_FILE, PAIRS_HEADER, "learner")
+        bad += [f"{PAIRS_FILE}: {b}" for b in more]
     if not bad:
         co = Company({k: {w: r["value"] for w, r in ws.items()} for k, ws in raw.items()}, crew,
-                     {k: {w: int(r["keep on the shelf"]) for w, r in ws.items()} for k, ws in spares.items()})
-        for w in sorted({w for t in (raw, crew) for ws in t.values() for w in ws}):
+                     {k: {w: int(r["keep on the shelf"]) for w, r in ws.items()} for k, ws in spares.items()},
+                     {k: {w: r["with"] for w, r in ws.items()} for k, ws in paired.items()})
+        for w in sorted({w for t in (raw, crew, paired) for ws in t.values() for w in ws}):
             h = 168.0 * (w - 1)
             for e in co.fact("on-call rota", h):
                 if e not in co.names(h):
@@ -208,6 +221,9 @@ def load(root=ROOT):
             for _, e in co.fact("operator rounds (hour and who)", h):
                 if e not in co.names(h, "operator"):
                     bad.append(f"{FACTS_FILE}: {e} walks a round in week {w} but is not an operator in {CREW_FILE}")
+            both = [p for pair in co.pairs(h) for p in pair]
+            bad += [f"{PAIRS_FILE}: {p} is in a pair in week {w} but is not a tech at work" for p in both if p not in co.names(h, "tech")]
+            bad += [f"{PAIRS_FILE}: {p} is in two pairs in week {w}" for p in sorted({p for p in both if both.count(p) > 1})]
             for trade in ("mechanical", "electrical"):
                 if not co.people(h, "tech", trade):
                     bad.append(f"{CREW_FILE}: no {trade} tech in week {w}")

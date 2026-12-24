@@ -158,7 +158,8 @@ def author_for(event, rng, co):
     return rng.choice(co.names(event["work_h"], "tech", "electrical" if electrical else "mechanical"))
 
 
-def write_entry(event, author, cast, rng, names, copilot=None, accept_all=False, entry_no=0, start=None):
+def write_entry(event, author, cast, rng, names, copilot=None, accept_all=False, entry_no=0, start=None, at_work=None):
+    """at_work(person, hour): the hour they can write, from the hour they would have by habit."""
     e, cause_type = human_entry(event, author, cast, rng, names)
     side = dict(author=author, kind=event["type"] if event["type"] in ("pm", "check") else "corrective", event_idx=event["idx"],
                 true_cause=event["type"], work_h=event["work_h"], onset_h=event["onset_h"], offered=False, accepted=False,
@@ -166,6 +167,8 @@ def write_entry(event, author, cast, rng, names, copilot=None, accept_all=False,
     ld = cast[author]["log_delay"]
     delay = -math.log(max(rng.random(), 1e-9)) * ld * 60.0
     side["logged_h"] = event["work_h"] + delay
+    if at_work is not None:
+        side["logged_h"] = at_work(author, side["logged_h"], event["work_h"])
     if copilot is not None and event["type"] != "check":
         sug, invented = copilot.propose(e, event["type"])
         if invented is None:  # a model's proposal: wrongness is judged here, on the truth side, never by the helper
@@ -189,12 +192,25 @@ def write_entry(event, author, cast, rng, names, copilot=None, accept_all=False,
     return row, side
 
 
+def writing_time(res):
+    """From the dated change on, nobody writes outside their working time."""
+    if res.core is None:
+        return None
+
+    def when(author, habit, done):
+        if habit < res.write_from:
+            return habit
+        at = res.core.next_present(author, habit)
+        return done if at is None else at   # gone before the next shift: written when the job ended
+    return when
+
+
 def build_log(res, cast, seed, copilot=None, accept_all=False):
     rng = random.Random(seed * 7919 + 1)
     names = _names()
-    rows, sides = [], []
+    rows, sides, at_work = [], [], writing_time(res)
     for n, ev in enumerate(make_events(res, seed), 1):
-        row, side = write_entry(ev, ev.get("who") or author_for(ev, rng, res.company), cast, rng, names, copilot, accept_all, n, res.start)
+        row, side = write_entry(ev, ev.get("who") or author_for(ev, rng, res.company), cast, rng, names, copilot, accept_all, n, res.start, at_work)
         for k in set(CONTENT) - set(res.company.fact("log fields", ev["work_h"])):
             row[k] = ""  # the company's log has no such column
         row["_onset_h"] = ev["onset_h"]

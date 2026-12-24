@@ -406,3 +406,13 @@ TLDR: WaterCo's techs now get better at what they do and slowly worse at what th
 **What the company sees.** Nothing directly: only hours and repeat jobs.
 **For the owner.** The two new habits per person are proposals. Pairing is WaterCo's decision, by adding `org/pairs.csv`.
 **Decision.** No writing from the sofa next.
+
+
+## 2026-12-24: nobody writes work orders from the sofa (build session)
+TLDR: Log entries are now written while their author is at work, because the sim let a day tech write one on a Sunday; two in three entries had been written outside working time.
+**Built.** The core answers who is present at an hour (on shift and not away, or called in and still on the job), and the log asks it. From sim week 6. Checks first, in `decisions/no-sofa-writing-acceptance.md`.
+**Result.** All six checks pass. Over 20 seeds and half a year, 1,645 of 2,506 entries had been written outside working time; none are now. The other 861 kept their time to the minute, and no text changed. What the reports of weeks 1 to 5 show is unchanged, sofa entries included.
+**Read honestly.** Most moved entries now stand at the exact start of a shift, seven in the morning, which is tidier than people are. Working hours come from the company's file, but that the working days are Monday to Friday is still in the code, in the one rule that also hands out jobs.
+**Asked in the item.** Writing late does not make the text worse today: what somebody writes depends on their care with the log, never on how long they waited.
+**What the company sees.** Later entries, more of them after the weekend, and more jobs that show up in the next week's report.
+**Decision.** The graph viewer is the last item in the queue that is ready.

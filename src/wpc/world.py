@@ -24,6 +24,7 @@ VMAX = 24000.0         # storage across reservoirs and tower, m3
 SHARES = [0.17, 0.12, 0.10, 0.16, 0.11, 0.12, 0.22]  # booster station shares of demand; from sim week 6 the package's nodes.csv says it
 PROCESS = 0.02         # share of the raw water used in the plant itself (backwash, sampling)
 
+AT_WORK = "log-1-at-work"   # from here log entries are written while their author is at work
 PLANT_FILES = {WATER: (water.NODES, water.LINKS), CHLORINE: (water.DOSING, water.SUBSTANCES), PIPES: (pipes.PIPES, pipes.SETTINGS)}   # what a week has run with once the change is live
 
 # per pump and year; trips = pump unavailable when the fault has fully developed
@@ -198,6 +199,7 @@ def run(seed=1, start=datetime(2027, 1, 4), hours=168, step_min=5, faults=True,
     dt = step_min / 60.0
     res = Result(start, step_min, record_every)
     res.company = co
+    res.write_from = dated.start_h(AT_WORK) if dated is not None and AT_WORK in dated.weeks else math.inf
     res.core_from, res.pms, res.checks, res.core = core.start_h(dated, 1), [], [], None
     noise = np.random.default_rng(seed)
     pumps = _pumps(seed)

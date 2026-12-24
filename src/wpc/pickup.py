@@ -57,6 +57,13 @@ def items(repo) -> dict:
     return out
 
 
+def met(repo, need: str) -> bool:
+    """A decision has to be on main. Another item has to be built: its file on main says done."""
+    if not on_ref(repo, "origin/main", need):
+        return False
+    return not NAME.match(need) or parse(git(repo, "show", f"origin/main:{need}"))["status"] == "done"
+
+
 def next_item(repo=".") -> dict:
     taken = {r.split("eng/", 1)[1] for r in refs(repo, "refs/heads/eng/", "refs/remotes/origin/eng/")}
     out: dict = {"item": None, "incomplete": {}, "waiting": {}, "to_owner": [], "in_progress": []}
@@ -70,7 +77,7 @@ def next_item(repo=".") -> dict:
             out["to_owner"].append(name)
         elif p["missing"]:
             out["incomplete"][name] = p["missing"]
-        elif late := [n for n in p["needs"] if not on_ref(repo, "origin/main", n)]:
+        elif late := [n for n in p["needs"] if not met(repo, n)]:
             out["waiting"][name] = late
         elif out["item"] is None:
             out["item"] = {"name": name, "from": ref, "path": f"{FOLDER}{name}.md", "branch": f"eng/{name}"}

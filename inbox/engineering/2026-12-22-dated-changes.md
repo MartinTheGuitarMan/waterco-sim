@@ -1,4 +1,4 @@
-status: ready
+status: done
 kind: sim
 needs: decisions/2026-12-20-oncall-acceptance.md, decisions/2026-12-21-plant-switches.md
 

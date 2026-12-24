@@ -1,6 +1,6 @@
 status: ready
 kind: sim
-needs: inbox/engineering/2026-12-23-traits-belong-to-the-package.md, docs/design/matrix-core-v2.md
+needs: inbox/engineering/2026-12-23-traits-belong-to-the-package.md, docs/design/matrix-core-v2.md, inbox/engineering/2026-12-23-failures-reach-the-water-c-pipes.md
 
 # Skills are general, how a person applies them is not, and people learn
 

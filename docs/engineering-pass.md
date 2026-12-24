@@ -12,6 +12,7 @@ The rules in `CLAUDE.md` hold. Criteria for this machinery: `decisions/2026-12-2
    stop, and put the question in the report.
 5. **Branch** `eng/<file name>` from `origin/main`. Copy the item in if it is only on a chat branch.
 6. **Checks before code**, in their own commit. Then build, one logical change per commit.
+   The pull request that finishes the item also sets `status: done` in its file, and only then: other items may be waiting for it.
 7. **History.** Say whether weeks already run would change (`python -m wpc.replay`). A new rule starts at the next sim week that has not run, never earlier:
    add a line to `decisions/dated-changes.csv` and ask `changes.applies` in the code. The night refuses a line that reaches into a finished week.
 8. **Test.** The whole suite, green. If it is not green after two honest tries, stop and report.

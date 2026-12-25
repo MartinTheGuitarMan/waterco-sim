@@ -45,4 +45,8 @@ Nothing in `org/` is changed by this file.
 - The finds are not in the starting register, so their classes wait for the company register (`inbox/engineering/2026-12-23-company-register.md`).
 - The booster pumps' class (`booster pump@BS2`, `@BS3`, `@BS5`, `@BS6`: A) counts from sim week 6. `org/criticality.csv` has no start week, so check that weeks 1 to 5 stay the same before adding rows.
 
+## Amendment, 2026-12-25 (later the same day)
+**The next tier 3 is moved** (owner): it is held when Leif and Amir have something to report on the 8 booster pumps (action 3), not in two weeks. The review of the 17 "A until" assets moves
+with it, and they stay A until then. June and December stand.
+
 Word for word: [`conversations/2026-12-25-criticality-workshop.md`](../conversations/2026-12-25-criticality-workshop.md).

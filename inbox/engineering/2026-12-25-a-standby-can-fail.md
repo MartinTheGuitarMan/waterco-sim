@@ -1,4 +1,4 @@
-status: draft
+status: ready
 kind: sim
 needs: decisions/2026-12-22-matrix-core-first.md, docs/design/matrix-core-v2.md, inbox/engineering/2026-12-23-failures-reach-the-water-c-pipes.md
 

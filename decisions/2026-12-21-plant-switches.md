@@ -14,3 +14,11 @@ Decided by: owner, 2026-12-21. Context: `decisions/2026-12-21-walkdown.md` (walk
   5. A resume across the switch (state saved before, loaded after) works; a switch week in the past is refused.
   6. Locked study seeds never see the true plant (the studies run on the starting list).
 - **Open for the owner:** none; engineering builds it after the walkdown report exists, with a go.
+
+## Amendment, 2026-12-25: the register changes by the company's entries, not in one night
+Proposed by the consultancy; the owner accepts it by merging. TLDR: The register no longer becomes correct by itself after the walkdown report, because what WaterCo has on its list is WaterCo's to
+decide, and it may be incomplete or wrong (`docs/architecture.md`; `decisions/2026-12-22-matrix-core-first.md`).
+- **Replaced:** "When", "What" and check 2 above. The work log, on-call and KPIs read the company's register. It stays the starting list until the company decides an entry, each with its own start week
+  and decision.
+- **Still holds:** finished weeks do not change, assets without a behaviour model are never silently simulated and get no historian series, a resume works, and the studies stay on the starting list.
+- **Built by:** `inbox/engineering/2026-12-23-company-register.md`. No entry is decided here.

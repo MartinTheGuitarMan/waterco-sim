@@ -425,3 +425,11 @@ TLDR: There is now a page that shows what can go wrong with a pump and what did 
 **Read honestly.** The demo's techs have the same traits as WaterCo's, shown by role and a letter. Links between far-apart boxes run close together; tapping a box brings its own forward. The first sketch said that the misalignment was put right in the fourth repair. With learning and the changes since, it is not.
 **When the core changes,** the page changes too: a test says so, and one command draws it again.
 **Decision.** The queue has no engineering items left that are ready.
+
+
+## 2026-12-25: the company register is made ready to build
+TLDR: Checked the held item against `main` and set it to ready on a branch, because the work it waited for is merged; one older decision said the opposite and needs the owner.
+**Result.** Dated changes and company facts are built and merged. The item now says that register entries are company facts in `org/`, not lines among the sim's own rules.
+**Read honestly.** `decisions/2026-12-21-plant-switches.md` still had the whole register correct in one night. A dated amendment is proposed; it counts when the owner merges.
+**Seen on the way.** Planned PM follows the machines, not the register. Left as it is and named in the item.
+**Decision.** The owner's merge releases the item to the next engineering pass.

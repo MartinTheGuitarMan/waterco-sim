@@ -9,3 +9,5 @@ Still without a class: the 8 booster pumps at the single-standby stations (BS2, 
 Also coming: the walkdown's 60 found assets start unclassified and get their own workshop in sim week 3.
 
 **Owner, 2026-12-22:** the 8 booster pumps go into the same workshop as the walkdown's found assets in sim week 3. Fewer meetings, more effective ones.
+
+**Decided 2026-12-25:** the workshop was held between sim weeks 5 and 6 (`decisions/2026-12-25-criticality-workshop.md`). What is left is for engineering: getting the classes into the register.

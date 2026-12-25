@@ -3,6 +3,13 @@
 The company's story, one short entry per sim month or chapter: what happened, what broke, what was learned.
 Newest first. Details live in `reports/`, decisions in `decisions/`.
 
+## 2026-12-25 — Sara got her ten minutes, before sim week 6
+Tier 3 had been overdue for a while. Pump 3 in the high-lift hall has a new motor, and nobody knows yet why the old one gave up. Jocke promised station 7 on paper in two weeks,
+workarounds included. Maria's review of Copilot's work orders stays. Annika got a sentence for the board, and an aim she liked better than a roadmap: basics and trust.
+
+Then the workshop went through everything the walkdown had found. The rule of the day was "A until we are sure": the filter valves, a cabinet nobody remembers buying, and eight
+booster pumps whose standbys have yet to prove themselves. Pelle says the generator will start. It will be tested.
+
 ## 2026-12-23 — Coffee at BS4, before sim week 4
 The maintenance manager kept a promise and sat on Leif's crate. Pump 2, the one everybody says sounds off, has always sounded like that. Pump 1 felt a little
 different under the hand, and nobody claimed to know why. Leif keeps a hand on it and may act on his own judgement, as long as he tells two people

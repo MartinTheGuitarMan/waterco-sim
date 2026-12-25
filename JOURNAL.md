@@ -440,3 +440,10 @@ TLDR: Wrote one item for moving the rest of WaterCo out of the code and one for 
 **Read honestly.** Written from reading the code, not from trying the move. Checked by script: `org/assets.csv` equals the list in the code, and tank volume and station shares stand in two places with the same numbers. A new line in `org/how-we-work.csv` for a finished week is refused today, so the move avoids one.
 **Added after the company's meetings the same day.** Two gaps: a standby that can fail while it stands still, and checks the company orders (generator load test, monthly standby starts, condition checks).
 **Decision.** All four are `ready`, by the owner's go.
+
+
+## 2026-12-25: Miravo tried by hand, nothing adopted
+TLDR: Ran Miravo as its own service to see if it belongs in the Matrix; it speaks plant protocols well, but its pressure ignores the water, so not now and not as the physics.
+**Result.** Flow and level balance when wired; pressure follows pump speed alone. It passes on our own values if the model file is ours. Details in `docs/design/miravo-trial.md`.
+**Read honestly.** One short session, MQTT only, small invented setups. The sim and its weeks were not touched, and no Miravo code came in.
+**Decision.** None. The order from 22 December stands.

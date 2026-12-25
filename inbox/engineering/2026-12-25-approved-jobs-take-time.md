@@ -1,4 +1,4 @@
-status: draft
+status: ready
 kind: sim
 needs: decisions/2026-12-20-criticality.md, decisions/2026-12-22-matrix-core-first.md, inbox/engineering/2026-12-23-company-register.md
 

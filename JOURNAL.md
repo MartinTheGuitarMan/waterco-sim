@@ -435,7 +435,8 @@ TLDR: Checked the held item against `main` and set it to ready on a branch, beca
 **Decision.** The owner's merge releases the item to the next engineering pass.
 
 
-## 2026-12-25: two work orders drafted, nothing built
+## 2026-12-25: four work orders written, nothing built
 TLDR: Wrote one item for moving the rest of WaterCo out of the code and one for letting an approved job take time, because step 3 of the architecture has no item and the sim cannot carry the alarms approved on 20 December.
 **Read honestly.** Written from reading the code, not from trying the move. Checked by script: `org/assets.csv` equals the list in the code, and tank volume and station shares stand in two places with the same numbers. A new line in `org/how-we-work.csv` for a finished week is refused today, so the move avoids one.
-**Decision.** Both are `draft`. The owner sets them to ready.
+**Added after the company's meetings the same day.** Two gaps: a standby that can fail while it stands still, and checks the company orders (generator load test, monthly standby starts, condition checks).
+**Decision.** The first two are `ready`, by the owner's go. The two added ones are `draft` until the owner has read them.

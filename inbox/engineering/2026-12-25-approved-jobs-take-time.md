@@ -37,7 +37,8 @@ The checks, with their numbers, are in `decisions/approved-jobs-acceptance.md`, 
 ## Limits
 - Jocke's guesses in the meeting (two weeks, six weeks, three months) are his opinion. Do not use them as numbers, and do not tune the sim to meet them.
 - Delivery times and hours are invented, set before the first run, and say so. Do not tell the owner the real delivery dates.
-- Do not enter WaterCo's job. The order of the steps, who does what, the pressure limit and the start week are WaterCo's, and need its decision file from the tier 3 meeting on 2026-12-25 (not written yet).
+- Do not enter WaterCo's job. The order of the steps, who does what, the pressure limit and the start week are WaterCo's, and
+  come from `decisions/2026-12-25-tier3.md`, item 5. Still open there: the pressure limit, what happens when an alarm comes, and which station is first. Leave them open.
 - New equipment does not enter the company's asset register by itself. That is an entry the company makes.
 - How telemetry units age and fail is physics and another item. So is a budget for investments.
 - No reminders, warnings or advice when a job stands still. The report line says where it is, and that is all.

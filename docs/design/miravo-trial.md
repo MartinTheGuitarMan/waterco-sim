@@ -44,6 +44,12 @@ A 150 m3/h pump at 1,184 rpm, 30 times real speed. The fault `bearing_wear` was 
    second and a half, and the machines already running did not miss a step. Removing the pump cleared its topics.
    - New equipment cannot be wired to what already runs: a template that tried was refused. It has to arrive together with its neighbours.
 
+## Checked again the same evening
+- Pressure, with a clearer test: a 20 m tank went from 52 to 87 %, which is 7 m of water or about 0.7 bar. The pump drawing from it stayed at
+  2.46 bar. The tank in the first test was only 3 m high, so its level could have moved the pressure by less than 0.1 bar.
+- The fault that ends by itself is by design (`duration_s: 600`) and documented, and so is the pressure formula. A pump left in `early_wear`
+  had the same fault seven times in ten simulated hours, ten minutes each.
+
 ## Verdict
 Not now, and not as the physics. WNTR and our own core already do that part better. It could later be the wire between the Matrix and a plant
 system, at the chapter 3 condition signals, and it earns that place only if we want OPC UA or Modbus too. For MQTT alone, a plain broker

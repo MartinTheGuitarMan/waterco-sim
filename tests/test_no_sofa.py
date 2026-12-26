@@ -5,10 +5,11 @@ import pytest
 
 from wpc import changes, company, nightrun, oncall, replay, report, world, worklog
 
-from .test_company import firm
+from .test_company import bare, firm
 
 ROOT = Path(__file__).resolve().parent.parent
 CAST = worklog.load_cast()
+TIMES = {"time", company.RUNNING}   # who writes later may also remember the hour differently; the rest is text
 LISTED = changes.load().weeks
 FULL = {n: 1 for n in LISTED if not n.startswith("water-")}
 OLD = {n: w for n, w in FULL.items() if n != "log-1-at-work"}
@@ -17,7 +18,7 @@ WEEKS = 26
 
 def life(seed, weeks=WEEKS, dated=FULL, co=None, step=30):
     dated = changes.Changes(dated)
-    return world.run(seed=seed, start=nightrun.START, hours=168 * weeks, step_min=step, record_every=24, cast=CAST, dated=dated, co=co,
+    return world.run(seed=seed, hours=168 * weeks, step_min=step, record_every=24, cast=CAST, dated=dated, co=co,
                      repair_delay=oncall.OnCall(seed, dated=dated, co=co))
 
 
@@ -29,7 +30,7 @@ def outside(res, sides):
 def test_1_2_3_over_20_seeds(part):
     sofa = moved = same = 0
     for seed in range(part * 5, part * 5 + 5):
-        res = life(seed)
+        res = life(seed, co=bare())   # with a pump off the register, a later entry may name another one
         rows, sides = worklog.build_log(res, CAST, seed)
         res.write_from = float("inf")   # the same life, written the old way
         old_rows, old = worklog.build_log(res, CAST, seed)
@@ -37,9 +38,9 @@ def test_1_2_3_over_20_seeds(part):
         sofa += len(outside(res, old))
         for r, s, r0, s0 in zip(rows, sides, old_rows, old, strict=True):
             assert s["logged_h"] >= s0["logged_h"] >= s0["work_h"]
-            assert {k: v for k, v in r.items() if k != "time"} == {k: v for k, v in r0.items() if k != "time"}
+            assert {k: v for k, v in r.items() if k not in TIMES} == {k: v for k, v in r0.items() if k not in TIMES}
             if res.core.present(s0["author"], s0["logged_h"]):
-                assert r["time"] == r0["time"]
+                assert r == r0
                 same += 1
             else:
                 moved += 1

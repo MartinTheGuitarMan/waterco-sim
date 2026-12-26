@@ -8,6 +8,9 @@ import pytest
 
 from wpc import company, core, ontology
 
+from . import where
+from .test_company import firm as files
+
 from .test_core import CO, YEAR, failures, firm, run
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -116,14 +119,14 @@ def test_the_jobs_reach_the_log_under_the_right_name():
     res = run(20, step_min=60, record_every=24)
     rows, sides = worklog.build_log(res, worklog.load_cast(), 11)
     done = {(x["asset_id"], round(x["states"][-1][1], 2)): x["states"][-1][2] for x in res.core.finished}
-    mine = [s for r, s in zip(rows, sides) if (r["asset_id"], round(s["work_h"], 2)) in done]
+    mine = [s for s in sides if (s["asset_id"], round(s["work_h"], 2)) in done]
     assert len(mine) == len(done)
-    assert all(done[r["asset_id"], round(s["work_h"], 2)] == s["author"] for r, s in zip(rows, sides) if (r["asset_id"], round(s["work_h"], 2)) in done)
+    assert all(done[s["asset_id"], round(s["work_h"], 2)] == s["author"] for s in sides if (s["asset_id"], round(s["work_h"], 2)) in done)
     assert kpi.check_inputs(res, rows, sides) == [] and worklog.validate_timing(sides) == []
 
 
 def test_an_impossible_person_is_refused(tmp_path):
-    (tmp_path / ontology.PEOPLE).parent.mkdir()
-    (tmp_path / ontology.PEOPLE).write_text((ROOT / ontology.PEOPLE).read_text().replace("Leif,0.95", "Leif,9.5"))
+    files(tmp_path)
+    (tmp_path / where.PEOPLE).write_text((ROOT / where.PEOPLE).read_text().replace("Leif,0.95", "Leif,9.5"))
     with pytest.raises(ontology.OntologyError, match="Leif"):
         ontology.people(tmp_path)

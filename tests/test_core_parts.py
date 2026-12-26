@@ -8,6 +8,8 @@ import pytest
 
 from wpc import company, core, nightrun, ontology, report, reportspush
 
+from . import where
+
 from .test_company import firm as files
 from .test_core import CO, YEAR, failures, run
 
@@ -70,7 +72,7 @@ def test_4c_the_company_sees_the_promise_only(tmp_path):
     late = np.mean([o["arrives"] > o["promised"] for o in c.delivered])
     assert 0 < late < 1
     co_files = files(tmp_path / "r")
-    p = co_files / company.SPARES_FILE
+    p = co_files / where.SPARES
     p.write_text(p.read_text().replace("bearing set,2", "bearing set,0").replace("seal kit,3", "seal kit,0").replace("motor,1", "motor,0"))
     shown = 0
     for n in range(16):
@@ -91,21 +93,20 @@ def test_4c_the_company_sees_the_promise_only(tmp_path):
 def test_4d_a_new_level_applies_from_its_week(tmp_path):
     more = company.load(files(tmp_path))
     levels = {**more.spares, "seal kit": {1: 3, 10: 8}}
-    a, b = alone(5, 200), alone(5, 200, co=company.Company(more.facts, more.crew, levels))
+    a, b = alone(5, 200), alone(5, 200, co=company.Company(more.facts, more.crew, levels, more.paired, more.entries))
     before = lambda c: [(o["part"], o["ordered"]) for o in sorted(c.orders + c.delivered, key=lambda o: o["ordered"]) if o["ordered"] < 168 * 9]
     assert before(a) == before(b)
     assert sum(o["part"] == "seal kit" and 168 * 9 <= o["ordered"] < 168 * 9 + 1 for o in b.orders + b.delivered) >= 5
-    assert company.rewrites(more.table(), company.Company(more.facts, more.crew, levels).table(), 9) == []
-    assert "spares seal kit would change in week 10" in company.rewrites(more.table(), company.Company(more.facts, more.crew, levels).table(), 10)[0]
+    assert company.rewrites(more.table(), company.Company(more.facts, more.crew, levels, more.paired, more.entries).table(), 9) == []
+    assert "spares seal kit would change in week 10" in company.rewrites(more.table(), company.Company(more.facts, more.crew, levels, more.paired, more.entries).table(), 10)[0]
 
 
 def test_14_parts_need_their_links(tmp_path):
     o = ontology.load()
     o["jobs"]["seal repair"]["part"] = "chewing gum"
-    del o["parts"]["motor"]["lead_days"]
-    assert {"job 'seal repair': unknown part 'chewing gum'", "part 'motor' has no lead_days"} <= set(ontology.check(o))
+    assert ontology.check(o) == ["job 'seal repair': unknown part 'chewing gum'"]
     root = files(tmp_path)
-    p = root / company.SPARES_FILE
+    p = root / where.SPARES
     p.write_text(p.read_text().replace("motor,1,1,the workshop spare\n", ""))
     with pytest.raises(company.CompanyError, match="no level for motor"):
         core.alone(1, 1, co=company.load(root))

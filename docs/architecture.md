@@ -16,6 +16,48 @@ Five parts. Each knows only what it needs.
 
 A decision goes back in as a dated change in the company's files, and counts from the next week.
 
+## A company is a file (owner, 2026-12-26)
+One short file names a company and says where its tables are. It is the only way in: the night, the replay and every trial take such a file, and without one they take `waterco.yaml`.
+
+```yaml
+name: WaterCo
+kind: waterworks
+first day: 2027-01-04
+
+company side:               # what they have, believe and have decided
+  how we work: org/how-we-work.csv
+  crew: org/crew.csv
+  who they are: org/characters.md
+  spares: org/spares.csv
+  assets: org/assets.csv
+  criticality: org/criticality.csv
+  # these exist once the company has decided something
+  register: org/register.csv
+  pairs: org/pairs.csv
+  checks: org/checks.csv
+  approved jobs: org/approved-jobs.csv
+  maturity: org/maturity.json
+
+hidden side:                # how it really is
+  people: hidden/people.csv
+  plant: hidden/plant
+
+rules from week: decisions/dated-changes.csv
+```
+
+- **It repeats nothing a table says.** The first day is the only value in it that is not a name or a path. The seed belongs to the run.
+- **Code that makes something for the company gets the company side only** (`package.CompanySide`), which knows no hidden path.
+- **`rules from week` is the company's own history.** Without the line, every rule in the Matrix holds from its week 1.
+- **The night remembers whose weeks it has run,** by name, and refuses another company's file.
+- **A mistake in the file stops the run,** with every problem at once. So does a table the company has made in its usual place in `org/` but not named: a decision cannot be left out without a word.
+
+**To start a company:**
+1. Make a folder with the tables of the company side and the hidden side. WaterCo's in `org/` and `hidden/` show what each needs.
+2. Write `yours.yaml` in that folder, as above, with your own name, a Monday and your own paths. Leave out `rules from week`.
+3. Run a week: `python -m wpc.nightrun --company yours/yours.yaml --out runs/yours --no-copilot`. It says everything that is missing or wrong.
+4. Run the same line with another `--night` for each week after that. The reports land in `runs/yours/reports/`.
+5. When the company decides something, add a line to its tables with a week that has not run yet.
+
 ## The grid is the top of the ontology (owner, 2026-12-23)
 The grid in the [vision](vision.md) says which kinds of things there are; `ontology/sim.yaml` says which things, and how they connect. To grow into, not to rebuild now:
 - **Every entry says which level it belongs to:** a worn bearing is physics, chlorine decay is chemistry, a habit of keeping quiet is psychology.
@@ -89,7 +131,7 @@ so the questions have true answers. The grid says what kinds of things exist; th
 3. **Is it true about this plant or person, whether anybody knows it or not?** The package, hidden side.
 4. **Did it happen?** The run. Nobody writes it in.
 
-| | Matrix | Package, company side | Package, hidden side | `hidden/`: true traits, the pipe network and the doses. **Still in code:** the rest of the true plant (`assets.py`) |
+| | Matrix | Package, company side | Package, hidden side | The run |
 |---|---|---|---|---|
 | **Pump** | how bearings wear | which pumps, PM interval | the pump the register forgot | this bearing failed |
 | **Pipe** | how pipes leak | pipe list, material, age | what the list has wrong | the leak in zone 3 |
@@ -134,7 +176,7 @@ Two examples: a researcher takes core, people and study kit, and no cast or view
 
 | Subject | In the core today |
 |---|---|
-| Failure and reliability: patterns, ageing, redundancy | ageing and random failures; standby pumps that fail to start missing |
+| Failure and reliability: patterns, ageing, redundancy | ageing and random failures; a standby that has stood can refuse to start (`standing.py`) |
 | Repair and maintainability | repair quality; access, weight and tools missing |
 | Strategies: run to failure, by calendar, by condition, by risk | calendar PM and finding faults early; the rest is for the company to choose |
 | Planning, spares and queues | parts, lead times and waiting; planned stops missing |
@@ -176,8 +218,8 @@ Cheap to keep to today, expensive to repair later. None of it means building the
 | Part | State |
 |---|---|
 | Matrix | ageing, noticing, people, parts and returning causes built; first live week is sim week 4. The law (`balance.py`) and the first engine (`water.py`, WNTR) from sim week 6, and chlorine with it (`transport.py`, ours, since WNTR's could not be checked step by step) and pipes that leak (`pipes.py`) |
-| Package, company side | rota, crew, shifts, stock and pump control are files in `org/`. **Still in code:** demand and storage control (`world.py`), the whole plant and its surprises (`assets.py`) |
-| Package, hidden side | `hidden/`: true traits, the pipe network and the doses. **Still in code:** the rest of the true plant (`assets.py`) |
+| Package, company side | named in `waterco.yaml`, as the hidden side is; rota, crew, shifts, stock and pump control are files in `org/`. The company's asset register is the starting list plus its own entries in `org/register.csv` (made when it decides one), and may differ from the plant (`register.py`). It sends people to look at or test one thing with `org/checks.csv` (made when it orders one, `checks.py`). New equipment it has approved goes step by step, from paper to use, by `org/approved-jobs.csv` (made when it has decided the steps, `approved.py`). The starting list is `org/assets.csv`. **Still in code:** nothing known |
+| Package, hidden side | `hidden/`: true traits, the machines and what a walkdown finds, sizes, demand, travel, prices and deliveries, the pipe network and the doses (`plant.py` and `water.py` read them). An invented second waterworks runs from files alone (`tests/test_elsewhere.py`). **Still in code, on purpose:** the way through a waterworks (intake, high-lift, storage, stations) in `world.py`, and WaterCo's map and texts in the dashboard and the graph page, which are views |
 | Run | reproducible, finished weeks protected, events linked in a graph |
 | Window | works, but spread over several modules. No single place says what the company can see |
 | People around it | dashboard and reports work. Decisions are turned into files by hand |
@@ -185,7 +227,7 @@ Cheap to keep to today, expensive to repair later. None of it means building the
 ## The way there
 1. Failures reach the water (queued): the laws and the first engine.
 2. Traits move to the package, then skills and learning (queued).
-3. **The rest of WaterCo out of the code:** plant, demand, storage and hidden surprises into one package folder with a company side and a hidden side.
+3. **The rest of WaterCo out of the code** (built 2026-12-26): plant, demand, storage and hidden surprises in `org/` and `hidden/`, one root with both sides under it. Since the same day a company is one file that points to them (`package.py`).
 4. **One window:** a single module that everything the company sees must pass through.
 5. **The test: a second, tiny company** in another industry runs without a change in the Matrix's code.
 

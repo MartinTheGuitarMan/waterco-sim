@@ -1,4 +1,4 @@
-status: ready
+status: done
 kind: sim
 needs: docs/architecture.md, inbox/engineering/2026-12-25-waterco-out-of-the-code.md
 

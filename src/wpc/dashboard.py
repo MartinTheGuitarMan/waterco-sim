@@ -12,7 +12,7 @@ import re
 import sys
 from pathlib import Path
 
-from . import graphview, reportspush, walkdown
+from . import company, graphview, register, reportspush, walkdown
 
 REPO_URL = "https://github.com/MartinTheGuitarMan/waterco-sim"
 HIDDEN = ("ground truth", "morale", "true wear", "floor credibility", "locked seed")
@@ -24,6 +24,7 @@ PAIRS = [("text", "panel"), ("strong", "panel"), ("muted", "panel"), ("quiet", "
 MAIN_TYPE = {"intake": "raw water pump", "line": "dosing pump", "high-lift": "high-lift pump",
              "reservoir": "level transmitter", "water tower": "level transmitter", "booster station": "booster pump"}
 GRAPH_LINK = '<p><a href="graph.html">See the graphs: why did it fail again?</a> A demo life of one pump, not WaterCo\'s own.</p>'
+REGISTER = "org/register.csv"   # the page is WaterCo's, and so are the files it names
 E_ = html.escape
 
 
@@ -117,7 +118,12 @@ def build_model(reports, repo):
             stops[int(w.group(1))] = parse_stops(text)
     m["kpi_weeks"], m["mttr_stops"] = weeks, stops
     ar = list(csv.DictReader(open(repo / "org" / "assets.csv", newline="")))
-    m["assets"] = ar
+    entries, bad = company.entries(repo / REGISTER, REGISTER, ar, repo)
+    if bad:
+        raise ValueError("; ".join(bad))
+    if entries:
+        used.append(Path(REGISTER).name)
+    m["assets_start"], m["assets"] = ar, list(register.at(ar, entries, m["status"]["week"] if m["status"] else 1).values())
     m["walkdown_reported"] = walkdown.reported(repo)
     mat = repo / "org" / "maturity.json"
     m["maturity"] = json.loads(_read(mat, used)) if mat.exists() else None
@@ -226,16 +232,18 @@ KPIS = [("MTTR", "MTTR (hours)", "h", "Mean time to repair: from the alarm to th
         ("Specific energy", None, "kWh/m³", "Not measured yet: energy arrives in chapter 2.")]
 
 
-def walkdown_line(rows, week, reported=False):
-    """One line on the plant panel. The true plant's numbers appear only when the walkdown report exists."""
+def walkdown_line(rows, week, reported=False, start=None):
+    """One line on the plant panel. The true plant's numbers appear only when the walkdown report exists.
+    rows = the register now, start = the list the walkdown started from."""
     n = sum(1 for r in rows if r["level"] == "asset")
+    before = n if start is None else sum(1 for r in start if r["level"] == "asset")
     if week is None or week < 2:
         return f"{n} assets in the register. A walkdown is planned for sim week 2 to find what the register is missing."
     if not reported:
         return f"{n} assets in the register. The plant is bigger than that — walkdown in progress (sim week {week})."
     c = walkdown.compare()
-    return (f"{n} assets in the register before the walkdown, {c['true_weight']} items after, every network valve counted "
-            f"(completeness {c['completeness']} %).")
+    return (f"{before} assets in the register before the walkdown, {c['true_weight']} items after, every network valve counted "
+            f"(completeness {c['completeness']} %)." + ("" if start is None or rows == start else f" The register has {n} assets now."))
 
 
 def kpi_cards(m):
@@ -321,7 +329,7 @@ figcaption{{font-size:13.5px;color:{TOK['muted']}}}footer{{color:{TOK['muted']};
 <li><strong>How to read this page.</strong> The numbers are real output of the simulation, not samples. When there is not enough data yet, the page says so.</li></ul></section>
 <section aria-labelledby="k"><h2 id="k">The numbers</h2><div class="cards">{kpi_cards(m)}</div></section>
 <div class="row"><section class="panel wide" aria-labelledby="p"><h2 id="p">The plant, by criticality</h2><div class="scroll" tabindex="0" aria-label="Plant map, scrolls sideways on a phone">{plant_svg(rows)}</div>
-<p class="lead2">{E_(walkdown_line(rows, st["week"] if st else None, m["walkdown_reported"]))}</p>
+<p class="lead2">{E_(walkdown_line(rows, st["week"] if st else None, m["walkdown_reported"], m["assets_start"]))}</p>
 <p class="note">Classes: A safety gate, B real redundancy, C can wait. Now {counts['A']} assets in A, {counts['B']} in B, {counts['C']} in C and {pend} not yet classified. Station and line nodes show the class of their main asset type.</p></section>
 <section class="panel narrow" aria-labelledby="m"><h2 id="m">Smart Maintenance maturity</h2>{mat}
 <p class="note">Chapter 1, {E_(mnote)}. Four dimensions on a scale of 1 to 5, after Bokrantz et al. (2020).</p></section></div>

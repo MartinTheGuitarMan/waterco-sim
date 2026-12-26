@@ -9,6 +9,8 @@ import pytest
 
 from wpc import changes, grapevine, kpi, nightrun, ontology, pipes, report, water, world, worklog
 
+from . import where
+
 from .test_water import files, other
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -137,7 +139,7 @@ def test_10_a_leak_before_a_dead_station_still_runs():
 
 def test_11_finished_weeks_stay():
     dated = changes.load()
-    first, kw = dated.weeks[world.PIPES], dict(seed=11, start=nightrun.START, step_min=15)
+    first, kw = dated.weeks[world.PIPES], dict(seed=11, step_min=15)
     a = world.run(hours=168 * (first + 1), dated=dated, **kw)
     b = world.run(hours=168 * (first - 1), dated=changes.Changes({n: w for n, w in dated.weeks.items() if not n.startswith("water-")}), **kw)
     assert all(np.array_equal(v[:len(b.t)], b.arrays()[k]) for k, v in a.arrays().items())
@@ -164,7 +166,7 @@ def test_12_the_company_does_not_see_it(tmp_path, monkeypatch):
     ("pipes.csv", "feed 3,", "feed 9,", "feed 9: no such pipe.*feed 3: no row"), ("pipes.csv", "cast iron,1958", "bamboo,1958", "unknown material 'bamboo'"),
     ("pipes.csv", "1958", "2958", "installed must be a year"), ("settings.csv", 'earliest (days)",3,', 'earliest (days)",30,', "the first not above the last")])
 def test_13_a_broken_file_stops(tmp_path, name, old, new, why):
-    d = shutil.copytree(ROOT / water.FOLDER, tmp_path / "plant")
+    d = shutil.copytree(ROOT / where.PLANT, tmp_path / "plant")
     assert old in (d / name).read_text()
     (d / name).write_text((d / name).read_text().replace(old, new))
     with pytest.raises(water.NetworkError, match=why):

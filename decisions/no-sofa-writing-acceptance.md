@@ -17,3 +17,9 @@ Item: `inbox/engineering/2026-12-24-no-sofa-writing.md`. Sim layer only.
 6. **Finished weeks stay.** Every entry the reports of sim weeks 1 to 5 show on seed 11, sofa entries included, is the same with and without the change, and so are their replay digests.
 
 Start week: 6, `log-1-at-work`.
+
+## Amendment, 2026-12-26
+TLDR: Check 3 counts `running again` as a time and not as text, because WaterCo's log has that field from sim week 8 and what people write there may depend on when they write (`decisions/measure-mttr-acceptance.md`).
+- An entry that moves may have another `running again`. All its other fields are the same as before.
+- An entry that does not move is the same in every field, `running again` included.
+- No other check is changed, and nothing in the sim.

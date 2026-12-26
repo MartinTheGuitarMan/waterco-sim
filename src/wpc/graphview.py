@@ -64,7 +64,7 @@ def pump_view(seed=SEED, days=DAYS, asset=ASSET):
             role[name] = f"{r} {'ABCDEFGH'[count[r]]}"
             count[r] += 1
         return role[name]
-    name = worklog._names()[asset]
+    name = company.load().plant.names[asset]
     sign = lambda t: life.o["modes"][t]["sign"]["text"]
     of = {j: d for d, what, j, _ in links if what == "repaired by"}   # job -> its defect
     behind = lambda d: [a[1] if a[0] == "cause" else "an earlier job" for a, what, b, _ in links if b == d and what in ("caused", "left behind")]
@@ -138,8 +138,9 @@ def world_view(onto=None):
         elif kind == "job":
             a = [name, UNKNOWN, UNKNOWN, f"a tech with the skill {d['skill']}", f"about {d['hours']} hours" + (f", with a {d['part']}" if "part" in d else ""), f"renews {listed(to('renews'))}"]
         elif kind == "part":
-            lo, hi = d["lead_days"]
-            a = [name, UNKNOWN, f"arrives {lo} to {hi} days after the order; the supplier says {d['promised_days']}", UNKNOWN, UNKNOWN, f"needed for {listed(fro('uses'))}"]
+            d = company.load().plant.parts[name]   # what a supplier does differs between plants; this page shows WaterCo's
+            lo, hi = map(int, d["lead_days"])
+            a = [name, UNKNOWN, f"arrives {lo} to {hi} days after the order; the supplier says {d['promised_days']:g}", UNKNOWN, UNKNOWN, f"needed for {listed(fro('uses'))}"]
         else:
             a = [name, listed(to("can sit in")), UNKNOWN, UNKNOWN, f"wears {listed(to('wears'))} faster: {d['life_left']:.0%} of the life is left", f"a job done badly can leave it behind: {listed(fro('can leave behind'))}" if fro("can leave behind") else UNKNOWN]
         out[k] = dict(kind=kind, label=[name], company=None, truth=a)

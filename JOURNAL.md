@@ -448,3 +448,20 @@ TLDR: The log can now hold when a pump was running again, and MTTR is counted fr
 **Result.** All eleven checks pass on invented seeds. Without the column, logs, reports and KPI tables are the same as on `main` over six seeds, and the digests of sim weeks 1 to 6 are the same.
 **Read honestly.** Stops are few, so many weeks will say "no stop measured". Two replay digests in `tests/test_skills.py` (weeks 5 and 7) do not match on the cloud machine this was built on, with or without this change. A trial of the night meant for another seed ran the live one instead, in a throwaway folder and for weeks already published; nothing from it was kept.
 **Decision.** The owner merges the code first, then WaterCo's own line with the start week.
+
+
+## 2026-12-26: six tests follow the new log field
+TLDR: Repaired six tests that failed on `main`, because they still assumed a log without `running again`, which WaterCo's log has from sim week 8; the sim is unchanged.
+**Why it was missed.** The line in `org/how-we-work.csv` was merged after a run of the tests closest to it, not of the whole suite.
+**Changed.** The KPI test no longer scrambles alarm times, which the company sees (KPI amendment 4). "Not measurable" is tested on a company without the field. The sofa test lets the new time differ for an entry that moved, and now asks that an entry that did not move is the same in every field.
+**Decision.** The company register is next in the queue.
+
+
+## 2026-12-26: the company's own asset register (build session)
+TLDR: WaterCo's asset list is now its own and may differ from the real plant, because one list was both and the company could not decide how to take in what the walkdown found; without entries nothing changes.
+**Built.** `wpc.register` and an optional file, `org/register.csv`: one line per entry (add, change or remove), with its start week and decision. The log, on-call, the log's KPIs, the Copilot and the page read the register; machines, faults, PM and alarms read the plant. Checks first, in `decisions/company-register-acceptance.md`.
+**Result.** All eleven checks pass. On seed 11, eight weeks gave the same 34 files as `main`, byte for byte, with and without the rules Copilot. Over twelve other seeds, 27 entries were written for a pump taken off the list: each named another high-lift pump, and the truth did not move.
+**Tried before WaterCo does.** The whole suite was also run with an invented register holding every find. Fifteen tests failed, because they took the name in the log for the truth or the file for empty. So did one real check, `kpi.check_inputs`. All are repaired.
+**Read honestly.** How somebody picks the nearest name is invented. The control system keeps its own tags, so an alarm still names a pump that is not on the list. Nobody is told about the difference, but a careful reader could see it.
+**Left as it is.** Planned PM follows the machines, not the register. `org/criticality.csv` still has no start week: a new row there would reach back to week 1, so a new class belongs in `org/register.csv`.
+**Decision.** Which entries, when and how correct is for the owner and Chat.

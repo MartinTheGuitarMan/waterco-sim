@@ -116,9 +116,9 @@ def test_the_jobs_reach_the_log_under_the_right_name():
     res = run(20, step_min=60, record_every=24)
     rows, sides = worklog.build_log(res, worklog.load_cast(), 11)
     done = {(x["asset_id"], round(x["states"][-1][1], 2)): x["states"][-1][2] for x in res.core.finished}
-    mine = [s for r, s in zip(rows, sides) if (r["asset_id"], round(s["work_h"], 2)) in done]
+    mine = [s for s in sides if (s["asset_id"], round(s["work_h"], 2)) in done]
     assert len(mine) == len(done)
-    assert all(done[r["asset_id"], round(s["work_h"], 2)] == s["author"] for r, s in zip(rows, sides) if (r["asset_id"], round(s["work_h"], 2)) in done)
+    assert all(done[s["asset_id"], round(s["work_h"], 2)] == s["author"] for s in sides if (s["asset_id"], round(s["work_h"], 2)) in done)
     assert kpi.check_inputs(res, rows, sides) == [] and worklog.validate_timing(sides) == []
 
 

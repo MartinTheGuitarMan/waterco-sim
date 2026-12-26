@@ -138,8 +138,9 @@ def world_view(onto=None):
         elif kind == "job":
             a = [name, UNKNOWN, UNKNOWN, f"a tech with the skill {d['skill']}", f"about {d['hours']} hours" + (f", with a {d['part']}" if "part" in d else ""), f"renews {listed(to('renews'))}"]
         elif kind == "part":
-            lo, hi = d["lead_days"]
-            a = [name, UNKNOWN, f"arrives {lo} to {hi} days after the order; the supplier says {d['promised_days']}", UNKNOWN, UNKNOWN, f"needed for {listed(fro('uses'))}"]
+            d = company.load().plant.parts[name]   # what a supplier does differs between plants; this page shows WaterCo's
+            lo, hi = map(int, d["lead_days"])
+            a = [name, UNKNOWN, f"arrives {lo} to {hi} days after the order; the supplier says {d['promised_days']:g}", UNKNOWN, UNKNOWN, f"needed for {listed(fro('uses'))}"]
         else:
             a = [name, listed(to("can sit in")), UNKNOWN, UNKNOWN, f"wears {listed(to('wears'))} faster: {d['life_left']:.0%} of the life is left", f"a job done badly can leave it behind: {listed(fro('can leave behind'))}" if fro("can leave behind") else UNKNOWN]
         out[k] = dict(kind=kind, label=[name], company=None, truth=a)

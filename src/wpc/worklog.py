@@ -244,6 +244,8 @@ def writing_time(res):
 def build_log(res, cast, seed, copilot=None, accept_all=False):
     rng = random.Random(seed * 7919 + 1)
     rows, sides, at_work = [], [], writing_time(res)
+    if copilot is not None:
+        copilot.spares = list(res.company.plant.prices)
     for n, ev in enumerate(make_events(res, seed), 1):
         a = ev["asset_id"]
         names = {a: res.company.register(ev["work_h"]).get(a, {}).get("name") or res.company.plant.kind(a)}   # no name on the list: they write what kind it is

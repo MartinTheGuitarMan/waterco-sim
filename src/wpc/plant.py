@@ -12,10 +12,12 @@ from . import assets, ontology, package, water
 MACHINES, FOUND, NOTES = "machines.csv", "as-found.csv", "asset-notes.csv"
 MACHINE_FIELDS = [f for f in assets.FIELDS if f != "criticality"]
 FOUND_FIELDS = [*MACHINE_FIELDS, "count", "status", "note"]
-TYPES, WORKS = "machine-types.csv", "works.csv"
+TYPES, WORKS, TRAVEL, PARTS = "machine-types.csv", "works.csv", "travel.csv", "parts.csv"
 TYPE_FIELDS = ["asset_type", "nominal_m3h", "load", "current_a", "vibration_mm_s", "temperature_c", "note"]
-FILES = (MACHINES, FOUND, TYPES, WORKS)   # what every week has run with
+PART_FIELDS = ["part", "price_sek", "promised_days", "lead_from_days", "lead_to_days", "note"]
+FILES = (MACHINES, FOUND, TYPES, WORKS, TRAVEL, PARTS)   # what every week has run with
 BY_NEED, BY_LOAD = ("raw water pump", "high-lift pump"), ("booster pump", "dosing pump", "backwash pump", "blower")   # run as much as is needed, or at a load of their own
+ALSO = ("none", "grease")   # in the log as spares, but never ordered
 GROUP = "network valve group"   # many small things in one row, with a count
 _cache = {}
 
@@ -90,11 +92,47 @@ def _types(root, machines, bad):
     return out
 
 
+def _travel(root, rows, bad):
+    out, where = {}, f"{package.PLANT}/{TRAVEL}"
+    places = {r["asset_id"]: r["level"] for r in rows if r["level"] != "asset"}
+    for r in water._rows(root / package.PLANT / TRAVEL, ["place", "hours", "note"], TRAVEL):
+        p = r["place"]
+        if p in out:
+            bad.append(f"{where}: {p}: there twice")
+        if p not in places:
+            bad.append(f"{where}: {p}: no such site, area or unit")
+        out[p] = _number(r["hours"], ">=", 24)
+        if out[p] is None:
+            bad.append(f"{where}: {p}: hours must be a number from 0 to 24, got {r['hours']!r}")
+    bad += [f"{where}: no row for the site {p}" for p, level in places.items() if level == "site" and p not in out]
+    return out
+
+
+def _parts(root, bad):
+    out, where, known = {}, f"{package.PLANT}/{PARTS}", ontology.load()["parts"]
+    for r in water._rows(root / package.PLANT / PARTS, PART_FIELDS, PARTS):
+        p = r["part"]
+        if p in out:
+            bad.append(f"{where}: {p}: there twice")
+        if p not in (*known, *ALSO):
+            bad.append(f"{where}: {p}: the Matrix knows no such part")
+        d = out[p] = dict(price=_number(r["price_sek"], ">=", 1e9))
+        if d["price"] is None:
+            bad.append(f"{where}: {p}: price_sek must be a number from 0 up, got {r['price_sek']!r}")
+        if p in known:
+            days = [_number(r[c], ">=", 1e4) for c in PART_FIELDS[2:5]]
+            if None in days or days[1] > days[2]:
+                bad.append(f"{where}: {p}: needs promised_days, and lead_from_days not above lead_to_days")
+            d.update(promised_days=days[0], lead_days=days[1:])
+    bad += [f"{where}: no row for {p}" for p in (*known, *ALSO) if p not in out]
+    return out
+
+
 class Plant:
     """machines = what the sim runs, in the order that decides their chances. found = what a walkdown finds."""
 
-    def __init__(self, machines, found, notes, types, works):
-        self.machines, self.found, self.notes, self.types, self.works = machines, found, notes, types, works
+    def __init__(self, machines, found, notes, types, works, travel, parts):
+        self.machines, self.found, self.notes, self.types, self.works, self.travel, self.parts = machines, found, notes, types, works, travel, parts
         self.site = next(r["asset_id"] for r in machines if r["level"] == "site")
         self.rows = {r["asset_id"]: r for r in (*found, *machines)}
         self.things = {i: r for i, r in self.rows.items() if r["level"] == "asset"}   # what really stands there, whatever a register says
@@ -106,6 +144,17 @@ class Plant:
         """The unit an asset stands in. A unit stands in itself, and so does what no list has."""
         r = self.rows.get(asset_id)
         return r["parent_id"] if r is not None and r["level"] == "asset" else asset_id
+
+    def hours_to(self, place):
+        """Travel time, one way: the nearest place above this one that has a row."""
+        while place not in self.travel:
+            place = self.rows[place]["parent_id"] if place in self.rows else self.site
+        return self.travel[place]
+
+    @property
+    def prices(self):
+        """{part: SEK}, in the order of the file."""
+        return {p: d["price"] for p, d in self.parts.items()}
 
     def kind(self, asset_id):
         return self.things[asset_id]["asset_type"] if asset_id in self.things else None
@@ -137,10 +186,11 @@ def load(root=package.ROOT):
             bad.append(f"{package.PLANT}/{FOUND}: {r['asset_id']}: a {GROUP} has a count of at least 2, and nothing else has one")
     notes = {r["asset_id"]: r["note"] for r in water._rows(root / package.PLANT / NOTES, ["asset_id", "note"], NOTES)}
     types, works = _types(root, machines, bad), _works(root, bad)
+    travel, parts = _travel(root, [*(found or ()), *(machines or ())], bad), _parts(root, bad)
     if bad:
         raise water.NetworkError("; ".join(bad))
     found = [dict(r, note=r["note"] or notes.get(r["asset_id"], "")) for r in found]
-    _cache[key] = Plant(machines, found, notes, types, works)
+    _cache[key] = Plant(machines, found, notes, types, works, travel, parts)
     return _cache[key]
 
 

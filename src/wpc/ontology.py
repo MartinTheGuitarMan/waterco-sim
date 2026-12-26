@@ -35,11 +35,10 @@ def check(o):
         if d.get("skill", "") not in ["", *o.get("skills", {})]:
             bad.append(f"job {j!r}: unknown skill {d['skill']!r}")
         bad += [f"job {j!r}: unknown failure mode {m!r}" for m in d.get("renews", []) if m not in modes]
-        if d.get("part") is not None and d["part"] not in o.get("parts", {}):
+        if d.get("part") is not None and d["part"] not in o.get("parts", []):
             bad.append(f"job {j!r}: unknown part {d['part']!r}")
         if set(d.get("age_left", {})) != {"good", "poor"}:
             bad.append(f"job {j!r}: age_left needs good and poor")
-    bad += [f"part {p!r} has no {k}" for p, d in o.get("parts", {}).items() for k in ("lead_days", "promised_days") if k not in d]
     for c, d in o.get("causes", {}).items():
         bad += [f"cause {c!r}: unknown failure mode {m!r}" for m in d.get("wears", []) if m not in modes]
         bad += [f"cause {c!r}: unknown pump type {k!r}" for k in d.get("at_start", {}) if k not in o.get("pump_types", {})]

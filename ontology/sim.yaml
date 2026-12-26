@@ -44,11 +44,7 @@
   },
   "learning": {"per_hour": 0.0007, "beside": 4.0, "fades_after_days": 30, "fades_per_year": 0.1},
   "people": {"absent_share_of_weeks": 0.08, "slowest": 1.5, "skill_saves": 0.6, "badly": {"skill": 0.45, "care": 0.25, "night": 0.10}},
-  "parts": {
-    "bearing set": {"lead_days": [3, 20], "promised_days": 14},
-    "seal kit": {"lead_days": [3, 20], "promised_days": 14},
-    "motor": {"lead_days": [40, 110], "promised_days": 75}
-  },
+  "parts": ["bearing set", "seal kit", "motor"],
   "causes": {
     "misalignment": {"wears": ["bearing", "seal"], "life_left": 0.5, "at_start": {"raw water pump": 0.15, "high-lift pump": 0.15, "booster pump": 0.15, "dosing pump": 0.15, "backwash pump": 0.15, "blower": 0.15},
       "jobs": ["bearing repair", "motor swap"], "left_by_poor": 0.20, "removed_by_good": 0.30},
@@ -66,6 +62,5 @@
       "stuck": {"effect": 1.0, "shape": 1.5, "life_days": 400, "hours": 3, "age_left": {"good": 0.05, "poor": 0.40}, "shows": "does not start when it is asked"},
       "no load": {"effect": 1.0, "shape": 1.5, "life_days": 700, "hours": 5, "age_left": {"good": 0.05, "poor": 0.40}, "shows": "starts, but cannot carry its load"}
     }
-  },
-  "travel_hours": {"PL": 0.1, "BS1": 0.3, "BS2": 0.4, "BS3": 0.5, "BS4": 0.6, "BS5": 0.7, "BS6": 0.4, "BS7": 0.9}
+  }
 }

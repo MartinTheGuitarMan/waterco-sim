@@ -460,7 +460,7 @@ class Core:
         short = sum(1 for x in self.jobs if x.get("part") == part and x["got_part"] is None)
         coming = sum(1 for o in self.orders if o["part"] == part)
         for _ in range(self.co.keep(part, t) + short - self.shelf[part] - coming):
-            p = self.o["parts"][part]
+            p = self.real.parts[part]
             self.orders.append(dict(part=part, ordered=t, promised=t + 24 * p["promised_days"], arrives=t + 24 * self.part_rng.uniform(*p["lead_days"])))
 
     def deliveries(self, t):
@@ -540,7 +540,7 @@ class Core:
         left_today = self.co.fact("day shift ends (hour)", t) - t % 24
         for x in waiting:
             if "sent" in x:
-                travel = 0.0 if not x["asset_id"] else self.o["travel_hours"].get(x["asset_id"].split("-")[2], self.o["travel_hours"]["PL"])
+                travel = self.real.hours_to(x["asset_id"]) if x["asset_id"] else 0.0
                 if crew := self.goes(x, t, on, taken, left_today, travel):
                     p, other = crew
                     taken |= {q for q in crew if q}
@@ -550,7 +550,7 @@ class Core:
                     x["states"].append(("scheduled", t, p, "sent to do it"))
                 continue
             can = [p for p in self.co.names(t, "tech", x["trade"]) if p not in taken and not self.away(p, t) and self.skills.level[p][x["skill"]] > 0]
-            travel = self.o["travel_hours"].get(x["asset_id"].split("-")[2], self.o["travel_hours"]["PL"])
+            travel = self.real.hours_to(x["asset_id"])
             free = [p for p in can if on and not self.elsewhere(p, t) and left_today >= travel + 0.5]
             called = not free and x["urgent"]
             free = free or (can if called else [])

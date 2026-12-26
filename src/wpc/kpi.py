@@ -1,4 +1,4 @@
-"""MTTR, MTBF and maintenance cost, each from the log and from the truth. Invented prices and hours.
+"""MTTR, MTBF and maintenance cost, each from the log and from the truth. Invented prices and hours; the prices come with the plant.
 
 Acceptance: decisions/2026-12-20-kpi-acceptance.md. The gap between the two columns is the cost of bad data.
 """
@@ -7,7 +7,6 @@ from datetime import datetime
 from . import checks, company, ontology, report, worklog
 
 LABOUR_H = {"bearing": 6.0, "seal": 4.0, "winding": 10.0, "blockage": 2.0, "pm": 1.5, "check": 1.0, "stuck": 3.0, "no load": 5.0, checks.JOB: 1.0}
-SPARES = {"bearing set": 4500.0, "seal kit": 2800.0, "motor": 38000.0, "none": 0.0, "grease": 150.0}
 
 
 def _span(res, lo, hi):
@@ -100,7 +99,8 @@ def from_log(rows, start, lo, hi, hours, co=None, alarms=()):
     mine = [r for r in rows if lo <= _logged_h(r, start) and (hi is None or _logged_h(r, start) < hi)]
     failures = sum(1 for r in mine if r["fix"] not in PM_FIX and not ordered(r))
     labour = sum(co.fact("hours booked per job", h) * co.fact("labour rate (SEK per hour)", h) for h in (_logged_h(r, start) for r in mine))
-    spares = sum(SPARES.get(r["spares"], 0.0) for r in mine)
+    price = co.plant.prices
+    spares = sum(price.get(r["spares"], 0.0) for r in mine)
     timed = company.RUNNING in co.fact("log fields", lo + hours - 1e-6)
     return dict(**(mttr(rows, start, lo, lo + hours if hi is None else hi, alarms) if timed else {}), jobs_log=len(mine), failures_log=failures, mtbf_log_h=(asset_hours(co, lo, hours) / failures) if failures else None,
                 labour_log=labour, spares_log=spares, cost_log=labour + spares,
@@ -127,9 +127,10 @@ def compute(res, rows, sides, lo=0.0, hi=None):
     trips = [(s, e) for r, s, e in corr if e["fail_h"] is not None]
     mttr_t = sum(e["repair_h"] - e["fail_h"] for s, e in trips) / len(trips) if trips else None
     lab_t = sum((s.get("hours") or LABOUR_H[s["true_cause"]] * share(e)) * res.company.fact("labour rate (SEK per hour)", s["work_h"]) for r, s, e in js)
-    sp_t = sum(SPARES[worklog.KNOW[s["true_cause"]]["spares"]] for r, s, e in js)
-    sp_missing = sum(SPARES[worklog.KNOW[s["true_cause"]]["spares"]] for r, s, e in js if not r["spares"])
-    sp_wrong = sum(SPARES.get(r["spares"], 0.0) - SPARES[worklog.KNOW[s["true_cause"]]["spares"]] for r, s, e in js if r["spares"])
+    price = res.company.plant.prices
+    sp_t = sum(price[worklog.KNOW[s["true_cause"]]["spares"]] for r, s, e in js)
+    sp_missing = sum(price[worklog.KNOW[s["true_cause"]]["spares"]] for r, s, e in js if not r["spares"])
+    sp_wrong = sum(price.get(r["spares"], 0.0) - price[worklog.KNOW[s["true_cause"]]["spares"]] for r, s, e in js if r["spares"])
     return dict(window=(lo, hi), jobs=len(js), failures=failures, assets=n_assets, mtbf_h=mtbf, mtbf_asset_h=per_asset,
                 trips=len(trips), mttr_truth_h=mttr_t, labour_truth=lab_t, spares_truth=sp_t, spares_missing=sp_missing,
                 spares_wrong=sp_wrong, cost_truth=lab_t + sp_t, **log)

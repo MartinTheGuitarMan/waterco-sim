@@ -37,3 +37,6 @@ TLDR: Three corrections found while fixing the week 2 findings: the KPI cards re
 
 ## Amendment 5, 2026-12-26 (set before the code)
 TLDR: The MTTR card shows a number and how many stops lie behind it once the log can carry it (`decisions/measure-mttr-acceptance.md`, check 10). Check 15 holds for weeks without the column.
+
+## Amendment 6, 2026-12-26 (set before the code)
+TLDR: The dashboard gets a second page, `log.html`, with the whole maintenance log, because the owner and the team asked for it (`decisions/log-reader-acceptance.md`). The front page links to it when there are weekly reports, and is otherwise unchanged: it still has no script. The new page has one, for the search only, and can be read without it.

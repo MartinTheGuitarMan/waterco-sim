@@ -52,6 +52,16 @@ dates and small caps labels (letter-spacing 0.14em). Self-host the fonts or use 
 8. **Footer.** "Fictional plant. Real lessons. Physics, open data, local models first. Pre-registered studies with simulated ground
    truth." and "The board adopted Smart Maintenance — you are the External Integration part."
 
+## The maintenance log, a page of its own (`log.html`, 2026-12-26)
+Asked for by the team (`decisions/2026-12-26-readable-log.md`). The front page links to it under the KPI cards.
+- **Two pictures,** counted from the entries' own words: repairs for each pump with two or more, and planned work, repairs and nothing found for each sim week. Planned `#3987e5` plain, repairs `#d95926` striped, nothing
+  found `#199e70` dotted, always in that order from the bottom. The numbers are also in a table.
+- **Every entry,** newest first, word for word, with a search box and filters for pump, station and dates. Each pump has its own address: `log.html#` and the asset id.
+- **A name only if the writer signed.** WaterCo says who does, from which week, with the fact `signs their log entries` in `org/how-we-work.csv` (names separated by `;`, or `nobody`). No fact, no names. The weekly report
+  follows the same rule from the start week of `log-2-signed`. Never a count, filter or order per person, and no repair times.
+- **The only script on the site** is the search. Without it everything can still be read.
+- *Source: the published weekly reports and the asset register.* A line that cannot be read stops the build, so the site keeps its last version until somebody looks.
+
 ## Rules
 - **No sample values** on the real page, and remove the mock-up's "MOCK-UP" banner.
 - **No spoilers:** never morale, true wear, floor credibility or any ground truth; nothing from locked study seeds.

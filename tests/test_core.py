@@ -88,11 +88,11 @@ def test_8_agrees_with_an_independent_package():
 
 def run(weeks, co=None, seed=11, **kw):
     dated = changes.load()
-    return world.run(seed=seed, start=nightrun.START, hours=168 * weeks, repair_delay=oncall.OnCall(seed, dated=dated, co=co), co=co, dated=dated, **kw)
+    return world.run(seed=seed, hours=168 * weeks, repair_delay=oncall.OnCall(seed, dated=dated, co=co), co=co, dated=dated, **kw)
 
 
 def test_9_the_past_does_not_depend_on_the_core():
-    old = world.run(seed=11, start=nightrun.START, hours=168 * 3, repair_delay=oncall.OnCall(11))
+    old = world.run(seed=11, hours=168 * 3, repair_delay=oncall.OnCall(11))
     new, longer = run(3), run(6)
     assert old.truth == new.truth and all(old.series[k] == new.series[k] for k in old.series)
     assert all(longer.series[k][:len(v)] == v for k, v in old.series.items())
@@ -109,7 +109,7 @@ def test_the_pm_interval_is_the_companys():
 @pytest.mark.parametrize("path,value,why", [
     (("modes", "seal", "repaired_by"), "magic", "no job 'magic'"), (("modes", "seal", "shape"), None, "shape is missing"),
     (("pump_types", "blower", "modes"), ["rust"], "unknown failure mode 'rust'"), (("jobs", "PM", "renews"), ["rust"], "unknown failure mode 'rust'"),
-    (("jobs", "PM", "hours"), None, "hours is missing"), (("pump_types", "blower"), None, "'blower' is not in the ontology")])
+    (("jobs", "PM", "hours"), None, "hours is missing"), (("pump_types", "blower"), None, "unknown pump type 'blower'")])
 def test_14_a_missing_link_is_refused(tmp_path, path, value, why):
     o = ontology.load()
     at = o
@@ -249,5 +249,5 @@ def test_16_the_log_holds_only_what_somebody_did():
     assert core.worklog.validate_timing(sides) == []
     ends = {(e["asset_id"], e["repair_h"]) for e in res.truth} | {(p["asset_id"], p["work_h"]) for p in res.pms} | {(c["asset_id"], c["work_h"]) for c in res.checks}
     first = res.core_from
-    assert all((r["asset_id"], s["work_h"]) in ends for r, s in zip(rows, sides) if s["work_h"] >= first)
+    assert all((s["asset_id"], s["work_h"]) in ends for s in sides if s["work_h"] >= first)
     assert any(s["kind"] == "check" for s in sides) or not res.checks

@@ -15,7 +15,7 @@ def lines(res, lo_h, hi_h):
     for (asset, tag), v in res.series.items():
         by.setdefault(asset, {})[tag] = np.array(v)
     for asset, tags in by.items():
-        meas, tagkv = ("plant", "site=WC1") if asset == "WC1" else ("asset", f"asset_id={asset}")
+        meas, tagkv = ("plant", f"site={asset}") if asset == res.site else ("asset", f"asset_id={asset}")
         for i in idx:
             fields = ",".join(f"{k}={tags[k][i]:.6g}" for k in sorted(tags))
             yield f"{meas},{tagkv} {fields} {base + int(round(t[i] * 3600))}", len(tags)

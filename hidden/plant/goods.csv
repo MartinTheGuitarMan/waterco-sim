@@ -1,0 +1,3 @@
+goods,promised_days,lead_from_days,lead_to_days,install_hours,test_hours,first_test_fails,measures,note
+low-pressure alarm,28,14,70,4,1,0.15,low pressure,invented
+telemetry unit,45,30,120,8,2,0.25,,invented; it has no effect on the plant yet

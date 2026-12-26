@@ -1,4 +1,4 @@
-status: ready
+status: done
 kind: sim
 needs: decisions/2026-12-26-readable-log.md, docs/dashboard-design.md
 

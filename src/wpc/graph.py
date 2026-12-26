@@ -64,7 +64,7 @@ def why(nodes, links, defect):
 def possible(onto):
     """What can be: the ontology as a graph. Nodes are {id: facts}, links are (from, what, to)."""
     nodes = {(kind, name): d for kind, part in (("pump type", "pump_types"), ("cause", "causes"), ("mode", "modes"), ("job", "jobs"), ("part", "parts"))
-             for name, d in onto[part].items()}
+             for name, d in (onto[part].items() if isinstance(onto[part], dict) else ((x, {}) for x in onto[part]))}
     links = [(("pump type", t), "can have", ("mode", m)) for t, d in onto["pump_types"].items() for m in d["modes"]]
     links += [(("mode", m), "is repaired by", ("job", d["repaired_by"])) for m, d in onto["modes"].items()]
     for j, d in onto["jobs"].items():

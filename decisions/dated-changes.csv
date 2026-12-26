@@ -11,3 +11,5 @@ water-2-chlorine,6,decisions/failures-reach-the-water-b-acceptance.md
 water-3-pipes,6,decisions/failures-reach-the-water-c-acceptance.md
 skills-1-learning,6,decisions/skills-and-learning-acceptance.md
 log-1-at-work,6,decisions/no-sofa-writing-acceptance.md
+core-6-standing,9,decisions/a-standby-can-fail-acceptance.md
+log-2-signed,9,decisions/log-reader-acceptance.md

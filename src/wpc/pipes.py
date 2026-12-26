@@ -8,7 +8,7 @@ import random
 from datetime import datetime
 from pathlib import Path
 
-from . import ageing, ontology, water
+from . import ageing, ontology, package, water
 
 PIPES, SETTINGS = "pipes.csv", "settings.csv"
 PIPE_FIELDS, SETTING_FIELDS = ["pipe", "zone", "material", "installed", "note"], ["setting", "value", "note"]
@@ -16,10 +16,11 @@ FIRST, LAST = "leak mended after a call, at the earliest (days)", "leak mended a
 YEAR = 365.25
 
 
-def load(net, folder=water.ROOT / water.FOLDER, onto=None, year=2027):
+def load(net, folder=None, onto=None, year=None):
     """({pipe: material, installed, zone}, (shortest, longest) days to a repair), checked against the network and the ontology."""
     o, bad, out = onto or ontology.load(), [], {}
-    for r in water._rows(Path(folder) / PIPES, PIPE_FIELDS, PIPES):
+    folder, year = Path(folder or package.at().plant), year or package.at().first_day.year
+    for r in water._rows(folder / PIPES, PIPE_FIELDS, PIPES):
         p = r["pipe"]
         if p in out:
             bad.append(f"{p}: there twice")
@@ -33,7 +34,7 @@ def load(net, folder=water.ROOT / water.FOLDER, onto=None, year=2027):
             bad.append(f"{p}: installed must be a year up to {year}, not {r['installed']!r}")
         out[p] = dict(material=r["material"], zone=r["zone"], installed=int(r["installed"]) if r["installed"].isdigit() else 0)
     bad += [f"{p}: no row" for p in net.pipes if p not in out]
-    said = {r["setting"]: r["value"] for r in water._rows(Path(folder) / SETTINGS, SETTING_FIELDS, SETTINGS)}
+    said = {r["setting"]: r["value"] for r in water._rows(folder / SETTINGS, SETTING_FIELDS, SETTINGS)}
     try:
         days = (float(said[FIRST]), float(said[LAST]))
         if not 0 <= days[0] <= days[1]:
@@ -41,12 +42,13 @@ def load(net, folder=water.ROOT / water.FOLDER, onto=None, year=2027):
     except (KeyError, ValueError):
         bad.append(f"{SETTINGS}: needs {FIRST!r} and {LAST!r}, the first not above the last")
     if bad:
-        raise water.NetworkError(f"{water.FOLDER}/: " + "; ".join(bad))
+        raise water.NetworkError(f"{folder.name}/: " + "; ".join(bad))
     return out, days
 
 
 class Pipes:
-    def __init__(self, net, pipes, days, seed, onto=None, start=datetime(2027, 1, 4), t0=0.0):
+    def __init__(self, net, pipes, days, seed, onto=None, start=None, t0=0.0):
+        start = start or package.at().first_day
         self.o = onto or ontology.load()
         self.leak, self.net, self.what, self.days = self.o["leak"], net, pipes, days
         self.rng = {p: random.Random(f"pipe {seed} {p}") for p in pipes}

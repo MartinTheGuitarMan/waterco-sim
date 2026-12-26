@@ -10,6 +10,8 @@ from pathlib import Path
 import pytest
 
 from wpc import company, dashboard, grapevine, kpi, nightrun, report, reportspush, world, worklog
+
+from . import where
 from .test_dashboard import make
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -22,8 +24,11 @@ HOURS = 24 * 120
 
 def firm(tmp, week=None):
     """WaterCo's files, with the new column from a sim week on."""
-    shutil.copytree(ROOT / "org", tmp / "org", dirs_exist_ok=True)
-    p = tmp / company.FACTS_FILE
+    for f in ("org", "decisions", "hidden"):
+        shutil.copytree(ROOT / f, tmp / f, dirs_exist_ok=True)
+    shutil.copy(where.HERE.file, tmp)
+    (tmp / "org/register.csv").unlink(missing_ok=True)   # these tests are about the time field, not about what is on the list
+    p = tmp / where.FACTS
     lines = [x for x in p.read_text().splitlines() if not (x.startswith("log fields") and company.RUNNING in x)]
     if week == 1:
         lines = [x for x in lines if not x.startswith("log fields")]

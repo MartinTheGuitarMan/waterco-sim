@@ -7,6 +7,8 @@ import pytest
 
 from wpc import changes, nightrun, oncall, reportspush, world
 
+from . import where
+
 ROOT = Path(__file__).resolve().parent.parent
 DOSING = "WC1-PL-L2-DOS02"
 HEAD = "name,week,decision\n"
@@ -15,13 +17,13 @@ HEAD = "name,week,decision\n"
 def root(tmp_path, body, head=HEAD):
     (tmp_path / "decisions").mkdir(exist_ok=True)
     (tmp_path / "decisions" / "a.md").write_text("# A\n")
-    (tmp_path / changes.FILE).write_text(head + body)
+    (tmp_path / where.RULES).write_text(head + body)
     return tmp_path
 
 
 @pytest.mark.parametrize("week", (1, 2, 5))
 def test_2_the_rule_starts_where_the_list_says(tmp_path, week):
-    dated = changes.load(root(tmp_path, f"oncall-safety,{week},decisions/a.md\n"))
+    dated = changes.read(root(tmp_path, f"oncall-safety,{week},decisions/a.md\n"), where.RULES)
     for w in range(1, 7):
         oc = oncall.OnCall(1, dated=dated)
         oc(DOSING, "seal", 168 * (w - 1) + 12, 20.0)
@@ -41,15 +43,15 @@ def test_2_no_start_week_left_in_the_code():
     ("x,3,../a.md\n", "no decision file")])
 def test_3_a_broken_list_is_refused(tmp_path, body, why):
     with pytest.raises(changes.ChangeError, match=re.escape(why)):
-        changes.load(root(tmp_path, body))
+        changes.read(root(tmp_path, body), where.RULES)
 
 
 def test_3_wrong_header_or_no_list(tmp_path):
     with pytest.raises(changes.ChangeError, match="first line"):
-        changes.load(root(tmp_path, "", head="name,when\n"))
-    (tmp_path / changes.FILE).unlink()
+        changes.read(root(tmp_path, "", head="name,when\n"), where.RULES)
+    (tmp_path / where.RULES).unlink()
     with pytest.raises(changes.ChangeError, match="missing"):
-        changes.load(tmp_path)
+        changes.read(tmp_path, where.RULES)
 
 
 def test_4_an_unknown_name_is_an_error():
@@ -96,7 +98,7 @@ def test_6_across_a_start_week_the_past_stays(tmp_path):
     runs = {}
     for weeks in (2, 3, 4):
         oc = oncall.OnCall(11, dated=dated)
-        world.run(seed=11, start=nightrun.START, hours=168 * weeks, repair_delay=oc)
+        world.run(seed=11, hours=168 * weeks, repair_delay=oc)
         runs[weeks] = oc.decisions
     for a, b in ((2, 3), (3, 4)):
         past = lambda n: [d for d in runs[n] if d["hour"] < 168 * a]  # a decision is made when the fault begins, for a later hour
@@ -104,7 +106,7 @@ def test_6_across_a_start_week_the_past_stays(tmp_path):
 
 
 def test_7_a_second_change_needs_one_line_and_one_question(tmp_path):
-    dated = changes.load(root(tmp_path, "oncall-safety,3,decisions/a.md\nlonger-shifts,4,decisions/a.md\n"))
+    dated = changes.read(root(tmp_path, "oncall-safety,3,decisions/a.md\nlonger-shifts,4,decisions/a.md\n"), where.RULES)
     shift = lambda hour: 10 if dated.applies("longer-shifts", hour) else 8
     assert [shift(168 * w + 1) for w in range(5)] == [8, 8, 8, 10, 10]
 

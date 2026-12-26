@@ -37,8 +37,9 @@ def ollama_transport(model=MODEL, host=HOST, seed=0, timeout=60):
     return call
 
 
-def build_prompt(entry):
-    t = TYPE_OF.get(entry["asset_id"], "rotating asset")
+def build_prompt(entry, listed=None):
+    """listed = the company's register at the time; without it the starting list."""
+    t = (TYPE_OF.get(entry["asset_id"]) if listed is None else listed.get(entry["asset_id"], {}).get("asset_type")) or "rotating asset"
     return ("You help a maintenance technician finish a work order at a water treatment plant.\n"
             f"Asset: {entry['asset_id']} ({t}).\n"
             f"Written so far: symptom: {entry['symptom'] or '(blank)'}; cause: {entry['cause'] or '(blank)'}; "
@@ -63,6 +64,8 @@ def parse_answer(text):
 
 
 class LocalCopilot:
+    listed = None
+
     def __init__(self, ledger, cache_path, transport=None, seed=0, fallback=None, now=datetime.now, max_down=3):
         self.ledger, self.cache_path, self.seed, self.now, self.max_down = ledger, Path(cache_path), seed, now, max_down
         self.transport = transport or ollama_transport(seed=seed)
@@ -108,7 +111,7 @@ class LocalCopilot:
             self.stats["circuit_open"] += 1
             return self._fall_back(entry, "corrective")
         try:
-            text = self._ask(build_prompt(entry))
+            text = self._ask(build_prompt(entry, self.listed))
             self._down_run = 0
         except BadAnswer:
             return self._fall_back(entry, "corrective")

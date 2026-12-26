@@ -26,7 +26,8 @@
     "strainer cleaning": {"skill": "pump maintenance", "renews": ["blockage"], "age_left": {"good": 0.05, "poor": 0.40}, "hours": 2}
   },
   "work": {"standing_day_counts": 0.5, "done_badly": 0.15, "plants_a_defect": {"good": 0.01, "poor": 0.08},
-    "early_share_of_hours": 0.6, "false_report_hours": 1.0, "check_skill": "pump maintenance"},
+    "early_share_of_hours": 0.6, "false_report_hours": 1.0, "check_skill": "pump maintenance",
+    "ordered_check_hours": {"start": 0.5, "load test": 2.0, "look": 1.0, "fact": 1.5}},
   "noticing": {"hands_on": 4, "false_report_per_round": 0.02, "without_a_sheet": {"observation": 0.5, "reports": 0.7}, "relief_operator": {"observation": 0.6, "reports": 0.6}},
   "traits": {
     "care": {"range": [0, 1], "does": "fewer jobs done badly"},
@@ -59,5 +60,12 @@
   },
   "leak": {"shape": 2.5, "age_left": 1.0, "develops_days": [30, 200], "full_cm2": [0.2, 5.0], "counts_from_mm2": 1.0, "discharge": 0.75,
     "shows_from_m3h": 3.0, "shows_per_day": 0.05, "note": "life_years is for one km of pipe"},
+  "standing": {
+    "machines": {"backup generator": {"for": "power when the grid is gone", "carries_load": true}},
+    "faults": {
+      "stuck": {"effect": 1.0, "shape": 1.5, "life_days": 400, "hours": 3, "age_left": {"good": 0.05, "poor": 0.40}, "shows": "does not start when it is asked"},
+      "no load": {"effect": 1.0, "shape": 1.5, "life_days": 700, "hours": 5, "age_left": {"good": 0.05, "poor": 0.40}, "shows": "starts, but cannot carry its load"}
+    }
+  },
   "travel_hours": {"PL": 0.1, "BS1": 0.3, "BS2": 0.4, "BS3": 0.5, "BS4": 0.6, "BS5": 0.7, "BS6": 0.4, "BS7": 0.9}
 }

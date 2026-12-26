@@ -134,7 +134,7 @@ Two examples: a researcher takes core, people and study kit, and no cast or view
 
 | Subject | In the core today |
 |---|---|
-| Failure and reliability: patterns, ageing, redundancy | ageing and random failures; standby pumps that fail to start missing |
+| Failure and reliability: patterns, ageing, redundancy | ageing and random failures; a standby that has stood can refuse to start (`standing.py`) |
 | Repair and maintainability | repair quality; access, weight and tools missing |
 | Strategies: run to failure, by calendar, by condition, by risk | calendar PM and finding faults early; the rest is for the company to choose |
 | Planning, spares and queues | parts, lead times and waiting; planned stops missing |
@@ -176,7 +176,7 @@ Cheap to keep to today, expensive to repair later. None of it means building the
 | Part | State |
 |---|---|
 | Matrix | ageing, noticing, people, parts and returning causes built; first live week is sim week 4. The law (`balance.py`) and the first engine (`water.py`, WNTR) from sim week 6, and chlorine with it (`transport.py`, ours, since WNTR's could not be checked step by step) and pipes that leak (`pipes.py`) |
-| Package, company side | rota, crew, shifts, stock and pump control are files in `org/`. **Still in code:** demand and storage control (`world.py`), the whole plant and its surprises (`assets.py`) |
+| Package, company side | rota, crew, shifts, stock and pump control are files in `org/`. The company's asset register is the starting list plus its own entries in `org/register.csv` (made when it decides one), and may differ from the plant (`register.py`). It sends people to look at or test one thing with `org/checks.csv` (made when it orders one, `checks.py`). New equipment it has approved goes step by step, from paper to use, by `org/approved-jobs.csv` (made when it has decided the steps, `approved.py`). **Still in code:** demand and storage control (`world.py`), the whole plant and its surprises (`assets.py`) |
 | Package, hidden side | `hidden/`: true traits, the pipe network and the doses. **Still in code:** the rest of the true plant (`assets.py`) |
 | Run | reproducible, finished weeks protected, events linked in a graph |
 | Window | works, but spread over several modules. No single place says what the company can see |

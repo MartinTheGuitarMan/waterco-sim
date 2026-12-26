@@ -22,13 +22,15 @@ Asked for by the owner and settled with the team over coffee (`decisions/2026-12
   1. **Which pumps come back:** repair entries per pump, for pumps with two or more, most first.
   2. **Planned work against repairs,** week by week. Entries where nothing was found are their own colour, not repairs.
 - **Names by choice.** An entry shows a name only when the writer chose to sign it. Who signs is WaterCo's to say, from a week on, in an optional company fact. Without it nobody signs. Entries from before that week show no name.
+- **The same rule in the weekly shift report** (owner, 2026-12-26). From the start week a log line there shows a name only when the writer signed it. Reports already published keep their names. The page must therefore
+  read lines with and without a name, and never pass on a name from a week before the rule. The on-call decisions in the report keep their names: they say who was on call, not who wrote.
 - **Corrections and Copilot** have a place: a correction goes under the original and both show, and Copilot's text says so. Today there are none, so the page shows none and does not pretend.
 
 | Where | What |
 |---|---|
 | **Matrix** | nothing. No physics, no new chance, no change in what people write |
 | **Package, company side** | who signs their entries, from which week. WaterCo writes it, not this item |
-| **Dashboard** | the new page, the link and the two pictures |
+| **Dashboard and shift report** | the new page, the link and the two pictures; names by choice in the report's log lines |
 
 ## Done when
 The checks, with their numbers, are in `decisions/log-reader-acceptance.md`, committed before the code, and `decisions/2026-12-21-dashboard-acceptance.md` gets a dated amendment. At least:
@@ -44,10 +46,11 @@ The checks, with their numbers, are in `decisions/log-reader-acceptance.md`, com
 10. **Accessible:** labels on the search and filters, pictures with their numbers in text, contrast 4.5:1, and nothing told apart by colour alone.
 11. **A year of entries** loads and filters without a wait you notice. The number is set in the checks.
 12. **Unreadable input is not hidden.** A log line the page cannot read stops the build and names the file.
-13. **Finished weeks stay.** No published report is rewritten.
+13. **The report follows.** From the start week, a log line in the shift report has a name only for people who sign. Everything else in the report is the same as before.
+14. **Finished weeks stay.** No published report is rewritten. The new rule for the report starts at the next sim week that has not run when it is merged, on the list of dated changes.
 
 ## Limits
 - `org/`, `reportspush.py` and `sitepush.py` are not touched. The pass's guard refuses them.
 - The page shows what people wrote, mistakes included. No tidying, no advice and no marking of an entry as wrong.
-- The weekly reports are not changed by this item. If the owner wants names by choice there too, it is added here before the item is set to ready.
+- The name of who did the job stays inside the sim as today. Only what is shown changes.
 - The pull request shows the page with invented entries, plus one screenshot from the published weeks.

@@ -2,6 +2,9 @@
 
 Acceptance: decisions/waterco-out-of-the-code-acceptance.md. Every problem is reported at once, with the file and the row.
 """
+import math
+from dataclasses import dataclass
+from functools import cached_property
 from pathlib import Path
 
 from . import assets, ontology, package, water
@@ -9,16 +12,89 @@ from . import assets, ontology, package, water
 MACHINES, FOUND, NOTES = "machines.csv", "as-found.csv", "asset-notes.csv"
 MACHINE_FIELDS = [f for f in assets.FIELDS if f != "criticality"]
 FOUND_FIELDS = [*MACHINE_FIELDS, "count", "status", "note"]
-FILES = (MACHINES, FOUND)   # what every week has run with
+TYPES, WORKS = "machine-types.csv", "works.csv"
+TYPE_FIELDS = ["asset_type", "nominal_m3h", "load", "current_a", "vibration_mm_s", "temperature_c", "note"]
+FILES = (MACHINES, FOUND, TYPES, WORKS)   # what every week has run with
+BY_NEED, BY_LOAD = ("raw water pump", "high-lift pump"), ("booster pump", "dosing pump", "backwash pump", "blower")   # run as much as is needed, or at a load of their own
 GROUP = "network valve group"   # many small things in one row, with a count
 _cache = {}
+
+
+@dataclass(frozen=True)
+class Works:
+    """How much water people want and when, and how the plant works. The form of the curve is the Matrix's, the numbers are the plant's."""
+    mean: float
+    night: float
+    morning: float
+    morning_h: float
+    morning_w: float
+    evening: float
+    evening_h: float
+    evening_w: float
+    season: float
+    top_day: float
+    process: float   # share of the raw water used in the plant itself
+    refill_h: float
+
+    def day(self, h):
+        return self.night + self.morning * math.exp(-((h - self.morning_h) / self.morning_w) ** 2) + self.evening * math.exp(-((h - self.evening_h) / self.evening_w) ** 2)
+
+    @cached_property
+    def day_mean(self):
+        return sum(self.day(i / 12) for i in range(288)) / 288
+
+
+# {name in the file: (field, above or from, up to)}
+WORKS_ROWS = {"mean demand (m3/h)": ("mean", ">", 1e6), "demand at night (share)": ("night", ">", 10), "morning peak (share)": ("morning", ">=", 10),
+              "morning peak (hour)": ("morning_h", ">=", 24), "morning peak (width in hours)": ("morning_w", ">", 24), "evening peak (share)": ("evening", ">=", 10),
+              "evening peak (hour)": ("evening_h", ">=", 24), "evening peak (width in hours)": ("evening_w", ">", 24), "season (share up and down)": ("season", ">=", 0.99),
+              "season's top (day of the year)": ("top_day", ">=", 366), "water used in the plant (share of raw water)": ("process", ">=", 0.9),
+              "hours to fill the storage back to its setpoint": ("refill_h", ">", 1e4)}
+
+
+def _number(text, low=">", high=1e6):
+    """The number, or None if it is not one or outside its range."""
+    try:
+        x = float(text)
+    except ValueError:
+        return None
+    return x if (x > 0 if low == ">" else x >= 0) and x <= high else None
+
+
+def _works(root, bad):
+    out = {}
+    for r in water._rows(root / package.PLANT / WORKS, ["what", "value", "note"], WORKS):
+        if r["what"] not in WORKS_ROWS or r["what"] in out:
+            bad.append(f"{package.PLANT}/{WORKS}: {r['what']!r}: " + ("there twice" if r["what"] in out else "the Matrix does not know it"))
+            continue
+        _, low, high = WORKS_ROWS[r["what"]]
+        out[r["what"]] = _number(r["value"], low, high)
+        if out[r["what"]] is None:
+            bad.append(f"{package.PLANT}/{WORKS}: {r['what']!r} must be a number {'above' if low == '>' else 'from'} 0 up to {high:g}, got {r['value']!r}")
+    bad += [f"{package.PLANT}/{WORKS}: {k!r} is missing" for k in WORKS_ROWS if k not in out]
+    return Works(**{WORKS_ROWS[k][0]: v for k, v in out.items()}) if len(out) == len(WORKS_ROWS) else None
+
+
+def _types(root, machines, bad):
+    out, where = {}, f"{package.PLANT}/{TYPES}"
+    for r in water._rows(root / package.PLANT / TYPES, TYPE_FIELDS, TYPES):
+        t = r["asset_type"]
+        if t in out:
+            bad.append(f"{where}: {t}: there twice")
+        need = ["current_a", "vibration_mm_s", "temperature_c"] + (["nominal_m3h"] if t in BY_NEED else ["load"])
+        out[t] = {c: _number(r[c], ">", 1 if c == "load" else 1e6) for c in need}
+        bad += [f"{where}: {t}: {c} must be a number above 0{' up to 1' if c == 'load' else ''}, got {r[c]!r}" for c in need if out[t][c] is None]
+    for t in dict.fromkeys(r["asset_type"] for r in machines or () if r["level"] == "asset" and r["rotating"] == "yes"):
+        if t not in out:
+            bad.append(f"{where}: no row for {t}")
+    return out
 
 
 class Plant:
     """machines = what the sim runs, in the order that decides their chances. found = what a walkdown finds."""
 
-    def __init__(self, machines, found, notes):
-        self.machines, self.found, self.notes = machines, found, notes
+    def __init__(self, machines, found, notes, types, works):
+        self.machines, self.found, self.notes, self.types, self.works = machines, found, notes, types, works
         self.site = next(r["asset_id"] for r in machines if r["level"] == "site")
         self.rows = {r["asset_id"]: r for r in (*found, *machines)}
         self.things = {i: r for i, r in self.rows.items() if r["level"] == "asset"}   # what really stands there, whatever a register says
@@ -51,19 +127,20 @@ def load(root=package.ROOT):
     key = tuple((str(p), p.stat().st_mtime_ns, p.stat().st_size) if p.is_file() else str(p) for p in paths)
     if key in _cache:
         return _cache[key]
-    bad, types = [], ontology.load()["pump_types"]
+    bad, known = [], ontology.load()["pump_types"]
     machines, found = _rows(root, MACHINES, MACHINE_FIELDS, bad), _rows(root, FOUND, FOUND_FIELDS, bad)
     for r in machines or ():
-        if r["rotating"] == "yes" and r["level"] == "asset" and r["asset_type"] not in types:
+        if r["rotating"] == "yes" and r["level"] == "asset" and r["asset_type"] not in known:
             bad.append(f"{package.PLANT}/{MACHINES}: {r['asset_id']}: the Matrix knows no machine {r['asset_type']!r}")
     for r in found or ():
         if (r["asset_type"] == GROUP) != bool(r["count"]) or r["count"] and not (r["count"].isdigit() and int(r["count"]) >= 2):
             bad.append(f"{package.PLANT}/{FOUND}: {r['asset_id']}: a {GROUP} has a count of at least 2, and nothing else has one")
     notes = {r["asset_id"]: r["note"] for r in water._rows(root / package.PLANT / NOTES, ["asset_id", "note"], NOTES)}
+    types, works = _types(root, machines, bad), _works(root, bad)
     if bad:
         raise water.NetworkError("; ".join(bad))
     found = [dict(r, note=r["note"] or notes.get(r["asset_id"], "")) for r in found]
-    _cache[key] = Plant(machines, found, notes)
+    _cache[key] = Plant(machines, found, notes, types, works)
     return _cache[key]
 
 

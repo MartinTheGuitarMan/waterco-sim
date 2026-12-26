@@ -9,7 +9,7 @@ from pathlib import Path
 
 import numpy as np
 
-from . import company, walkdown
+from . import checks, company, walkdown
 
 T3 = ["Tier 3 due. Agenda in `inbox/`.",
       "Tier 3 is still due. {engineers[0]} has added two items to the agenda.",
@@ -34,13 +34,15 @@ def facts(res, rows, sides, week):
     a = res.arrays()
     dem, short = a[("WC1", "demand_m3h")][m], a[("WC1", "shortfall_m3h")][m]
     stor = a[("WC1", "storage_pct")][m]
-    trips = [dict(asset_id=a, hour=h) for a, h in alarms(res) if lo <= h < hi]
+    silent = {(e["asset_id"], e["fail_h"]) for e in res.truth if e.get("refused")}
+    trips = [dict(asset_id=a, hour=h, what="did not start when asked" if (a, h) in silent else "tripped") for a, h in alarms(res) if lo <= h < hi]
     still = [dict(asset_id=e["asset_id"], since=e["fail_h"]) for e in res.truth
              if e["fail_h"] is not None and e["fail_h"] < lo and (e["repair_h"] is None or e["repair_h"] >= lo)]
     logged = [(r, s) for r, s in zip(rows, sides) if lo <= s["logged_h"] < hi]
     return dict(week=week, lo=lo, hi=hi, steps=int(m.sum()), short_steps=int((short > 1).sum()),
                 delivered=float(1 - short.sum() / max(dem.sum(), 1e-9)), min_storage=float(stor.min()) if m.any() else 0.0,
                 trips=sorted(trips, key=lambda x: x["hour"]), still=still, logged=logged,
+                checks=dict(done=[c for c in res.core.ordered if lo <= c["t"] < hi], waiting=res.core.waiting_checks()) if res.core is not None and checks.begun(res.company.ordered, hi - 1) else None,
                 parts=res.core.waiting_for_parts() if res.core is not None and res.core.on(4, lo) else None)
 
 
@@ -110,13 +112,19 @@ def render(f, start, rem, lint, decisions=None, spend_line=None, note=None):
           f"- Delivered share of demand: {100 * f['delivered']:.2f} %",
           f"- Lowest storage level: {f['min_storage']:.1f} %",
           f"- Steps short of demand: {f['short_steps']} of {f['steps']}", "", "## Pumps out of service"]
-    L += [f"- {x['asset_id']}: tripped {iso(x['hour'])}" for x in f["trips"]]
+    L += [f"- {x['asset_id']}: {x['what']} {iso(x['hour'])}" for x in f["trips"]]
     L += [f"- {x['asset_id']}: still out of service since {iso(x['since'])}" for x in f["still"]]
     if not f["trips"] and not f["still"]:
         L.append("- none")
     if f.get("parts") is not None:
         L += ["", "## Waiting for parts"]
         L += [f"- {a}: {part}, " + (f"the supplier promised {iso(due)[:10]}" if due else "not ordered") for a, part, due in f["parts"]] or ["- none"]
+    if f.get("checks"):
+        L += ["", "## Ordered checks"]
+        L += [f"- {c['check']}, {c['asset_id']}: {iso(c['t'])}, {' and '.join(c['who'])}: {c['said']}" for c in f["checks"]["done"]]
+        L += [f"- {name}, {a}: waiting since {iso(since)[:10]}" for name, a, since in f["checks"]["waiting"]]
+        if not f["checks"]["done"] and not f["checks"]["waiting"]:
+            L.append("- none this week")
     L += ["", f"## Maintenance log, entries written this week: {len(f['logged'])}"]
     for r, s in f["logged"]:
         parts = [r[k] for k in ("symptom", "cause", "fix", "spares") if r[k]]

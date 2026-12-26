@@ -7,6 +7,8 @@ import csv
 import re
 from pathlib import Path
 
+from . import assets, checks, register
+
 ROOT = Path(__file__).resolve().parent.parent.parent
 FACTS_FILE, CREW_FILE, SPARES_FILE = "org/how-we-work.csv", "org/crew.csv", "org/spares.csv"
 RUNNING = "running again"  # when the pump was back, as the tech wrote it; the company says from which week the log has it
@@ -118,7 +120,9 @@ def _table(root, file, header, key):
 
 
 class Company:
-    def __init__(self, facts, crew, spares=None, paired=None):
+    def __init__(self, facts, crew, spares=None, paired=None, entries=None, ordered=None):
+        self.ordered = ordered or {}  # {check: {week: line}}: what the company sends people to look at
+        self.entries, self._registers, self._start = entries or {}, {}, None  # {asset id: {week: line}}: what the company decided about its register
         self.paired = paired or {}  # {learner: {week: with whom, or nobody}}
         self.spares = spares or {}  # {part: {week: how many to keep on the shelf}}
         self.facts, self.crew = facts, crew  # {fact: {week: text}}, {person: {week: row}}
@@ -152,12 +156,22 @@ class Company:
         """[(learner, with whom)] now."""
         return [(a, b) for a, ws in self.paired.items() if (b := self._at(ws, hour))]
 
+    def register(self, hour=0.0):
+        """The company's own asset list now, {asset id: row}. It may differ from the plant. Not to be written to."""
+        week = max((w for w in register.weeks(self.entries) if w <= int(hour // 168) + 1), default=0)
+        if week not in self._registers:
+            self._start = self._start or assets.build()
+            self._registers[week] = register.at(self._start, self.entries, week)
+        return self._registers[week]
+
     def table(self):
         """Everything as plain text for the night's memory: {name: {week: value}}."""
         out = {f"fact {k}": {str(w): v for w, v in ws.items()} for k, ws in self.facts.items()}
         out.update({f"person {k}": {str(w): "; ".join(r[c] for c in CREW_HEADER[1:-1]) for w, r in ws.items()} for k, ws in self.crew.items()})
         out.update({f"spares {k}": {str(w): str(v) for w, v in ws.items()} for k, ws in self.spares.items()})
         out.update({f"pair {k}": {str(w): v for w, v in ws.items()} for k, ws in self.paired.items()})
+        out.update({f"register {k}": {str(w): "; ".join(r[c] for c in register.HEADER[1:-2]) for w, r in ws.items()} for k, ws in self.entries.items()})
+        out.update({f"check {k}": {str(w): "; ".join(r[c] for c in checks.HEADER[1:-2]) for w, r in ws.items()} for k, ws in self.ordered.items()})
         return out
 
 
@@ -169,9 +183,18 @@ PAIRS_HEADER = ["learner", "with", "from_week", "note"]
 _cache = {}
 
 
+def entries(root, start=None):
+    """(the company's entries in its register, what is wrong with them). start = the starting list."""
+    if not (Path(root) / register.FILE).is_file():
+        return {}, []
+    out, bad = _table(root, register.FILE, register.HEADER, "asset_id")
+    bad = bad or register.problems(start or assets.build(), out, root)
+    return out, [f"{register.FILE}: {b}" for b in bad]
+
+
 def load(root=ROOT):
     """The company's files, checked. Every problem is reported at once."""
-    paths = [Path(root) / FACTS_FILE, Path(root) / CREW_FILE, Path(root) / SPARES_FILE, Path(root) / PAIRS_FILE]
+    paths = [Path(root) / FACTS_FILE, Path(root) / CREW_FILE, Path(root) / SPARES_FILE, Path(root) / PAIRS_FILE, Path(root) / register.FILE, Path(root) / checks.FILE]
     key = tuple((str(p), p.stat().st_mtime_ns, p.stat().st_size) if p.is_file() else str(p) for p in paths)
     if key in _cache:
         return _cache[key]
@@ -210,11 +233,17 @@ def load(root=ROOT):
     if paths[3].is_file():
         paired, more = _table(root, PAIRS_FILE, PAIRS_HEADER, "learner")
         bad += [f"{PAIRS_FILE}: {b}" for b in more]
+    listed, more = entries(root)
+    bad += more
+    ordered = {}
+    if paths[5].is_file():
+        ordered, more = _table(root, checks.FILE, checks.HEADER, "check")
+        bad += [f"{checks.FILE}: {b}" for b in more or checks.problems(ordered, root)]
     if not bad:
         co = Company({k: {w: r["value"] for w, r in ws.items()} for k, ws in raw.items()}, crew,
                      {k: {w: int(r["keep on the shelf"]) for w, r in ws.items()} for k, ws in spares.items()},
-                     {k: {w: r["with"] for w, r in ws.items()} for k, ws in paired.items()})
-        for w in sorted({w for t in (raw, crew, paired) for ws in t.values() for w in ws}):
+                     {k: {w: r["with"] for w, r in ws.items()} for k, ws in paired.items()}, listed, ordered)
+        for w in sorted({w for t in (raw, crew, paired, ordered) for ws in t.values() for w in ws}):
             h = 168.0 * (w - 1)
             for e in co.fact("on-call rota", h):
                 if e not in co.names(h):
@@ -225,6 +254,11 @@ def load(root=ROOT):
             both = [p for pair in co.pairs(h) for p in pair]
             bad += [f"{PAIRS_FILE}: {p} is in a pair in week {w} but is not a tech at work" for p in both if p not in co.names(h, "tech")]
             bad += [f"{PAIRS_FILE}: {p} is in two pairs in week {w}" for p in sorted({p for p in both if both.count(p) > 1})]
+            for name, _, r in checks.at(ordered, h):
+                there = {p: co.person(p, h) for p in checks.split(r["who"]) if p in co.names(h)}
+                bad += [f"{checks.FILE}: {name!r}: {p} is not at work in week {w}" for p in checks.split(r["who"]) if p not in there]
+                if there and not any(x[r["trade"]] == "yes" for x in there.values()):
+                    bad.append(f"{checks.FILE}: {name!r}: nobody who goes has the {r['trade']} trade in week {w}")
             for trade in ("mechanical", "electrical"):
                 if not co.people(h, "tech", trade):
                     bad.append(f"{CREW_FILE}: no {trade} tech in week {w}")

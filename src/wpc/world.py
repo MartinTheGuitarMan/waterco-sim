@@ -11,7 +11,7 @@ from datetime import datetime, timedelta
 
 import numpy as np
 
-from . import assets, balance, company, core, pipes, transport, water
+from . import assets, balance, company, core, pipes, standing, transport, water
 
 MEAN_DEMAND = 1000.0   # m3/h
 WATER = "water-1-stations"   # the dated change from which failures reach the water
@@ -25,7 +25,7 @@ SHARES = [0.17, 0.12, 0.10, 0.16, 0.11, 0.12, 0.22]  # booster station shares of
 PROCESS = 0.02         # share of the raw water used in the plant itself (backwash, sampling)
 
 AT_WORK = "log-1-at-work"   # from here log entries are written while their author is at work
-PLANT_FILES = {WATER: (water.NODES, water.LINKS), CHLORINE: (water.DOSING, water.SUBSTANCES), PIPES: (pipes.PIPES, pipes.SETTINGS)}   # what a week has run with once the change is live
+PLANT_FILES = {WATER: (water.NODES, water.LINKS), CHLORINE: (water.DOSING, water.SUBSTANCES), PIPES: (pipes.PIPES, pipes.SETTINGS), core.STEPS["standing"]: (standing.FILE,)}   # what a week has run with once the change is live
 
 # per pump and year; trips = pump unavailable when the fault has fully developed
 FAULTS = {
@@ -65,6 +65,8 @@ class Pump:
     starts: int = 0
     fault: dict = None
     next_onset: float = 0.0
+    stood: float = 0.0       # days since it last ran, until the matrix core keeps the clock
+    refused: bool = False    # asked to start and did not
     defects: dict = field(default_factory=dict)  # filled by the matrix core from its start week
 
     def sev(self, t, name):
@@ -186,7 +188,7 @@ def _pumps(seed):
 
 
 def run(seed=1, start=datetime(2027, 1, 4), hours=168, step_min=5, faults=True,
-        reactive_repair=True, forced=None, record_every=1, fault_assets=None, repair_delay=None, co=None, dated=None, cast=None, net=None, dose=None, mains=None, people=None):
+        reactive_repair=True, forced=None, record_every=1, fault_assets=None, repair_delay=None, co=None, dated=None, cast=None, net=None, dose=None, mains=None, people=None, stood=None, facts=None):
     """Simulate. forced = {asset_id: (from_hour, to_hour)} holds a pump tripped (for tests and drills).
     fault_assets = a set of asset ids: only these can get faults (a clean experiment on one pump).
     repair_delay = optional function(asset_id, fault_type, fail_hour, base_delay_h) -> delay in hours (an on-call decision).
@@ -194,7 +196,9 @@ def run(seed=1, start=datetime(2027, 1, 4), hours=168, step_min=5, faults=True,
     net = the pipe network (default: the package's), used from the start week of `water-1-stations`.
     dose = who adds chlorine and how fast it fades (default: the package's), from `water-2-chlorine`.
     mains = what the pipes are and how fast they are mended (default: the package's), from `water-3-pipes`.
-    people = what the techs are really like (default: the package's)."""
+    people = what the techs are really like (default: the package's).
+    stood = how long the standbys had stood on the first day (default: the package's), used from `core-6-standing`.
+    facts = what nobody at the company has written down about the plant (default: the package's), for the checks it orders."""
     forced, co = forced or {}, co or company.load()
     dt = step_min / 60.0
     res = Result(start, step_min, record_every)
@@ -210,6 +214,10 @@ def run(seed=1, start=datetime(2027, 1, 4), hours=168, step_min=5, faults=True,
     for p in pumps:
         can = faults and (fault_assets is None or p.asset_id in fault_assets)
         p.next_onset = p.rng.expovariate(total_rate) if can else math.inf
+    if stood is None and core.start_h(dated, "standing") < hours:
+        stood = standing.load()
+    for p in pumps:
+        p.stood = (stood or {}).get(p.asset_id, (None, 0.0))[1]
     stations = {}
     for p in by_type["booster pump"]:
         stations.setdefault(p.asset_id.split("-")[2], []).append(p)
@@ -226,7 +234,11 @@ def run(seed=1, start=datetime(2027, 1, 4), hours=168, step_min=5, faults=True,
 
     def out(p, t):
         a, b = forced.get(p.asset_id, (None, None))
-        return (a is not None and a <= t < b) or p.tripped(t) or (mc is not None and mc.at_work(p, t))
+        return (a is not None and a <= t < b) or p.refused or p.tripped(t) or (mc is not None and mc.at_work(p, t))
+
+    def refuses(p, t):
+        """The control system asks a pump that stands to start."""
+        return mc is not None and not p.running and mc.refuses(p, t)
 
     for k in range(n_steps):
         t = k * dt
@@ -237,7 +249,7 @@ def run(seed=1, start=datetime(2027, 1, 4), hours=168, step_min=5, faults=True,
             rule, swap_days, wash_starts, wash_h = control(t)
         if t >= res.core_from and faults:
             if mc is None:
-                mc = core.Core(pumps, seed, res.truth, co=co, repair_delay=repair_delay, start=t, cast=cast, people=people,
+                mc = core.Core(pumps, seed, res.truth, co=co, repair_delay=repair_delay, start=t, cast=cast, people=people, stood=stood, facts=facts,
                                starts={s: core.start_h(dated, s) for s in core.STEPS},
                                installed={r["asset_id"]: int(r["installed"]) for r in assets.build() if r["installed"]})
                 res.pms, res.checks, res.core = mc.pms, mc.checks, mc
@@ -282,6 +294,8 @@ def run(seed=1, start=datetime(2027, 1, 4), hours=168, step_min=5, faults=True,
             flows, left = {}, want
             for p in avail:
                 q = min(nominal * p.capmult(t), left) if left > 1 else 0.0
+                if q > 0.02 * nominal and refuses(p, t):
+                    continue
                 flows[p.asset_id] = q
                 left -= q
             return flows
@@ -295,6 +309,18 @@ def run(seed=1, start=datetime(2027, 1, 4), hours=168, step_min=5, faults=True,
         scale = delivered / hl_total if hl_total > 0 else 0.0
         turn = {sid: sorted([p for p in group if not out(p, t)], key=rank) for sid, group in stations.items()}
         n_duty = {sid: sum(1 for p in group if p.duty == "duty") for sid, group in stations.items()}
+        for sid, group in turn.items():
+            n = 0
+            for p in list(group):
+                if n < n_duty[sid]:
+                    if refuses(p, t):
+                        group.remove(p)   # the next one is asked at once
+                    else:
+                        n += 1
+        washing = any(0 <= ts.hour + ts.minute / 60 - s < wash_h for s in wash_starts)
+        for p in by_type["dosing pump"] + (by_type["backwash pump"] + by_type["blower"] if washing else []):
+            if not out(p, t):
+                refuses(p, t)
         if zoned:
             if res.zones is None:
                 res.zones = Zones(net or water.load(plant={p.asset_id for p in pumps}), V)
@@ -343,6 +369,7 @@ def run(seed=1, start=datetime(2027, 1, 4), hours=168, step_min=5, faults=True,
             load = min(1.0, max(0.0, loads.get(p.asset_id, 0.0)))
             p.starts += load > 0.02 and not p.running
             p.running = load > 0.02
+            p.stood = 0.0 if p.running else p.stood + dt / 24
             if p.running:
                 p.hours += dt
         if k % record_every == 0:

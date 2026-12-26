@@ -51,10 +51,19 @@ def check(o):
     bad += [f"pump type {t!r}: unknown skill {d['skill']!r}" for t, d in o.get("pump_types", {}).items() if "skill" in d and d["skill"] not in o.get("skills", {})]
     if o.get("work", {}).get("check_skill") not in o.get("skills", {}):
         bad.append("work: check_skill must be a skill in the catalogue")
+    if any(not o.get("work", {}).get("ordered_check_hours", {}).get(k, 0) > 0 for k in ("start", "load test", "look", "fact")):
+        bad.append("work: ordered_check_hours needs a time above 0 for each kind of check")
     if not o.get("skills") or any(k not in o.get("learning", {}) for k in ("per_hour", "beside", "fades_after_days", "fades_per_year")):
         bad.append("skills or learning is missing")
     if not o.get("traits") or any(len(d.get("range", [])) != 2 or not d.get("does") for d in o["traits"].values()):
         bad.append("traits: each needs a range and what it does")
+    standing = o.get("standing", {})
+    if not standing.get("machines") or not standing.get("faults"):
+        bad.append("standing: machines or faults is missing")
+    for f, d in standing.get("faults", {}).items():
+        bad += [f"standing fault {f!r}: {k} is missing" for k in ("effect", "shape", "life_days", "hours", "age_left", "shows") if k not in d]
+        if f in modes or f in jobs:
+            bad.append(f"standing fault {f!r}: the name is taken")
     leak = o.get("leak")
     if leak is None or not o.get("pipe_materials"):
         bad.append("pipes: leak or pipe_materials is missing")

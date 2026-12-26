@@ -33,7 +33,7 @@ dates and small caps labels (letter-spacing 0.14em). Self-host the fonts or use 
    button. *Source: status copy from the night run.*
 2. **KPI cards** (five): MTTR (h), MTBF per asset group (days), maintenance cost (MSEK/week), delivered (m³/h average), specific energy
    (kWh/m³). Big mono number, unit, a sparkline, and a one-line note. Fewer than four weeks of data: no sparkline, the note says
-   "collecting data — week n". *Source: the KPI table per sim week.* The mock-up's dry notes ("2.5 h of it waiting for a part on the
+   "collecting data — week n". The MTTR card also says how many stops lie behind its number. *Source: the KPI table per sim week.* The mock-up's dry notes ("2.5 h of it waiting for a part on the
    wrong shelf") are the tone to aim for; generate them from the data or leave the note factual.
 3. **The plant, by criticality** (wide panel). A schematic: intake → treatment lines 1–2 → high-lift hall → reservoirs → booster
    stations BS1–BS7. Nodes coloured and lettered by class; pending stations dashed. Pipes drawn as dashed lines with a slow flowing

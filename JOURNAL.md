@@ -440,3 +440,11 @@ TLDR: Wrote one item for moving the rest of WaterCo out of the code and one for 
 **Read honestly.** Written from reading the code, not from trying the move. Checked by script: `org/assets.csv` equals the list in the code, and tank volume and station shares stand in two places with the same numbers. A new line in `org/how-we-work.csv` for a finished week is refused today, so the move avoids one.
 **Added after the company's meetings the same day.** Two gaps: a standby that can fail while it stands still, and checks the company orders (generator load test, monthly standby starts, condition checks).
 **Decision.** All four are `ready`, by the owner's go.
+
+
+## 2026-12-26: MTTR from the alarm and the log
+TLDR: The log can now hold when a pump was running again, and MTTR is counted from the alarm to that time, because WaterCo asked its team and decided to measure it.
+**Built.** The column does nothing until the company puts it in `org/how-we-work.csv` with a start week. The time is a person's, so it can be empty, rounded or the time of writing. Beside the figure stands how many stops it rests on. Checks first, in `decisions/measure-mttr-acceptance.md`.
+**Result.** All eleven checks pass on invented seeds. Without the column, logs, reports and KPI tables are the same as on `main` over six seeds, and the digests of sim weeks 1 to 6 are the same.
+**Read honestly.** Stops are few, so many weeks will say "no stop measured". Two replay digests in `tests/test_skills.py` (weeks 5 and 7) do not match on the cloud machine this was built on, with or without this change. A trial of the night meant for another seed ran the live one instead, in a throwaway folder and for weeks already published; nothing from it was kept.
+**Decision.** The owner merges the code first, then WaterCo's own line with the start week.

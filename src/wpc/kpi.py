@@ -4,7 +4,7 @@ Acceptance: decisions/2026-12-20-kpi-acceptance.md. The gap between the two colu
 """
 from datetime import datetime
 
-from . import assets, company, ontology, worklog
+from . import assets, company, ontology, report, worklog
 
 LABOUR_H = {"bearing": 6.0, "seal": 4.0, "winding": 10.0, "blockage": 2.0, "pm": 1.5, "check": 1.0}
 SPARES = {"bearing set": 4500.0, "seal kit": 2800.0, "motor": 38000.0, "none": 0.0, "grease": 150.0}
@@ -37,16 +37,45 @@ def jobs(res, rows, sides, lo, hi):
 
 
 NO_MTTR = "not measurable from the log yet (one time field)"
+NO_STOP = "no stop measured"
 PM_FIX = {"PM done", worklog.KNOW["pm"]["fix"]}
+NOTHING_FOUND = {"nothing found", worklog.KNOW["check"]["fix"]}
 
 
-def _logged_h(row, start):
-    t = row["time"]
+def _logged_h(row, start, field="time"):
+    t = row[field]
     return float(t[:-1]) if t.endswith("h") else (datetime.fromisoformat(t) - start).total_seconds() / 3600
 
 
-def from_log(rows, start, lo, hi, hours, co=None):
-    """The company's own figures: log rows and the register only. It is never given the truth.
+def match(rows, start, alarms):
+    """Pair job entries with alarms by asset and time, the way a person with both lists would.
+    Returns ([(row, alarm hour or None, running again or None)] in the order the entries are dated, alarms nobody has written about)."""
+    minute = lambda h: float(f"{int(h * 60 + 1e-6) / 60:.9f}")   # an alarm list shows whole minutes
+    free, out = [(a, minute(h)) for a, h in alarms], []
+    for r in sorted(rows, key=lambda r: _logged_h(r, start)):
+        if r["fix"] in PM_FIX | NOTHING_FOUND:
+            continue
+        back = _logged_h(r, start, company.RUNNING) if r.get(company.RUNNING) else None
+        before = [x for x in free if x[0] == r["asset_id"] and x[1] <= (_logged_h(r, start) if back is None else back)]
+        alarm = max(before, key=lambda x: x[1]) if before else None
+        if alarm:
+            free.remove(alarm)
+        out.append((r, alarm and alarm[1], back))
+    return out, free
+
+
+def mttr(rows, start, lo, end, alarms):
+    """The company's MTTR for entries dated in [lo, end): the log's text and the alarm list, nothing else."""
+    pairs, free = match([r for r in rows if _logged_h(r, start) < end], start, [x for x in alarms if x[1] < end])
+    mine = [(alarm, back) for r, alarm, back in pairs if lo <= _logged_h(r, start)]
+    took = [back - alarm for alarm, back in mine if None not in (alarm, back)]
+    return dict(mttr_log_h=sum(took) / len(took) if took else None, stops_measured=len(took),
+                stops_written=sum(alarm is not None for alarm, _ in mine), stops_waiting=len(free),
+                never_stopped=sum(alarm is None for alarm, _ in mine))
+
+
+def from_log(rows, start, lo, hi, hours, co=None, alarms=()):
+    """The company's own figures: log rows, the register and the alarms the shift report lists. It is never given the truth.
     A job belongs to the window its entry is dated in; hi=None takes every entry from lo on."""
     co = co or company.load()
     mine = [r for r in rows if lo <= _logged_h(r, start) and (hi is None or _logged_h(r, start) < hi)]
@@ -54,7 +83,8 @@ def from_log(rows, start, lo, hi, hours, co=None):
     n_assets = sum(1 for r in assets.build() if r["level"] == "asset" and r["rotating"] == "yes")
     labour = sum(co.fact("hours booked per job", h) * co.fact("labour rate (SEK per hour)", h) for h in (_logged_h(r, start) for r in mine))
     spares = sum(SPARES.get(r["spares"], 0.0) for r in mine)
-    return dict(jobs_log=len(mine), failures_log=failures, mtbf_log_h=(n_assets * hours / failures) if failures else None,
+    timed = company.RUNNING in co.fact("log fields", lo + hours - 1e-6)
+    return dict(**(mttr(rows, start, lo, lo + hours if hi is None else hi, alarms) if timed else {}), jobs_log=len(mine), failures_log=failures, mtbf_log_h=(n_assets * hours / failures) if failures else None,
                 labour_log=labour, spares_log=spares, cost_log=labour + spares,
                 spares_recorded=(sum(1 for r in mine if r["spares"]) / len(mine)) if mine else None)
 
@@ -63,7 +93,7 @@ def compute(res, rows, sides, lo=0.0, hi=None):
     """KPIs for the window [lo, hi) in sim hours, from the truth and from the log."""
     log_hi = hi
     lo, hi = _span(res, lo, hi)
-    log = from_log(rows, res.start, lo, log_hi, hi - lo, res.company)
+    log = from_log(rows, res.start, lo, log_hi, hi - lo, res.company, report.alarms(res))
     js = jobs(res, rows, sides, lo, hi)
     n_assets = len({a for a, tag in res.series if a != "WC1" and tag == "running"})
     corr = [(r, s, e) for r, s, e in js if s["kind"] == "corrective"]
@@ -89,10 +119,15 @@ def compute(res, rows, sides, lo=0.0, hi=None):
 
 def table(k):
     f = lambda v, u="": "n/a" if v is None else f"{v:,.1f}{u}"
+    mttr_log, more = NO_MTTR, []
+    if "mttr_log_h" in k:
+        mttr_log = NO_STOP if k["mttr_log_h"] is None else f(k["mttr_log_h"])
+        more = [f"| MTTR, stops measured | - | {k['stops_measured']} of {k['stops_written']} written about, {k['stops_waiting']} without an entry yet |",
+                f"| MTTR, jobs on pumps that never stopped | - | {k['never_stopped']} |"]
     return "\n".join([
         "| KPI | From the truth | From the log |", "|---|---|---|",
         f"| MTBF, fleet (hours) | {f(k['mtbf_h'])} | {f(k['mtbf_log_h'])} |",
-        f"| MTTR (hours) | {f(k['mttr_truth_h'])} | {NO_MTTR} |",
+        f"| MTTR (hours) | {f(k['mttr_truth_h'])} | {mttr_log} |", *more,
         f"| Labour cost (SEK) | {f(k['labour_truth'])} | {f(k['labour_log'])} |",
         f"| Spares cost (SEK) | {f(k['spares_truth'])} | {f(k['spares_log'])} |",
         f"| of which spares missing / wrong (SEK) | {f(k['spares_missing'])} missing, {f(k['spares_wrong'])} wrong | - |",

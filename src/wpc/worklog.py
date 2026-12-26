@@ -140,6 +140,25 @@ class Copilot:
         return out, invented
 
 
+# How people write when a pump was back. Invented, set in decisions/measure-mttr-acceptance.md before the first run.
+# q is log quality. Shares are for q = 0 and shrink to nothing at q = 1.
+LEFT_EMPTY, WROTE_NOW = 0.4, 0.3
+FORGETS, FORGETS_MOST = 0.1, 2.0   # hours of error per hour waited, and the largest standard deviation
+ROUNDS_TO = ((0.9, 1), (0.6, 5), (0.0, 30))   # from this quality on: minutes
+
+
+def running_again(done, logged, q, rng):
+    """The sim hour somebody writes for when the pump was running again, or None when they leave it empty."""
+    empty, now, error = rng.random(), rng.random(), rng.gauss(0, 1)
+    if empty < LEFT_EMPTY * (1 - q):
+        return None
+    if now < WROTE_NOW * (1 - q):
+        return logged
+    step = next(m for least, m in ROUNDS_TO if q >= least) / 60
+    said = done + error * min(FORGETS * (1 - q) * (logged - done), FORGETS_MOST)
+    return max(0.0, min(round(said / step) * step, logged))
+
+
 def make_events(res, seed):
     """Sim faults that were repaired inside the run, plus the calendar PMs the company has decided on."""
     hours = res.t[-1] if res.t else 0
@@ -156,6 +175,11 @@ def make_events(res, seed):
 def author_for(event, rng, co):
     electrical = {event["type"], TYPE_OF.get(event["asset_id"])} & set(co.fact("jobs for electrical techs", event["work_h"]))
     return rng.choice(co.names(event["work_h"], "tech", "electrical" if electrical else "mechanical"))
+
+
+def clock(hour, start):
+    """A sim hour as the log shows it."""
+    return (start + timedelta(hours=hour)).isoformat(timespec="minutes") if start else f"{hour:.2f}h"
 
 
 def write_entry(event, author, cast, rng, names, copilot=None, accept_all=False, entry_no=0, start=None, at_work=None):
@@ -185,7 +209,7 @@ def write_entry(event, author, cast, rng, names, copilot=None, accept_all=False,
     side["cause_true"] = None if event["type"] == "pm" or not e["cause"] else (c == event["type"])
     if side["accepted"] and side["invented"]:
         side["cause_true"] = False
-    when = (start + timedelta(hours=side["logged_h"])).isoformat(timespec="minutes") if start else f"{side['logged_h']:.2f}h"
+    when = clock(side["logged_h"], start)
     row = {"entry_id": f"WO-{entry_no:05d}", **{k: e[k] for k in ("asset_id", "symptom", "cause", "fix")}, "time": when,
            "spares": e["spares"]}
     side["entry_id"] = row["entry_id"]
@@ -213,6 +237,11 @@ def build_log(res, cast, seed, copilot=None, accept_all=False):
         row, side = write_entry(ev, ev.get("who") or author_for(ev, rng, res.company), cast, rng, names, copilot, accept_all, n, res.start, at_work)
         for k in set(CONTENT) - set(res.company.fact("log fields", ev["work_h"])):
             row[k] = ""  # the company's log has no such column
+        row[company.RUNNING] = ""
+        if company.RUNNING in res.company.fact("log fields", side["logged_h"]) and side["kind"] == "corrective":
+            back = running_again(ev["work_h"], side["logged_h"], cast[side["author"]]["log_quality"], random.Random(f"{seed}|{company.RUNNING}|{n}"))
+            if back is not None:
+                row[company.RUNNING] = clock(back, res.start)
         row["_onset_h"] = ev["onset_h"]
         rows.append(row)
         sides.append(side)

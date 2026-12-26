@@ -72,6 +72,12 @@ def parse_kpi(t):
     return out
 
 
+def parse_stops(t):
+    """How many stops lie behind the MTTR, as the first KPI table says it; None while the log cannot measure it."""
+    m = re.search(r"^\| MTTR, stops measured \|(?:[^|]*\|)? ([^|]+) \|$", t, re.M)
+    return m.group(1) if m else None
+
+
 def parse_chronicle(t):
     items = []
     for m in re.finditer(r"^## (\d{4}-\d{2}-\d{2}) — (.+?)\n(.*?)(?=^## |\Z)", t, re.S | re.M):
@@ -102,12 +108,14 @@ def build_model(reports, repo):
     st = reports / "status.md"
     m["status"] = parse_status(_read(st, used)) if st.exists() else None
     kdir = reports / "reports" / "kpi"
-    weeks = {}
+    weeks, stops = {}, {}
     for f in sorted(kdir.glob("*.md")) if kdir.exists() else []:
         w = re.search(r"W(\d+)", f.name)
         if w:
-            weeks[int(w.group(1))] = parse_kpi(_read(f, used))
-    m["kpi_weeks"] = weeks
+            text = _read(f, used)
+            weeks[int(w.group(1))] = parse_kpi(text)
+            stops[int(w.group(1))] = parse_stops(text)
+    m["kpi_weeks"], m["mttr_stops"] = weeks, stops
     ar = list(csv.DictReader(open(repo / "org" / "assets.csv", newline="")))
     m["assets"] = ar
     m["walkdown_reported"] = walkdown.reported(repo)
@@ -211,7 +219,7 @@ def radar_svg(mat):
             f'<polygon points="{" ".join(pts)}" fill="{TOK["water"]}" fill-opacity=".25" stroke="{TOK["water"]}" stroke-width="2"/>' + "".join(labels) + "</svg>")
 
 
-KPIS = [("MTTR", "MTTR (hours)", "h", "Mean time to repair, from the maintenance log."),
+KPIS = [("MTTR", "MTTR (hours)", "h", "Mean time to repair: from the alarm to the time the tech wrote in the log."),
         ("MTBF", "MTBF, fleet (hours)", "h", "Mean time between failures, whole fleet."),
         ("Maintenance cost", "Maintenance cost, total (SEK)", "SEK / week", "Labour and spares, from the log."),
         ("Delivered", None, "m³/h", "Not measured yet: water production arrives in chapter 2."),
@@ -243,10 +251,14 @@ def kpi_cards(m):
                 extra = spark(name, series)
             else:
                 extra = f'<p class="note">collecting data — week {series[-1][0]}</p>'
+        elif key == "MTTR (hours)" and wk and m["mttr_stops"][max(wk)]:
+            extra = f'<p class="note">no stop measured yet — week {max(wk)}</p>'
         elif key == "MTTR (hours)" and wk:
             extra = '<p class="note">not measurable from the log yet: it has one time field</p>'
         elif key and wk:
             extra = f'<p class="note">no failures to measure yet — week {max(wk)}</p>'
+        if key == "MTTR (hours)" and series:
+            extra += f'<p class="note">week {series[-1][0]}, stops measured: {E_(m["mttr_stops"][series[-1][0]] or "not given")}</p>'
         cards.append(f'<div class="card"><p class="label mono">{E_(name)}</p><p class="big mono{' small' if not series else ''}">{E_(val)} <span class="unit">{E_(unit)}</span></p>{extra}<p class="note">{E_(note)}</p></div>')
     return "".join(cards)
 

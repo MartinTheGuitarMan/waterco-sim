@@ -34,3 +34,6 @@ TLDR: Three corrections found while fixing the week 2 findings: the KPI cards re
 - **Check 14:** when a KPI file holds two tables, the cards show the first ("Log as written"). Until now the second overwrote it, so the page showed the Copilot arm's cost as the log's.
 - **Check 15:** an MTTR without a number says it is not measurable from the log yet, not that there were no failures.
 - **Check 13, changed:** the true plant's numbers appear when a walkdown report (`reports/walkdown-*.md`) exists, not when sim week 3 begins. That is what amendment 3's TLDR says; the week was a stand-in for it. Until then the line says the walkdown is in progress, with the current week.
+
+## Amendment 5, 2026-12-26 (set before the code)
+TLDR: The MTTR card shows a number and how many stops lie behind it once the log can carry it (`decisions/measure-mttr-acceptance.md`, check 10). Check 15 holds for weeks without the column.

@@ -34,3 +34,8 @@ TLDR: Every "from the log" figure is now computed from the log rows alone, becau
 - **Spares missing / wrong** compares log with truth, so it moves out of the log column.
 - **From sim week 3.** Files of weeks 1 and 2 stay as published. A job done in week 2 and logged in week 3 is counted in both files, once.
 - **New checks:** (8) the log figures are computed by a function that is given no truth, and scrambling every truth field (events, side records, onset times) leaves every log figure and the published table unchanged, while the truth figures move; (9) the number of jobs behind the log figures equals the entries the shift report lists for that week; (10) the log MTTR cell says it is not measurable, also when pumps have tripped.
+
+## Amendment 4, 2026-12-26 (set before the code)
+TLDR: MTTR can be measured from the log once the company's log has the column `running again`, because the company decided so (`decisions/2026-12-26-mttr.md`).
+- **MTTR, log:** from the alarm the shift report shows to the time the tech wrote. Rules and checks: `decisions/measure-mttr-acceptance.md`. Alarm times are something the company sees, so they are not truth in the sense of check 8; every other truth field still is.
+- **Check 10** holds for weeks without the column. The truth's MTTR is unchanged.

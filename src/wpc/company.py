@@ -9,7 +9,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent.parent
 FACTS_FILE, CREW_FILE, SPARES_FILE = "org/how-we-work.csv", "org/crew.csv", "org/spares.csv"
-LOG_COLUMNS = ["entry_id", "asset_id", "symptom", "cause", "fix", "time", "spares"]  # what the sim can write in a log
+RUNNING = "running again"  # when the pump was back, as the tech wrote it; the company says from which week the log has it
+LOG_COLUMNS = ["entry_id", "asset_id", "symptom", "cause", "fix", "time", "spares", RUNNING]  # what the sim can write in a log
 
 
 class CompanyError(ValueError):

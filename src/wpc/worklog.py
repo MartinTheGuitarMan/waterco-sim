@@ -9,7 +9,7 @@ import re
 from datetime import timedelta
 from pathlib import Path
 
-from . import assets, company
+from . import assets, company, register
 
 ORG = Path(__file__).resolve().parent.parent.parent / "org"
 CONTENT = ["symptom", "cause", "fix", "spares"]
@@ -28,6 +28,10 @@ KNOW = {
                spares="grease"),
 }
 KNOW["check"] = dict(sym="reported as not sounding right", tsym="reported", cause="", tcause="", fix="checked on site, nothing found", spares="none")
+KNOW["stuck"] = dict(sym="did not start when asked, the shaft was hard to turn", tsym="not starting", cause="seized after a long standstill",
+                     tcause="seized", fix="freed the shaft, lubricated it and ran it up", spares="none")
+KNOW["no load"] = dict(sym="started but could not carry its load", tsym="losing power", cause="old fuel and fouled injectors",
+                       tcause="fuel", fix="changed the fuel and filters and ran it under load", spares="none")
 TYPES = ["bearing", "seal", "winding", "blockage"]
 WRONG = {  # plausible but wrong causes an over-creative helper might propose
     "bearing": ["cavitation", "impeller damage", "loose coupling bolts"],
@@ -35,7 +39,8 @@ WRONG = {  # plausible but wrong causes an over-creative helper might propose
     "winding": ["failed contactor", "supply voltage dip", "worn bearing"],
     "blockage": ["worn impeller", "air in the suction line", "faulty level sensor"],
 }
-TYPE_OF = {r["asset_id"]: r["asset_type"] for r in assets.build() if r["level"] == "asset"}
+PLANT = {r["asset_id"]: r for r in (*assets.true_plant(), *assets.build()) if r["level"] == "asset"}   # what really stands there, whatever the register says
+TYPE_OF = {i: r["asset_type"] for i, r in PLANT.items()}
 
 
 def load_cast(path=None):
@@ -55,7 +60,8 @@ def load_cast(path=None):
 
 
 def _names():
-    return {r["asset_id"]: r["name"] for r in assets.build()}
+    """What people call the machines when they talk. The log takes its names from the company's register."""
+    return {r["asset_id"]: r["name"] for r in (*assets.true_plant(), *assets.build())}
 
 
 def cause_type_of_text(text):
@@ -70,7 +76,7 @@ def cause_type_of_text(text):
 
 
 def _cause_of(text):
-    for t in TYPES:
+    for t in (*TYPES, "stuck", "no load"):
         if text in (KNOW[t]["cause"], KNOW[t]["tcause"]):
             return t
     return None
@@ -182,10 +188,11 @@ def clock(hour, start):
     return (start + timedelta(hours=hour)).isoformat(timespec="minutes") if start else f"{hour:.2f}h"
 
 
-def write_entry(event, author, cast, rng, names, copilot=None, accept_all=False, entry_no=0, start=None, at_work=None):
-    """at_work(person, hour): the hour they can write, from the hour they would have by habit."""
+def write_entry(event, author, cast, rng, names, copilot=None, accept_all=False, entry_no=0, start=None, at_work=None, listed=None, pick=None):
+    """at_work(person, hour): the hour they can write, from the hour they would have by habit.
+    listed(hour): the company's register then; pick: the chance used when the machine is not on it."""
     e, cause_type = human_entry(event, author, cast, rng, names)
-    side = dict(author=author, kind=event["type"] if event["type"] in ("pm", "check") else "corrective", event_idx=event["idx"],
+    side = dict(author=author, asset_id=event["asset_id"], kind=event["type"] if event["type"] in ("pm", "check") else "corrective", event_idx=event["idx"],
                 true_cause=event["type"], work_h=event["work_h"], onset_h=event["onset_h"], offered=False, accepted=False,
                 invented=False, cause_proposed=False, hours=event.get("hours"))
     ld = cast[author]["log_delay"]
@@ -193,6 +200,12 @@ def write_entry(event, author, cast, rng, names, copilot=None, accept_all=False,
     side["logged_h"] = event["work_h"] + delay
     if at_work is not None:
         side["logged_h"] = at_work(author, side["logged_h"], event["work_h"])
+    if listed is not None:
+        now = listed(side["logged_h"])
+        if event["asset_id"] not in now:
+            e["asset_id"] = register.nearest(PLANT[event["asset_id"]], now, pick)
+        if copilot is not None:
+            copilot.listed = now
     if copilot is not None and event["type"] != "check":
         sug, invented = copilot.propose(e, event["type"])
         if invented is None:  # a model's proposal: wrongness is judged here, on the truth side, never by the helper
@@ -231,10 +244,12 @@ def writing_time(res):
 
 def build_log(res, cast, seed, copilot=None, accept_all=False):
     rng = random.Random(seed * 7919 + 1)
-    names = _names()
     rows, sides, at_work = [], [], writing_time(res)
     for n, ev in enumerate(make_events(res, seed), 1):
-        row, side = write_entry(ev, ev.get("who") or author_for(ev, rng, res.company), cast, rng, names, copilot, accept_all, n, res.start, at_work)
+        a = ev["asset_id"]
+        names = {a: res.company.register(ev["work_h"]).get(a, {}).get("name") or TYPE_OF[a]}   # no name on the list: they write what kind it is
+        row, side = write_entry(ev, ev.get("who") or author_for(ev, rng, res.company), cast, rng, names, copilot, accept_all, n, res.start, at_work,
+                                res.company.register, random.Random(f"{seed}|register|{n}"))
         for k in set(CONTENT) - set(res.company.fact("log fields", ev["work_h"])):
             row[k] = ""  # the company's log has no such column
         row[company.RUNNING] = ""

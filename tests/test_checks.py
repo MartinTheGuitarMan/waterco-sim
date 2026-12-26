@@ -64,7 +64,7 @@ def backlog(co, seed):
 
 
 def test_3_it_costs_time(tmp_path):
-    pumps = [p.asset_id for p in world._pumps(0) if p.duty == "duty"][:10]
+    pumps = [p.asset_id for p in world._pumps(0, company.load().plant.machines) if p.duty == "duty"][:10]
     none = company.load(order(tmp_path / "a", busy=0.85))
     ten = company.load(order(tmp_path / "b", line("rounds", assets=";".join(pumps), every=7), busy=0.85))
     got = [(backlog(none, s), backlog(ten, s)) for s in range(10)]

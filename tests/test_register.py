@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pytest
 
-from wpc import assets, changes, company, copilot_local, dashboard, kpi, nightrun, oncall, register, replay, report, walkdown, world, worklog
+from wpc import assets, changes, company, copilot_local, dashboard, kpi, nightrun, oncall, plant, register, replay, report, walkdown, world, worklog
 
 from .test_company import bare, firm
 from .test_dashboard import make
@@ -77,7 +77,7 @@ def test_2_entries_from_their_week(tmp_path):
     assert now == {**before, "criticality": "", "name": "The old one"}
     gen = co.register(h(3))["WC1-PL-EL-GEN01"]
     assert (gen["area"], gen["unit"], gen["level"], gen["criticality"]) == ("plant", "electrical room", "asset", "")
-    never = {r["asset_id"] for r in assets.true_plant()} - has(9)
+    never = {r["asset_id"] for r in plant.true_plant()} - has(9)
     assert len(never) > 50   # what nobody has added stays off
     assert {r["asset_id"]: r for r in assets.build()}[PUMP] == before   # the plant's own list is not touched
 
@@ -129,7 +129,7 @@ def test_3_every_entry_names_something_listed_when_written(tmp_path):
 
 def test_3_the_nearest_thing():
     rows = assets.build()
-    listed, m, rng = {r["asset_id"]: r for r in rows}, worklog.PLANT[DOSING], random.Random(1)
+    listed, m, rng = {r["asset_id"]: r for r in rows}, plant.load().things[DOSING], random.Random(1)
     pick = lambda keep: {register.nearest(m, {i: r for i, r in listed.items() if keep(r)}, rng) for _ in range(60)}
     assert pick(lambda r: r["asset_id"] != DOSING) == {"WC1-PL-L1-DOS02", "WC1-PL-L1-DOS03"}
     assert pick(lambda r: "L1-DOS" not in r["asset_id"]) == {"WC1-PL-L1-BWP01", "WC1-PL-L1-BLW01"}
@@ -217,7 +217,7 @@ def test_8_new_assets_are_only_names(tmp_path):
     res, oc, rows, sides = life(co)
     assert same_truth(res, plain()[0])
     runs = {a for a, _ in res.series}
-    assert {i for i, r in co.register(0).items() if r["level"] == "asset" and i not in runs and i not in worklog.PLANT} == ghosts
+    assert {i for i, r in co.register(0).items() if r["level"] == "asset" and i not in runs and i not in plant.load().things} == ghosts
     assert not ghosts & ({e["asset_id"] for e in res.truth} | {p["asset_id"] for p in res.pms} | {d["asset_id"] for d in oc.decisions} | {s["asset_id"] for s in sides})
 
 
@@ -234,7 +234,7 @@ def test_9_nobody_is_told(tmp_path):
     assert shape(texts["wrong"]) == shape(texts["right"])   # the same headings, reminders and rows
     for word in ("register", "not listed", "not on the list", "unknown asset", "missing from"):
         assert word not in texts["wrong"].lower()
-    assert walkdown.report() == walkdown.report(walkdown.compare(assets.build(), assets.true_plant()))
+    assert walkdown.report() == walkdown.report(walkdown.compare(assets.build(), plant.true_plant()))
     assert not re.search(r"register\.|\.register", (ROOT / "src/wpc/walkdown.py").read_text())
 
 

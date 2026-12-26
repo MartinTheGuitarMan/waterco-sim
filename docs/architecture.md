@@ -89,7 +89,7 @@ so the questions have true answers. The grid says what kinds of things exist; th
 3. **Is it true about this plant or person, whether anybody knows it or not?** The package, hidden side.
 4. **Did it happen?** The run. Nobody writes it in.
 
-| | Matrix | Package, company side | Package, hidden side | `hidden/`: true traits, the pipe network and the doses. **Still in code:** the rest of the true plant (`assets.py`) |
+| | Matrix | Package, company side | Package, hidden side | The run |
 |---|---|---|---|---|
 | **Pump** | how bearings wear | which pumps, PM interval | the pump the register forgot | this bearing failed |
 | **Pipe** | how pipes leak | pipe list, material, age | what the list has wrong | the leak in zone 3 |
@@ -176,8 +176,8 @@ Cheap to keep to today, expensive to repair later. None of it means building the
 | Part | State |
 |---|---|
 | Matrix | ageing, noticing, people, parts and returning causes built; first live week is sim week 4. The law (`balance.py`) and the first engine (`water.py`, WNTR) from sim week 6, and chlorine with it (`transport.py`, ours, since WNTR's could not be checked step by step) and pipes that leak (`pipes.py`) |
-| Package, company side | rota, crew, shifts, stock and pump control are files in `org/`. The company's asset register is the starting list plus its own entries in `org/register.csv` (made when it decides one), and may differ from the plant (`register.py`). It sends people to look at or test one thing with `org/checks.csv` (made when it orders one, `checks.py`). New equipment it has approved goes step by step, from paper to use, by `org/approved-jobs.csv` (made when it has decided the steps, `approved.py`). **Still in code:** demand and storage control (`world.py`), the whole plant and its surprises (`assets.py`) |
-| Package, hidden side | `hidden/`: true traits, the pipe network and the doses. **Still in code:** the rest of the true plant (`assets.py`) |
+| Package, company side | rota, crew, shifts, stock and pump control are files in `org/`. The company's asset register is the starting list plus its own entries in `org/register.csv` (made when it decides one), and may differ from the plant (`register.py`). It sends people to look at or test one thing with `org/checks.csv` (made when it orders one, `checks.py`). New equipment it has approved goes step by step, from paper to use, by `org/approved-jobs.csv` (made when it has decided the steps, `approved.py`). The starting list is `org/assets.csv`. **Still in code:** nothing known |
+| Package, hidden side | `hidden/`: true traits, the machines and what a walkdown finds, sizes, demand, travel, prices and deliveries, the pipe network and the doses (`plant.py` and `water.py` read them). An invented second waterworks runs from files alone (`tests/test_elsewhere.py`). **Still in code, on purpose:** the way through a waterworks (intake, high-lift, storage, stations) in `world.py`, and WaterCo's map and texts in the dashboard and the graph page, which are views |
 | Run | reproducible, finished weeks protected, events linked in a graph |
 | Window | works, but spread over several modules. No single place says what the company can see |
 | People around it | dashboard and reports work. Decisions are turned into files by hand |
@@ -185,7 +185,7 @@ Cheap to keep to today, expensive to repair later. None of it means building the
 ## The way there
 1. Failures reach the water (queued): the laws and the first engine.
 2. Traits move to the package, then skills and learning (queued).
-3. **The rest of WaterCo out of the code:** plant, demand, storage and hidden surprises into one package folder with a company side and a hidden side.
+3. **The rest of WaterCo out of the code** (built 2026-12-26): plant, demand, storage and hidden surprises in `org/` and `hidden/`, one root with both sides under it.
 4. **One window:** a single module that everything the company sees must pass through.
 5. **The test: a second, tiny company** in another industry runs without a change in the Matrix's code.
 

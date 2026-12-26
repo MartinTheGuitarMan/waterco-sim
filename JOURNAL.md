@@ -493,3 +493,13 @@ TLDR: The sim can carry something the company has approved from paper to use, be
 **Found on the way.** A finished step at a desk stayed in the weekly report after the job had moved out to a station. Found by reading the printed line after the full run; fixed, with a test.
 **Read honestly.** All delivery times, hours and the share of failed tests are invented. The telemetry unit has no effect on the plant yet. A quarterly test takes time and always passes, because nothing makes this equipment age. A step cannot be cancelled. An empty reservoir does not lower the pressure in the engine, so it does not sound the alarm. The hours are not in the maintenance KPIs, since new equipment is not a repair.
 **Decision.** Nothing is entered for WaterCo. The pressure limit, what happens when the alarm comes and which station is first are open.
+
+
+## 2026-12-26: the rest of WaterCo out of the code (build session)
+TLDR: Everything that is only WaterCo's now stands in its package files, because another company could not use the Matrix while WaterCo's plant lived in the code; nothing that happens at WaterCo changed, and an invented second waterworks runs from files alone.
+**Moved.** The machines and what a walkdown finds, sizes and normal readings, demand, storage, travel, part prices and delivery times. `wpc.plant` reads and checks them. Site, area and unit come from the columns, never from the id. Checks first, in `decisions/waterco-out-of-the-code-acceptance.md`.
+**Result.** Eight nights on seed 11 give the same files as before, byte for byte, with and without the rules Copilot. Only the night's own memory differs: it now also remembers the moved files. The walkdown report is the same. A state saved by the old code after five nights goes on with night six as if nothing had happened. The second waterworks, Kalla, has 16 machines, three stations, ids without dashes and its own demand; it runs eight weeks with every rule live, and its water and chlorine add up.
+**Failed first.** The first full run had 14 failures. Thirteen were tests that asked the code for what had moved. One was right: the log module may not know where the package lies, so the code was changed, not the test.
+**Found on the way.** A table header in `docs/architecture.md` had a status line pasted over "The run". Put right.
+**Read honestly.** The way through a waterworks (intake, high-lift, storage, stations) is still in the code, on purpose. So are WaterCo's map and texts in the dashboard and on the graph page. The starting list and the sim's machines are now two files with the same content; nothing makes them agree, as decided.
+**Decision.** Next is a front door: one file that names a company.

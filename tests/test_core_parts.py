@@ -102,8 +102,7 @@ def test_4d_a_new_level_applies_from_its_week(tmp_path):
 def test_14_parts_need_their_links(tmp_path):
     o = ontology.load()
     o["jobs"]["seal repair"]["part"] = "chewing gum"
-    del o["parts"]["motor"]["lead_days"]
-    assert {"job 'seal repair': unknown part 'chewing gum'", "part 'motor' has no lead_days"} <= set(ontology.check(o))
+    assert ontology.check(o) == ["job 'seal repair': unknown part 'chewing gum'"]
     root = files(tmp_path)
     p = root / company.SPARES_FILE
     p.write_text(p.read_text().replace("motor,1,1,the workshop spare\n", ""))

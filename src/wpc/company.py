@@ -10,6 +10,7 @@ from pathlib import Path
 from . import approved, assets, checks, package, plant, register
 
 FACTS_FILE, CREW_FILE, SPARES_FILE = "org/how-we-work.csv", "org/crew.csv", "org/spares.csv"
+CAST_FILE = package.ROOT / package.ORG / "characters.md"   # who they are, for the log and the meetings
 RUNNING = "running again"  # when the pump was back, as the tech wrote it; the company says from which week the log has it
 LOG_COLUMNS = ["entry_id", "asset_id", "symptom", "cause", "fix", "time", "spares", RUNNING]  # what the sim can write in a log
 

@@ -109,7 +109,7 @@ def test_the_pm_interval_is_the_companys():
 @pytest.mark.parametrize("path,value,why", [
     (("modes", "seal", "repaired_by"), "magic", "no job 'magic'"), (("modes", "seal", "shape"), None, "shape is missing"),
     (("pump_types", "blower", "modes"), ["rust"], "unknown failure mode 'rust'"), (("jobs", "PM", "renews"), ["rust"], "unknown failure mode 'rust'"),
-    (("jobs", "PM", "hours"), None, "hours is missing"), (("pump_types", "blower"), None, "'blower' is not in the ontology")])
+    (("jobs", "PM", "hours"), None, "hours is missing"), (("pump_types", "blower"), None, "unknown pump type 'blower'")])
 def test_14_a_missing_link_is_refused(tmp_path, path, value, why):
     o = ontology.load()
     at = o

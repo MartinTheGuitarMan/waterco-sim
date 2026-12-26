@@ -9,7 +9,7 @@ import re
 from datetime import timedelta
 from pathlib import Path
 
-from . import checks, company, package, register
+from . import checks, company, register
 
 CONTENT = ["symptom", "cause", "fix", "spares"]
 
@@ -43,7 +43,7 @@ WRONG = {  # plausible but wrong causes an over-creative helper might propose
 
 def load_cast(path=None):
     """Read each person's Sim: line from the cast file. Key = nickname in quotes, else first name."""
-    path = Path(path) if path else package.ROOT / package.ORG / "characters.md"
+    path = Path(path) if path else company.CAST_FILE
     cast, key = {}, None
     for line in path.read_text().splitlines():
         m = re.match(r"^### (.+?) — ", line)

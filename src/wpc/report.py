@@ -21,6 +21,11 @@ T4 = ["Tier 4 due. Agenda in `inbox/`.",
       "Tier 4 is overdue and the board has noticed. The plant runs on defaults meanwhile."]
 
 
+def alarms(res):
+    """Every stop with an alarm, as the company sees it: (asset, sim hour)."""
+    return sorted(((e["asset_id"], e["fail_h"]) for e in res.truth if e["fail_h"] is not None), key=lambda x: (x[1], x[0]))
+
+
 def facts(res, rows, sides, week):
     """Everything the report states, as numbers, for one sim week (0-based)."""
     lo, hi = 168.0 * week, 168.0 * (week + 1)
@@ -29,8 +34,7 @@ def facts(res, rows, sides, week):
     a = res.arrays()
     dem, short = a[("WC1", "demand_m3h")][m], a[("WC1", "shortfall_m3h")][m]
     stor = a[("WC1", "storage_pct")][m]
-    trips = [dict(asset_id=e["asset_id"], hour=e["fail_h"]) for e in res.truth
-             if e["fail_h"] is not None and lo <= e["fail_h"] < hi]
+    trips = [dict(asset_id=a, hour=h) for a, h in alarms(res) if lo <= h < hi]
     still = [dict(asset_id=e["asset_id"], since=e["fail_h"]) for e in res.truth
              if e["fail_h"] is not None and e["fail_h"] < lo and (e["repair_h"] is None or e["repair_h"] >= lo)]
     logged = [(r, s) for r, s in zip(rows, sides) if lo <= s["logged_h"] < hi]

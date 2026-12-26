@@ -171,9 +171,9 @@ def _pumps(seed, machines):
     return pumps
 
 
-def run(seed=1, start=datetime(2027, 1, 4), hours=168, step_min=5, faults=True,
+def run(seed=1, start=None, hours=168, step_min=5, faults=True,
         reactive_repair=True, forced=None, record_every=1, fault_assets=None, repair_delay=None, co=None, dated=None, cast=None, net=None, dose=None, mains=None, people=None, stood=None, facts=None, goods=None):
-    """Simulate. forced = {asset_id: (from_hour, to_hour)} holds a pump tripped (for tests and drills).
+    """Simulate, from the company's first day unless `start` says another. forced = {asset_id: (from_hour, to_hour)} holds a pump tripped (for tests and drills).
     fault_assets = a set of asset ids: only these can get faults (a clean experiment on one pump).
     repair_delay = optional function(asset_id, fault_type, fail_hour, base_delay_h) -> delay in hours (an on-call decision).
     dated = the list of dated changes; the matrix core starts where it says. Without it the first, constant fault process runs throughout.
@@ -185,7 +185,8 @@ def run(seed=1, start=datetime(2027, 1, 4), hours=168, step_min=5, faults=True,
     facts = what nobody at the company has written down about the plant (default: the package's), for the checks it orders.
     goods = what suppliers can deliver and when they really do (default: the package's), for the jobs it has approved."""
     forced, co = forced or {}, co or company.load()
-    dt, folder = step_min / 60.0, Path(co.root) / water.FOLDER
+    start = start or co.package.first_day
+    dt, folder = step_min / 60.0, co.package.plant
     res = Result(start, step_min, record_every)
     res.company = co
     res.write_from = dated.start_h(AT_WORK) if dated is not None and AT_WORK in dated.weeks else math.inf
@@ -203,7 +204,7 @@ def run(seed=1, start=datetime(2027, 1, 4), hours=168, step_min=5, faults=True,
         can = faults and (fault_assets is None or p.asset_id in fault_assets)
         p.next_onset = p.rng.expovariate(total_rate) if can else math.inf
     if stood is None and core.start_h(dated, "standing") < hours:
-        stood = standing.load(co.root)
+        stood = standing.load(co.package)
     for p in pumps:
         p.stood = (stood or {}).get(p.asset_id, (None, 0.0))[1]
     stations = {}
@@ -316,7 +317,7 @@ def run(seed=1, start=datetime(2027, 1, 4), hours=168, step_min=5, faults=True,
                 res.zones = Zones(net, V, works.process)
             on = {p.asset_id: p.capmult(t) for sid in turn for p in turn[sid][:n_duty[sid]]}
             if t >= pipes_from and res.zones.pipes is None:
-                res.zones.pipes = pipes.Pipes(res.zones.net, *(mains or pipes.load(res.zones.net, folder)), seed, start=start, t0=t)
+                res.zones.pipes = pipes.Pipes(res.zones.net, *(mains or pipes.load(res.zones.net, folder, year=start.year)), seed, start=start, t0=t)
             if t >= chlorine_from and res.zones.chlorine is None:
                 res.zones.add_chlorine(dose or water.dosing("chlorine", folder, plant={p.asset_id for p in pumps}), V, works.mean)
             doses = {p.asset_id: p.capmult(t) for p in by_type["dosing pump"] if not out(p, t)}

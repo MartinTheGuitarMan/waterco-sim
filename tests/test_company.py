@@ -8,7 +8,9 @@ from pathlib import Path
 
 import pytest
 
-from wpc import company, nightrun, oncall, world, worklog
+from wpc import company, nightrun, oncall, package, world, worklog
+
+from . import where
 
 ROOT = Path(__file__).resolve().parent.parent
 CAST = worklog.load_cast()
@@ -18,7 +20,8 @@ def firm(tmp_path, *swaps, add="", crew=""):
     """A copy of the company's files with lines changed or added."""
     for f in ("org", "decisions", "hidden"):
         shutil.copytree(ROOT / f, tmp_path / f, dirs_exist_ok=True)
-    p, c = tmp_path / company.FACTS_FILE, tmp_path / company.CREW_FILE
+    shutil.copy(ROOT / package.DEFAULT, tmp_path)
+    p, c = tmp_path / where.FACTS, tmp_path / where.CREW
     text = p.read_text()
     for a, b in swaps:
         assert a in text
@@ -76,7 +79,7 @@ def test_4_a_finished_week_keeps_its_values(tmp_path):
     root, out = firm(tmp_path / "r"), tmp_path / "out"
     night = lambda n: nightrun.run_night(root, out, n, free=lambda: 0.9, cast=CAST)
     assert night("n1")["ran"]
-    facts = root / company.FACTS_FILE
+    facts = root / where.FACTS
     old = facts.read_text()
     before = {p: p.read_bytes() for p in out.rglob("*") if p.is_file()}
     facts.write_text(old.replace("PM interval (days),90,1", "PM interval (days),60,1"))
@@ -102,10 +105,10 @@ def test_5_broken_files_are_refused(tmp_path, swap, add, crew, why):
         company.load(firm(tmp_path, *([swap] if swap else []), add=add, crew=crew))
 
 
-@pytest.mark.parametrize("name", (company.FACTS_FILE, company.CREW_FILE, company.SPARES_FILE))
+@pytest.mark.parametrize("name", (where.FACTS, where.CREW, where.SPARES))
 def test_5_a_missing_file_is_refused(tmp_path, name):
     (firm(tmp_path) / name).unlink()
-    with pytest.raises(company.CompanyError, match="is missing"):
+    with pytest.raises(package.PackageError, match=f"there is no file {name}"):
         company.load(tmp_path)
 
 

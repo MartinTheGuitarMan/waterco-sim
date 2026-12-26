@@ -5,7 +5,6 @@ Acceptance: decisions/waterco-out-of-the-code-acceptance.md. Every problem is re
 import math
 from dataclasses import dataclass
 from functools import cached_property
-from pathlib import Path
 
 from . import assets, ontology, package, water
 
@@ -63,23 +62,23 @@ def _number(text, low=">", high=1e6):
     return x if (x > 0 if low == ">" else x >= 0) and x <= high else None
 
 
-def _works(root, bad):
-    out = {}
-    for r in water._rows(root / package.PLANT / WORKS, ["what", "value", "note"], WORKS):
+def _works(pkg, bad):
+    out, where = {}, pkg.label(pkg.plant / WORKS)
+    for r in water._rows(pkg.plant / WORKS, ["what", "value", "note"], WORKS):
         if r["what"] not in WORKS_ROWS or r["what"] in out:
-            bad.append(f"{package.PLANT}/{WORKS}: {r['what']!r}: " + ("there twice" if r["what"] in out else "the Matrix does not know it"))
+            bad.append(f"{where}: {r['what']!r}: " + ("there twice" if r["what"] in out else "the Matrix does not know it"))
             continue
         _, low, high = WORKS_ROWS[r["what"]]
         out[r["what"]] = _number(r["value"], low, high)
         if out[r["what"]] is None:
-            bad.append(f"{package.PLANT}/{WORKS}: {r['what']!r} must be a number {'above' if low == '>' else 'from'} 0 up to {high:g}, got {r['value']!r}")
-    bad += [f"{package.PLANT}/{WORKS}: {k!r} is missing" for k in WORKS_ROWS if k not in out]
+            bad.append(f"{where}: {r['what']!r} must be a number {'above' if low == '>' else 'from'} 0 up to {high:g}, got {r['value']!r}")
+    bad += [f"{where}: {k!r} is missing" for k in WORKS_ROWS if k not in out]
     return Works(**{WORKS_ROWS[k][0]: v for k, v in out.items()}) if len(out) == len(WORKS_ROWS) else None
 
 
-def _types(root, machines, bad):
-    out, where = {}, f"{package.PLANT}/{TYPES}"
-    for r in water._rows(root / package.PLANT / TYPES, TYPE_FIELDS, TYPES):
+def _types(pkg, machines, bad):
+    out, where = {}, pkg.label(pkg.plant / TYPES)
+    for r in water._rows(pkg.plant / TYPES, TYPE_FIELDS, TYPES):
         t = r["asset_type"]
         if t in out:
             bad.append(f"{where}: {t}: there twice")
@@ -92,10 +91,10 @@ def _types(root, machines, bad):
     return out
 
 
-def _travel(root, rows, bad):
-    out, where = {}, f"{package.PLANT}/{TRAVEL}"
+def _travel(pkg, rows, bad):
+    out, where = {}, pkg.label(pkg.plant / TRAVEL)
     places = {r["asset_id"]: r["level"] for r in rows if r["level"] != "asset"}
-    for r in water._rows(root / package.PLANT / TRAVEL, ["place", "hours", "note"], TRAVEL):
+    for r in water._rows(pkg.plant / TRAVEL, ["place", "hours", "note"], TRAVEL):
         p = r["place"]
         if p in out:
             bad.append(f"{where}: {p}: there twice")
@@ -108,9 +107,9 @@ def _travel(root, rows, bad):
     return out
 
 
-def _parts(root, bad):
-    out, where, known = {}, f"{package.PLANT}/{PARTS}", ontology.load()["parts"]
-    for r in water._rows(root / package.PLANT / PARTS, PART_FIELDS, PARTS):
+def _parts(pkg, bad):
+    out, where, known = {}, pkg.label(pkg.plant / PARTS), ontology.load()["parts"]
+    for r in water._rows(pkg.plant / PARTS, PART_FIELDS, PARTS):
         p = r["part"]
         if p in out:
             bad.append(f"{where}: {p}: there twice")
@@ -163,30 +162,30 @@ class Plant:
         return self.rows[asset_id]["area"] if asset_id in self.rows else None
 
 
-def _rows(root, name, fields, bad):
+def _rows(pkg, name, fields, bad):
     try:
-        return assets.read(root, f"{package.PLANT}/{name}", fields)
+        return assets.read(pkg.root, pkg.label(pkg.plant / name), fields)
     except assets.ListError as e:
         bad.append(str(e))
 
 
-def load(root=package.ROOT):
-    root = Path(root)
-    paths = [root / package.PLANT / f for f in (*FILES, NOTES)]
+def load(where=None):
+    pkg = package.at(where)
+    paths = [pkg.plant / f for f in (*FILES, NOTES)]
     key = tuple((str(p), p.stat().st_mtime_ns, p.stat().st_size) if p.is_file() else str(p) for p in paths)
     if key in _cache:
         return _cache[key]
     bad, known = [], ontology.load()["pump_types"]
-    machines, found = _rows(root, MACHINES, MACHINE_FIELDS, bad), _rows(root, FOUND, FOUND_FIELDS, bad)
+    machines, found = _rows(pkg, MACHINES, MACHINE_FIELDS, bad), _rows(pkg, FOUND, FOUND_FIELDS, bad)
     for r in machines or ():
         if r["rotating"] == "yes" and r["level"] == "asset" and r["asset_type"] not in known:
-            bad.append(f"{package.PLANT}/{MACHINES}: {r['asset_id']}: the Matrix knows no machine {r['asset_type']!r}")
+            bad.append(f"{pkg.label(pkg.plant / MACHINES)}: {r['asset_id']}: the Matrix knows no machine {r['asset_type']!r}")
     for r in found or ():
         if (r["asset_type"] == GROUP) != bool(r["count"]) or r["count"] and not (r["count"].isdigit() and int(r["count"]) >= 2):
-            bad.append(f"{package.PLANT}/{FOUND}: {r['asset_id']}: a {GROUP} has a count of at least 2, and nothing else has one")
-    notes = {r["asset_id"]: r["note"] for r in water._rows(root / package.PLANT / NOTES, ["asset_id", "note"], NOTES)}
-    types, works = _types(root, machines, bad), _works(root, bad)
-    travel, parts = _travel(root, [*(found or ()), *(machines or ())], bad), _parts(root, bad)
+            bad.append(f"{pkg.label(pkg.plant / FOUND)}: {r['asset_id']}: a {GROUP} has a count of at least 2, and nothing else has one")
+    notes = {r["asset_id"]: r["note"] for r in water._rows(pkg.plant / NOTES, ["asset_id", "note"], NOTES)}
+    types, works = _types(pkg, machines, bad), _works(pkg, bad)
+    travel, parts = _travel(pkg, [*(found or ()), *(machines or ())], bad), _parts(pkg, bad)
     if bad:
         raise water.NetworkError("; ".join(bad))
     found = [dict(r, note=r["note"] or notes.get(r["asset_id"], "")) for r in found]
@@ -194,14 +193,17 @@ def load(root=package.ROOT):
     return _cache[key]
 
 
-def true_plant(root=package.ROOT):
+def true_plant(where=None):
     """What a walkdown finds, as an asset list with the classes the company has given."""
-    rows = [dict(r, criticality="") for r in load(root).found]
-    assets.classify(rows, Path(root) / assets.CRITICALITY)
+    pkg = package.at(where)
+    rows = [dict(r, criticality="") for r in load(pkg).found]
+    assets.classify(rows, pkg.company.path("criticality"))
     return rows
 
 
-def fingerprint(root=package.ROOT):
+def fingerprint(where=None):
     """{file: short name for what is in it}, for what every week has run with. The class in the company's list comes from elsewhere and is left out."""
-    listed = "\n".join("|".join(r[c] for c in MACHINE_FIELDS) for r in assets.read(root, assets.FILE, assets.FIELDS))
-    return {**water.fingerprint(root, FILES), assets.FILE: water.short(listed.encode())}
+    pkg = package.at(where)
+    name = pkg.company.tables["assets"]
+    listed = "\n".join("|".join(r[c] for c in MACHINE_FIELDS) for r in assets.read(pkg.root, name, assets.FIELDS))
+    return {**water.fingerprint(pkg.plant, FILES), name: water.short(listed.encode())}

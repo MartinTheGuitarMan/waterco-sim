@@ -18,7 +18,7 @@ WEEKS = 26
 
 def life(seed, weeks=WEEKS, dated=FULL, co=None, step=30):
     dated = changes.Changes(dated)
-    return world.run(seed=seed, start=nightrun.START, hours=168 * weeks, step_min=step, record_every=24, cast=CAST, dated=dated, co=co,
+    return world.run(seed=seed, hours=168 * weeks, step_min=step, record_every=24, cast=CAST, dated=dated, co=co,
                      repair_delay=oncall.OnCall(seed, dated=dated, co=co))
 
 

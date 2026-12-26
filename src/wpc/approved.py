@@ -9,7 +9,7 @@ from pathlib import Path
 
 from . import package, water
 
-FILE = "org/approved-jobs.csv"   # the company makes it when it has decided the steps
+# its table: the company makes it when it has decided the steps
 HEADER = ["job", "step", "kind", "goods", "places", "who", "trade", "hours", "after", "low_limit_m", "every_days", "from_week", "decision"]
 KEY = ("job", "step")
 PAPER, CHECK, ORDER, INSTALL, TEST = KINDS = ("paper", "check", "order", "install", "test")
@@ -23,10 +23,10 @@ def split(text):
     return [x.strip() for x in text.split(";") if x.strip()]
 
 
-def goods(root=package.ROOT):
+def goods(where=None):
     """What the sim can deliver: {goods: numbers}. Hidden, except the promise."""
-    out, bad = {}, []
-    for r in water._rows(Path(root) / water.FOLDER / GOODS, GOODS_FIELDS, GOODS):
+    out, bad, pkg = {}, [], package.at(where)
+    for r in water._rows(pkg.plant / GOODS, GOODS_FIELDS, GOODS):
         g = dict(measures=r["measures"])
         if r["goods"] in out or not r["goods"]:
             bad.append(f"{r['goods']!r}: needs a name of its own")
@@ -43,7 +43,7 @@ def goods(root=package.ROOT):
             bad.append(f"{r['goods']}: lead_from_days is after lead_to_days")
         out[r["goods"]] = g
     if bad:
-        raise water.NetworkError(f"{water.FOLDER}/{GOODS}: " + "; ".join(bad))
+        raise water.NetworkError(f"{pkg.label(pkg.plant / GOODS)}: " + "; ".join(bad))
     return out
 
 
@@ -138,12 +138,12 @@ def problems(entries, root):
     return bad
 
 
-def refused(entries, known, units):
+def refused(entries, known, units, file="approved jobs"):
     """What the sim cannot carry out, by name. known = the goods file, units = {place: it can measure pressure there}."""
     bad = []
     for weeks in entries.values():
         for w, r in weeks.items():
-            say = lambda text: bad.append(f"{FILE}: {r['job']!r}, {r['step']!r} from week {w}: {text}")
+            say = lambda text: bad.append(f"{file}: {r['job']!r}, {r['step']!r} from week {w}: {text}")
             if r["goods"] and r["goods"] not in known:
                 say(f"the sim has no goods {r['goods']!r}")
                 continue

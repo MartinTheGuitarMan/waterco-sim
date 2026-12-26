@@ -1,12 +1,12 @@
 """The company's own asset register: the starting list plus the entries the company has decided, week by week.
 
 Acceptance: decisions/company-register-acceptance.md. It may differ from the real plant, and nothing here compares the two:
-an entry is refused only when it cannot be carried out. The starting list is org/assets.csv and the plant itself is on the hidden side; neither ever reads this.
+an entry is refused only when it cannot be carried out. The starting list is the table `assets` and the plant itself is on the hidden side; neither ever reads this.
 """
 import re
 from pathlib import Path
 
-FILE = "org/register.csv"   # the company makes it when it decides something; without it the register is the starting list
+# the company makes the table when it decides something; without it the register is the starting list
 CELLS = ["parent_id", "asset_type", "name", "duty", "criticality", "rotating", "installed"]
 HEADER = ["asset_id", "entry", *CELLS, "from_week", "decision"]
 NONE = "none"   # empties a class or a year; an empty cell in a change means "as before"

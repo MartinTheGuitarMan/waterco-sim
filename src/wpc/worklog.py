@@ -1,7 +1,7 @@
 """WaterCo chapter 1 maintenance log and a simulated Copilot. Standalone, seeded, invented text.
 
 Acceptance: decisions/2026-12-20-maintenance-log-acceptance.md. The cast (log quality, delay, AI trust)
-is read from org/characters.md, the same sheet Chat uses in meetings.
+is read from the table `who they are`, the same sheet Chat uses in meetings.
 """
 import math
 import random
@@ -43,7 +43,7 @@ WRONG = {  # plausible but wrong causes an over-creative helper might propose
 
 def load_cast(path=None):
     """Read each person's Sim: line from the cast file. Key = nickname in quotes, else first name."""
-    path = Path(path) if path else company.CAST_FILE
+    path = Path(path) if path else company.load().side.path("who they are")
     cast, key = {}, None
     for line in path.read_text().splitlines():
         m = re.match(r"^### (.+?) — ", line)

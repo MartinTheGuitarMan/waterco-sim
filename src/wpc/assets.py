@@ -1,6 +1,6 @@
 """Asset lists: site > area > unit > asset. Reads and checks them; which assets there are is the company's or the plant's file.
 
-`org/assets.csv` is the list a company starts from. `python -m wpc.assets` writes the classes the engineers have given into it, and org/asset-dropdown.txt.
+The table `assets` is the list a company starts from. `python -m wpc.assets` writes the classes the engineers have given into it, and asset-dropdown.txt beside it.
 """
 import csv
 import re
@@ -9,7 +9,6 @@ from pathlib import Path
 
 from . import package
 
-FILE, CRITICALITY = f"{package.ORG}/assets.csv", f"{package.ORG}/criticality.csv"
 FIELDS = ["asset_id", "parent_id", "level", "site", "area", "unit", "asset_type",
           "name", "duty", "criticality", "rotating", "installed"]
 UP = {"site": None, "area": "site", "unit": "area", "asset": "unit"}   # what each level stands in
@@ -67,10 +66,11 @@ def problems(rows):
     return bad
 
 
-def build(table=None, root=package.ROOT):
+def build(table=None, where=None):
     """The list the company starts from, each asset with the class the company has given it."""
-    rows = read(root, FILE, FIELDS)
-    classify(rows, table if table is not None else Path(root) / CRITICALITY)
+    side = package.side(where)
+    rows = read(side.root, side.tables["assets"], FIELDS)
+    classify(rows, table if table is not None else side.path("criticality"))
     return rows
 
 
@@ -143,5 +143,5 @@ def write(outdir):
 
 
 if __name__ == "__main__":
-    n, d = write(sys.argv[1] if len(sys.argv) > 1 else package.ROOT / package.ORG)
+    n, d = write(sys.argv[1] if len(sys.argv) > 1 else package.side().path("assets").parent)
     print(f"{n} rows, {d} pickable assets")

@@ -10,6 +10,8 @@ import pytest
 
 from wpc import balance, changes, grapevine, kpi, nightrun, report, transport, water, world, worklog
 
+from . import where
+
 from .test_water import files, other
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -162,7 +164,7 @@ def test_9_a_pipe_that_runs_backwards():
 
 def test_10_the_water_is_the_same():
     dated = changes.load()
-    first, both = dated.weeks[world.CHLORINE], dict(seed=11, start=nightrun.START, step_min=15)
+    first, both = dated.weeks[world.CHLORINE], dict(seed=11, step_min=15)
     a, b = world.run(hours=168 * first, dated=dated, **both), world.run(hours=168 * (first - 1), dated=changes.Changes({n: w for n, w in dated.weeks.items() if n != world.CHLORINE}), **both)
     assert all(np.array_equal(v[:len(b.t)], b.arrays()[k]) for k, v in a.arrays().items())
     a, b = run(3), run(3, dated=WET)
@@ -187,7 +189,7 @@ def test_11_the_company_does_not_see_it(tmp_path):
     ("dosing.csv", "WC1-PL-L1-DOS02", "WC1-PL-L9-DOS02", "no such pump"), ("dosing.csv", "chlorine,0.5,0.8,line 1", "chlorine,0.4,0.8,line 1", "add up to 0.9"),
     ("dosing.csv", "0.5,0.8,line 1", "0.5,much,line 1", "set_mg_l must be a number"), ("substances.csv", "chlorine", "ozone", "no decay rate for chlorine"), ("substances.csv", None, None, "is missing")])
 def test_12_a_broken_file_stops(tmp_path, name, old, new, why):
-    d = shutil.copytree(ROOT / water.FOLDER, tmp_path / "plant")
+    d = shutil.copytree(ROOT / where.PLANT, tmp_path / "plant")
     if old is None:
         (d / name).unlink()
     else:

@@ -5,7 +5,7 @@ from pathlib import Path
 
 from . import package
 
-FILE, PEOPLE = "ontology/sim.yaml", package.PEOPLE
+FILE = "ontology/sim.yaml"
 ROOT = package.MATRIX   # what can exist is the same at every company
 
 
@@ -75,13 +75,11 @@ def known(o):
     return {**{s: {"range": [0, 1]} for s in o["skills"]}, **o["traits"]}
 
 
-def people(root=package.ROOT, techs=(), traits=None):
+def people(where=None, techs=(), traits=None):
     """What each tech is really like: {person: {skill or trait: number}}, checked against the skills and traits the Matrix knows.
-    techs = who must be there. The company's own view of its people is org/crew.csv."""
-    traits, bad, out = traits or known(load()), [], {}
-    if not (Path(root) / PEOPLE).is_file():
-        raise OntologyError(f"{PEOPLE} is missing")
-    with open(Path(root) / PEOPLE, newline="") as f:
+    techs = who must be there. The company's own view of its people is its table `crew`."""
+    traits, bad, out, pkg = traits or known(load()), [], {}, package.at(where)
+    with open(pkg.people, newline="") as f:
         rows = list(csv.DictReader(f))
     for r in rows:
         who = r.get("person")
@@ -97,7 +95,7 @@ def people(root=package.ROOT, techs=(), traits=None):
             out[who][k] = x
     bad += [f"{p}: no true traits" for p in techs if p not in out]
     if bad:
-        raise OntologyError(f"{PEOPLE}: " + "; ".join(bad))
+        raise OntologyError(f"{pkg.label(pkg.people)}: " + "; ".join(bad))
     return out
 
 

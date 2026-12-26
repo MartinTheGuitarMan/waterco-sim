@@ -6,7 +6,7 @@ never from a model. The report is for sim week 3; generate it then.
 import sys
 from pathlib import Path
 
-from . import assets, company, package, plant
+from . import assets, company, plant
 
 AREAS = ("plant", "network")
 
@@ -20,9 +20,9 @@ def weight(r):
     return int(r["count"]) if r.get("count") else 1
 
 
-def compare(listed=None, true=None, root=package.ROOT):
-    listed = listed if listed is not None else assets.build(root=root)
-    true = true if true is not None else plant.true_plant(root)
+def compare(listed=None, true=None, where=None):
+    listed = listed if listed is not None else assets.build(where=where)
+    true = true if true is not None else plant.true_plant(where)
     la = {r["asset_id"]: r for r in listed if r["level"] == "asset"}
     ta = {r["asset_id"]: r for r in true if r["level"] == "asset"}
     present = [i for i in la if i in ta]
@@ -41,10 +41,10 @@ def compare(listed=None, true=None, root=package.ROOT):
             "unclassified": assets.unclassified(true)}
 
 
-def report(c=None, root=package.ROOT):
-    c, notes = c or compare(root=root), plant.load(root).notes
+def report(c=None, where=None):
+    c, notes = c or compare(where=where), plant.load(where).notes
     L = ["# Asset walkdown report", "",
-         f"Walked by {company.load(root).fact('walkdown team', 168.0)}. "
+         f"Walked by {company.load(where).fact('walkdown team', 168.0)}. "
          "Invented plant; numbers are counted by script from the two registers.", "",
          f"**Completeness before the walkdown:** the list covered {c['completeness']} % of the plant "
          f"({c['listed_weight']} of {c['true_weight']} items, network valves counted one by one from their group counts); "

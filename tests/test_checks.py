@@ -6,6 +6,8 @@ import pytest
 
 from wpc import changes, checks, company, core, kpi, nightrun, oncall, ontology, register, report, standing, world, worklog
 
+from . import where
+
 from .test_company import firm
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -27,16 +29,16 @@ def order(tmp, *lines, busy=None):
     """WaterCo with these orders and nothing else of its own on the list."""
     root = firm(tmp)
     if busy is not None:
-        f = root / company.FACTS_FILE
+        f = root / where.FACTS
         f.write_text("\n".join([l for l in f.read_text().splitlines() if not l.startswith("tech time on other work")] + [f"tech time on other work (share),{busy},1,"]) + "\n")
-    (root / register.FILE).unlink(missing_ok=True)
-    (root / checks.FILE).write_text("\n".join([",".join(checks.HEADER), *lines]) + "\n")
+    (root / where.REGISTER).unlink(missing_ok=True)
+    (root / where.CHECKS).write_text("\n".join([",".join(checks.HEADER), *lines]) + "\n")
     return root
 
 
 def life(co, seed=3, weeks=8, step=60, **kw):
     oc = oncall.OnCall(seed, dated=DRY, co=co)
-    res = world.run(seed=seed, start=nightrun.START, hours=168 * weeks, step_min=step, record_every=24, cast=CAST, dated=DRY, co=co, repair_delay=oc, **kw)
+    res = world.run(seed=seed, hours=168 * weeks, step_min=step, record_every=24, cast=CAST, dated=DRY, co=co, repair_delay=oc, **kw)
     res.oncall = oc
     return res
 
@@ -208,7 +210,7 @@ def test_9_finished_weeks_stay(tmp_path):
     root = order(tmp_path / "r")
     go = lambda n: nightrun.run_night(root, tmp_path / "o", n, free=lambda: 0.9, cast=CAST)
     assert go("n1")["ran"]
-    f = root / checks.FILE
+    f = root / where.CHECKS
     f.write_text(f.read_text() + line("late", week=1) + "\n")
     before = {p: p.read_bytes() for p in (tmp_path / "o").rglob("*") if p.is_file()}
     with pytest.raises(company.CompanyError):

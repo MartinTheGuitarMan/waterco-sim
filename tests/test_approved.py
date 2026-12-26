@@ -7,6 +7,8 @@ import pytest
 
 from wpc import approved, changes, company, nightrun, oncall, report, water, world, worklog
 
+from . import where
+
 from .test_company import firm
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -37,21 +39,21 @@ def order(tmp, *lines, busy=None):
     for f in ("org/register.csv", "org/checks.csv"):
         (root / f).unlink(missing_ok=True)
     if busy is not None:
-        f = root / company.FACTS_FILE
+        f = root / where.FACTS
         f.write_text("\n".join([l for l in f.read_text().splitlines() if not l.startswith("tech time on other work")] + [f"tech time on other work (share),{busy},1,"]) + "\n")
-    (root / approved.FILE).write_text("\n".join([",".join(approved.HEADER), *lines]) + "\n")
+    (root / where.APPROVED).write_text("\n".join([",".join(approved.HEADER), *lines]) + "\n")
     return root
 
 
 def life(co, seed=3, weeks=30, step=60, dated=DRY, hours=None, **kw):
     oc = oncall.OnCall(seed, dated=dated, co=co)
-    res = world.run(seed=seed, start=nightrun.START, hours=hours or 168 * weeks, step_min=step, record_every=24, cast=CAST, dated=dated, co=co, repair_delay=oc, **kw)
+    res = world.run(seed=seed, hours=hours or 168 * weeks, step_min=step, record_every=24, cast=CAST, dated=dated, co=co, repair_delay=oc, **kw)
     res.oncall = oc
     return res
 
 
 def iso(h):
-    return (nightrun.START + timedelta(hours=h)).isoformat(timespec="minutes")
+    return (where.HERE.first_day + timedelta(hours=h)).isoformat(timespec="minutes")
 
 
 def when(res, step, what, place=None):
@@ -185,7 +187,7 @@ def test_8_finished_weeks_stay(tmp_path):
     go = lambda n: nightrun.run_night(root, tmp_path / "o", n, free=lambda: 0.9, cast=CAST)
     files = lambda: {p: p.read_bytes() for p in (tmp_path / "o").rglob("*") if p.is_file()}
     assert go("n1")["ran"]
-    f, before = root / approved.FILE, files()
+    f, before = root / where.APPROVED, files()
     head = f.read_text()
     f.write_text(head + "\n".join(alarms()) + "\n")
     with pytest.raises(company.CompanyError):
@@ -193,7 +195,7 @@ def test_8_finished_weeks_stay(tmp_path):
     assert before == files()
     f.write_text(head + "\n".join(alarms(week=2)) + "\n")
     assert go("n2")["ran"]
-    g, before = root / water.FOLDER / approved.GOODS, files()
+    g, before = root / where.PLANT / approved.GOODS, files()
     g.write_text(g.read_text().replace(",28,", ",29,"))
     with pytest.raises(water.NetworkError, match="goods.csv changed"):
         go("n3")
@@ -204,7 +206,7 @@ def test_9_another_job_same_code(tmp_path):
     lines = [line("lamp", "think", "paper", who="Sara", hours=3), line("lamp", "buy one", "order", "big lamp", "WC1-PL-HL"), line("lamp", "hang", "install", "big lamp", "WC1-PL-HL", trade="mechanical", after="think;buy one"),
              line("lamp", "light", "test", "big lamp", "WC1-PL-HL", trade="mechanical", after="hang")]
     root = order(tmp_path, *lines)
-    with open(root / water.FOLDER / approved.GOODS, "a") as f:
+    with open(root / where.PLANT / approved.GOODS, "a") as f:
         f.write("big lamp,5,3,9,2,1,0,,\n")
     res = life(company.load(root), weeks=8, goods=approved.goods(root))
     assert [w for t, j, s, p, w in res.core.approved.log if s != "think"] == ["ordered", "delivered", "installed", "tested, in use"]
@@ -214,7 +216,7 @@ def test_9_another_job_same_code(tmp_path):
 @pytest.mark.parametrize("old,new,why", [(",28,", ",soon,", "promised_days cannot be"), (",14,", ",90,", "is after"), ("low pressure,", "beauty,", "cannot measure"), ("telemetry unit", ALARM, "a name of its own"), (",note\n", ",why\n", "first line")])
 def test_a_broken_goods_file_is_refused(tmp_path, old, new, why):
     root = order(tmp_path)
-    p = root / water.FOLDER / approved.GOODS
+    p = root / where.PLANT / approved.GOODS
     p.write_text(p.read_text().replace(old, new, 1))
     with pytest.raises(water.NetworkError, match=why):
         approved.goods(root)

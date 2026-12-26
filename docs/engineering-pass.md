@@ -14,7 +14,7 @@ The rules in `CLAUDE.md` hold. Criteria for this machinery: `decisions/2026-12-2
 6. **Checks before code**, in their own commit. Then build, one logical change per commit.
    The pull request that finishes the item also sets `status: done` in its file, and only then: other items may be waiting for it.
 7. **History.** Say whether weeks already run would change (`python -m wpc.replay`). A new rule starts at the next sim week that has not run, never earlier:
-   add a line to `decisions/dated-changes.csv` and ask `changes.applies` in the code. The night refuses a line that reaches into a finished week.
+   add its name to `changes.RULES`, a line to `decisions/dated-changes.csv` and ask `changes.applies` in the code. The night refuses a line that reaches into a finished week.
 8. **Test.** The whole suite, green. If it is not green after two honest tries, stop and report.
 9. **Guard.** `python -m wpc.pickup guard`, then the local sensitive-text scan of the outgoing commits. A refusal stops the pass; it is never worked around.
 10. **Leave it for the owner.** With a standing OK to push `eng/*`: push the branch and open a pull request with a TLDR, what changed, test results, sim history changed or not,

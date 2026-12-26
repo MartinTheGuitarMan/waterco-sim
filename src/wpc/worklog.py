@@ -28,6 +28,10 @@ KNOW = {
                spares="grease"),
 }
 KNOW["check"] = dict(sym="reported as not sounding right", tsym="reported", cause="", tcause="", fix="checked on site, nothing found", spares="none")
+KNOW["stuck"] = dict(sym="did not start when asked, the shaft was hard to turn", tsym="not starting", cause="seized after a long standstill",
+                     tcause="seized", fix="freed the shaft, lubricated it and ran it up", spares="none")
+KNOW["no load"] = dict(sym="started but could not carry its load", tsym="losing power", cause="old fuel and fouled injectors",
+                       tcause="fuel", fix="changed the fuel and filters and ran it under load", spares="none")
 TYPES = ["bearing", "seal", "winding", "blockage"]
 WRONG = {  # plausible but wrong causes an over-creative helper might propose
     "bearing": ["cavitation", "impeller damage", "loose coupling bolts"],
@@ -35,7 +39,7 @@ WRONG = {  # plausible but wrong causes an over-creative helper might propose
     "winding": ["failed contactor", "supply voltage dip", "worn bearing"],
     "blockage": ["worn impeller", "air in the suction line", "faulty level sensor"],
 }
-PLANT = {r["asset_id"]: r for r in assets.build() if r["level"] == "asset"}   # what really stands there, whatever the register says
+PLANT = {r["asset_id"]: r for r in (*assets.true_plant(), *assets.build()) if r["level"] == "asset"}   # what really stands there, whatever the register says
 TYPE_OF = {i: r["asset_type"] for i, r in PLANT.items()}
 
 
@@ -57,7 +61,7 @@ def load_cast(path=None):
 
 def _names():
     """What people call the machines when they talk. The log takes its names from the company's register."""
-    return {r["asset_id"]: r["name"] for r in assets.build()}
+    return {r["asset_id"]: r["name"] for r in (*assets.true_plant(), *assets.build())}
 
 
 def cause_type_of_text(text):
@@ -72,7 +76,7 @@ def cause_type_of_text(text):
 
 
 def _cause_of(text):
-    for t in TYPES:
+    for t in (*TYPES, "stuck", "no load"):
         if text in (KNOW[t]["cause"], KNOW[t]["tcause"]):
             return t
     return None

@@ -59,5 +59,12 @@
   },
   "leak": {"shape": 2.5, "age_left": 1.0, "develops_days": [30, 200], "full_cm2": [0.2, 5.0], "counts_from_mm2": 1.0, "discharge": 0.75,
     "shows_from_m3h": 3.0, "shows_per_day": 0.05, "note": "life_years is for one km of pipe"},
+  "standing": {
+    "machines": {"backup generator": {"for": "power when the grid is gone", "carries_load": true}},
+    "faults": {
+      "stuck": {"effect": 1.0, "shape": 1.5, "life_days": 400, "hours": 3, "age_left": {"good": 0.05, "poor": 0.40}, "shows": "does not start when it is asked"},
+      "no load": {"effect": 1.0, "shape": 1.5, "life_days": 700, "hours": 5, "age_left": {"good": 0.05, "poor": 0.40}, "shows": "starts, but cannot carry its load"}
+    }
+  },
   "travel_hours": {"PL": 0.1, "BS1": 0.3, "BS2": 0.4, "BS3": 0.5, "BS4": 0.6, "BS5": 0.7, "BS6": 0.4, "BS7": 0.9}
 }

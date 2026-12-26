@@ -188,7 +188,7 @@ def _pumps(seed):
 
 
 def run(seed=1, start=datetime(2027, 1, 4), hours=168, step_min=5, faults=True,
-        reactive_repair=True, forced=None, record_every=1, fault_assets=None, repair_delay=None, co=None, dated=None, cast=None, net=None, dose=None, mains=None, people=None, stood=None, facts=None):
+        reactive_repair=True, forced=None, record_every=1, fault_assets=None, repair_delay=None, co=None, dated=None, cast=None, net=None, dose=None, mains=None, people=None, stood=None, facts=None, goods=None):
     """Simulate. forced = {asset_id: (from_hour, to_hour)} holds a pump tripped (for tests and drills).
     fault_assets = a set of asset ids: only these can get faults (a clean experiment on one pump).
     repair_delay = optional function(asset_id, fault_type, fail_hour, base_delay_h) -> delay in hours (an on-call decision).
@@ -198,7 +198,8 @@ def run(seed=1, start=datetime(2027, 1, 4), hours=168, step_min=5, faults=True,
     mains = what the pipes are and how fast they are mended (default: the package's), from `water-3-pipes`.
     people = what the techs are really like (default: the package's).
     stood = how long the standbys had stood on the first day (default: the package's), used from `core-6-standing`.
-    facts = what nobody at the company has written down about the plant (default: the package's), for the checks it orders."""
+    facts = what nobody at the company has written down about the plant (default: the package's), for the checks it orders.
+    goods = what suppliers can deliver and when they really do (default: the package's), for the jobs it has approved."""
     forced, co = forced or {}, co or company.load()
     dt = step_min / 60.0
     res = Result(start, step_min, record_every)
@@ -249,7 +250,7 @@ def run(seed=1, start=datetime(2027, 1, 4), hours=168, step_min=5, faults=True,
             rule, swap_days, wash_starts, wash_h = control(t)
         if t >= res.core_from and faults:
             if mc is None:
-                mc = core.Core(pumps, seed, res.truth, co=co, repair_delay=repair_delay, start=t, cast=cast, people=people, stood=stood, facts=facts,
+                mc = core.Core(pumps, seed, res.truth, co=co, repair_delay=repair_delay, start=t, cast=cast, people=people, stood=stood, facts=facts, goods=goods,
                                starts={s: core.start_h(dated, s) for s in core.STEPS},
                                installed={r["asset_id"]: int(r["installed"]) for r in assets.build() if r["installed"]})
                 res.pms, res.checks, res.core = mc.pms, mc.checks, mc
@@ -324,6 +325,7 @@ def run(seed=1, start=datetime(2027, 1, 4), hours=168, step_min=5, faults=True,
         if zoned:
             if res.zones is None:
                 res.zones = Zones(net or water.load(plant={p.asset_id for p in pumps}), V)
+                served = res.zones.net.served({r["asset_id"]: r["parent_id"] for r in assets.build()})
             on = {p.asset_id: p.capmult(t) for sid in turn for p in turn[sid][:n_duty[sid]]}
             if t >= pipes_from and res.zones.pipes is None:
                 res.zones.pipes = pipes.Pipes(res.zones.net, *(mains or pipes.load(res.zones.net)), seed, start=start, t0=t)
@@ -331,6 +333,8 @@ def run(seed=1, start=datetime(2027, 1, 4), hours=168, step_min=5, faults=True,
                 res.zones.add_chlorine(dose or water.dosing("chlorine", plant={p.asset_id for p in pumps}), V, MEAN_DEMAND)
             doses = {p.asset_id: p.capmult(t) for p in by_type["dosing pump"] if not out(p, t)}
             f, keep_up, V, _ = res.zones.step(t, dt, V, delivered, dem, on, doses)
+            if mc is not None and mc.approved is not None:
+                mc.approved.listen(t, {place: f.pressure[z] for place, z in served.items()})
             # what the company can tell: how much leaves the reservoirs, and whether they ran dry. Not who got it.
             short = f.out * (1 - keep_up)
             dem = left_h = f.out

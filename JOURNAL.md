@@ -484,3 +484,12 @@ TLDR: The company can now send people to look at or test one thing, once or on a
 **Test changed.** The comparison of a good and a poor observer first used a half-grown bearing defect: 6 against 1 found of 200. That passed but was thin, so the test now uses a nearly full-grown one: 29 against 6. The rule itself was not touched.
 **Read honestly.** One look seldom finds anything. The noticing rule is the old one, and gives even a good observer about 15 % on a bearing that is about to fail. The times on site are invented.
 **Decision.** None for the company here; it has ordered nothing yet.
+
+
+## 2026-12-26: approved jobs take time (build session)
+TLDR: The sim can carry something the company has approved from paper to use, because the alarms and the station 7 unit were approved on 20 December and nothing happened; steps wait for each other, for goods and for people, and a tested alarm tells the company when the pressure is low.
+**Built.** `wpc.approved` reads `org/approved-jobs.csv`, which the company makes when it has decided the steps. The hidden `goods.csv` says when suppliers really deliver; the company sees the promise. Checks first, in `decisions/approved-jobs-acceptance.md`.
+**Result.** All ten checks pass on invented jobs. Eight nights without the file give the same files as before. The same job was in use later with techs 85 % on other work than with 20 % in 20 of 20 seeds. With every station dead, only the three with a tested alarm sounded, within one step.
+**Found on the way.** A finished step at a desk stayed in the weekly report after the job had moved out to a station. Found by reading the printed line after the full run; fixed, with a test.
+**Read honestly.** All delivery times, hours and the share of failed tests are invented. The telemetry unit has no effect on the plant yet. A quarterly test takes time and always passes, because nothing makes this equipment age. A step cannot be cancelled. An empty reservoir does not lower the pressure in the engine, so it does not sound the alarm. The hours are not in the maintenance KPIs, since new equipment is not a repair.
+**Decision.** Nothing is entered for WaterCo. The pressure limit, what happens when the alarm comes and which station is first are open.

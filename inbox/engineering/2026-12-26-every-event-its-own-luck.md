@@ -1,4 +1,4 @@
-status: draft
+status: ready
 kind: sim
 needs: docs/architecture.md, docs/design/matrix-core-v2.md, decisions/2026-12-22-dated-changes-acceptance.md, inbox/engineering/2026-12-23-company-register.md
 

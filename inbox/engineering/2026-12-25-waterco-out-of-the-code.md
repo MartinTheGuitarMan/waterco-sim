@@ -1,6 +1,6 @@
 status: ready
 kind: sim
-needs: docs/architecture.md, decisions/2026-12-22-matrix-core-first.md, inbox/engineering/2026-12-23-company-register.md
+needs: docs/architecture.md, decisions/2026-12-22-matrix-core-first.md, inbox/engineering/2026-12-23-company-register.md, inbox/engineering/2026-12-26-every-event-its-own-luck.md
 
 # The rest of WaterCo out of the code
 

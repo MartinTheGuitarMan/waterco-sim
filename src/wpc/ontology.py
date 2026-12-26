@@ -3,10 +3,10 @@ import csv
 import json
 from pathlib import Path
 
-from . import assets, package
+from . import package
 
 FILE, PEOPLE = "ontology/sim.yaml", package.PEOPLE
-ROOT = package.ROOT
+ROOT = package.MATRIX   # what can exist is the same at every company
 
 
 class OntologyError(ValueError):
@@ -16,8 +16,6 @@ class OntologyError(ValueError):
 def check(o):
     """Every missing or unknown link; empty means whole."""
     bad, modes, jobs = [], o.get("modes", {}), o.get("jobs", {})
-    types = {r["asset_type"] for r in assets.build() if r["rotating"] == "yes"}
-    bad += [f"pump type {t!r} is not in the ontology" for t in sorted(types - set(o.get("pump_types", {})))]
     for t, d in o.get("pump_types", {}).items():
         bad += [f"pump type {t!r}: unknown failure mode {m!r}" for m in d.get("modes", []) if m not in modes]
         if not d.get("modes"):
@@ -78,7 +76,7 @@ def known(o):
     return {**{s: {"range": [0, 1]} for s in o["skills"]}, **o["traits"]}
 
 
-def people(root=ROOT, techs=(), traits=None):
+def people(root=package.ROOT, techs=(), traits=None):
     """What each tech is really like: {person: {skill or trait: number}}, checked against the skills and traits the Matrix knows.
     techs = who must be there. The company's own view of its people is org/crew.csv."""
     traits, bad, out = traits or known(load()), [], {}

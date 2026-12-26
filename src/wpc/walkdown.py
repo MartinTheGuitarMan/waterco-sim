@@ -6,7 +6,7 @@ never from a model. The report is for sim week 3; generate it then.
 import sys
 from pathlib import Path
 
-from . import assets, company
+from . import assets, company, package, plant
 
 AREAS = ("plant", "network")
 
@@ -20,9 +20,9 @@ def weight(r):
     return int(r["count"]) if r.get("count") else 1
 
 
-def compare(listed=None, true=None):
-    listed = listed if listed is not None else assets.build()
-    true = true if true is not None else assets.true_plant()
+def compare(listed=None, true=None, root=package.ROOT):
+    listed = listed if listed is not None else assets.build(root=root)
+    true = true if true is not None else plant.true_plant(root)
     la = {r["asset_id"]: r for r in listed if r["level"] == "asset"}
     ta = {r["asset_id"]: r for r in true if r["level"] == "asset"}
     present = [i for i in la if i in ta]
@@ -41,10 +41,10 @@ def compare(listed=None, true=None):
             "unclassified": assets.unclassified(true)}
 
 
-def report(c=None):
-    c = c or compare()
+def report(c=None, root=package.ROOT):
+    c, notes = c or compare(root=root), plant.load(root).notes
     L = ["# Asset walkdown report", "",
-         f"Walked by {company.load().fact('walkdown team', 168.0)}. "
+         f"Walked by {company.load(root).fact('walkdown team', 168.0)}. "
          "Invented plant; numbers are counted by script from the two registers.", "",
          f"**Completeness before the walkdown:** the list covered {c['completeness']} % of the plant "
          f"({c['listed_weight']} of {c['true_weight']} items, network valves counted one by one from their group counts); "
@@ -55,7 +55,7 @@ def report(c=None):
                  f"{sum(1 for r in c['unknown'] if r['area'] == a)} |")
     L += [f"| **all** | {len(c['found'])} | {len(c['missing'])} | {len(c['unknown'])} |", "", "## Surprises", ""]
     for r in c["missing"]:
-        L.append(f"- **Missing:** {r['name']} ({r['asset_id']}): {assets.SCRAPPED.get(r['asset_id'], 'not found')}.")
+        L.append(f"- **Missing:** {r['name']} ({r['asset_id']}): {notes.get(r['asset_id'], 'not found')}.")
     for r in c["found"]:
         if r["status"] != "found" or r["note"]:
             L.append(f"- **{r['status'].capitalize()}:** {r['name']} ({r['asset_id']}): {r['note']}.")

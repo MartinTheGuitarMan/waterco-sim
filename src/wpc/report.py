@@ -32,8 +32,8 @@ def facts(res, rows, sides, week):
     t = np.array(res.t)
     m = (t >= lo) & (t < hi)
     a = res.arrays()
-    dem, short = a[("WC1", "demand_m3h")][m], a[("WC1", "shortfall_m3h")][m]
-    stor = a[("WC1", "storage_pct")][m]
+    dem, short = a[(res.site, "demand_m3h")][m], a[(res.site, "shortfall_m3h")][m]
+    stor = a[(res.site, "storage_pct")][m]
     silent = {(e["asset_id"], e["fail_h"]) for e in res.truth if e.get("refused")}
     trips = [dict(asset_id=a, hour=h, what="did not start when asked" if (a, h) in silent else "tripped") for a, h in alarms(res) if lo <= h < hi]
     still = [dict(asset_id=e["asset_id"], since=e["fail_h"]) for e in res.truth

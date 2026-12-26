@@ -64,7 +64,7 @@ def pump_view(seed=SEED, days=DAYS, asset=ASSET):
             role[name] = f"{r} {'ABCDEFGH'[count[r]]}"
             count[r] += 1
         return role[name]
-    name = worklog._names()[asset]
+    name = company.load().plant.names[asset]
     sign = lambda t: life.o["modes"][t]["sign"]["text"]
     of = {j: d for d, what, j, _ in links if what == "repaired by"}   # job -> its defect
     behind = lambda d: [a[1] if a[0] == "cause" else "an earlier job" for a, what, b, _ in links if b == d and what in ("caused", "left behind")]

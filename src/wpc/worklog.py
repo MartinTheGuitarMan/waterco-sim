@@ -9,9 +9,8 @@ import re
 from datetime import timedelta
 from pathlib import Path
 
-from . import assets, checks, company, register
+from . import checks, company, package, register
 
-ORG = Path(__file__).resolve().parent.parent.parent / "org"
 CONTENT = ["symptom", "cause", "fix", "spares"]
 
 # what is really true for each kind of job: detailed symptom, terse symptom, cause, terse cause, fix, spares
@@ -40,13 +39,11 @@ WRONG = {  # plausible but wrong causes an over-creative helper might propose
     "winding": ["failed contactor", "supply voltage dip", "worn bearing"],
     "blockage": ["worn impeller", "air in the suction line", "faulty level sensor"],
 }
-PLANT = {r["asset_id"]: r for r in (*assets.true_plant(), *assets.build()) if r["level"] == "asset"}   # what really stands there, whatever the register says
-TYPE_OF = {i: r["asset_type"] for i, r in PLANT.items()}
 
 
 def load_cast(path=None):
     """Read each person's Sim: line from the cast file. Key = nickname in quotes, else first name."""
-    path = Path(path) if path else ORG / "characters.md"
+    path = Path(path) if path else package.ROOT / package.ORG / "characters.md"
     cast, key = {}, None
     for line in path.read_text().splitlines():
         m = re.match(r"^### (.+?) — ", line)
@@ -58,11 +55,6 @@ def load_cast(path=None):
             cast[key] = {k: float(v) for k, v in re.findall(r"(\w+) ([0-9.]+)", line)}
             key = None
     return cast
-
-
-def _names():
-    """What people call the machines when they talk. The log takes its names from the company's register."""
-    return {r["asset_id"]: r["name"] for r in (*assets.true_plant(), *assets.build())}
 
 
 def cause_type_of_text(text):
@@ -174,7 +166,7 @@ def make_events(res, seed):
     hours = res.t[-1] if res.t else 0
     ev = [dict(type=e["type"], asset_id=e["asset_id"], onset_h=e["onset_h"], work_h=e["repair_h"], idx=i, who=e.get("who"), hours=e.get("hours"))
           for i, e in enumerate(res.truth) if e["repair_h"] is not None and e["repair_h"] <= hours]
-    ids = sorted({a for a, _ in res.series if a != "WC1"})
+    ids = sorted({a for a, _ in res.series if a != res.site})
     for n, a in enumerate(ids):
         ev += [dict(type="pm", asset_id=a, onset_h=h, work_h=h, idx=-1) for h in company.pm_hours(n, min(hours, res.core_from), res.company) if h < res.core_from]
     ev += [dict(type="pm", asset_id=p["asset_id"], onset_h=p["due_h"], work_h=p["work_h"], idx=-1, who=p.get("who"), hours=p.get("hours")) for p in res.pms if p["work_h"] <= hours]
@@ -185,7 +177,7 @@ def make_events(res, seed):
 
 
 def author_for(event, rng, co):
-    electrical = {event["type"], TYPE_OF.get(event["asset_id"])} & set(co.fact("jobs for electrical techs", event["work_h"]))
+    electrical = {event["type"], co.plant.kind(event["asset_id"])} & set(co.fact("jobs for electrical techs", event["work_h"]))
     return rng.choice(co.names(event["work_h"], "tech", "electrical" if electrical else "mechanical"))
 
 
@@ -194,9 +186,10 @@ def clock(hour, start):
     return (start + timedelta(hours=hour)).isoformat(timespec="minutes") if start else f"{hour:.2f}h"
 
 
-def write_entry(event, author, cast, rng, names, copilot=None, accept_all=False, entry_no=0, start=None, at_work=None, listed=None, pick=None):
+def write_entry(event, author, cast, rng, names, copilot=None, accept_all=False, entry_no=0, start=None, at_work=None, listed=None, pick=None, things=None):
     """at_work(person, hour): the hour they can write, from the hour they would have by habit.
-    listed(hour): the company's register then; pick: the chance used when the machine is not on it."""
+    listed(hour): the company's register then; pick: the chance used when the machine is not on it.
+    things: what really stands there, {asset id: row}."""
     e, cause_type = human_entry(event, author, cast, rng, names)
     side = dict(author=author, asset_id=event["asset_id"], kind="check" if event["type"] == checks.JOB else event["type"] if event["type"] in ("pm", "check") else "corrective", event_idx=event["idx"],
                 true_cause=event["type"], work_h=event["work_h"], onset_h=event["onset_h"], offered=False, accepted=False,
@@ -209,7 +202,7 @@ def write_entry(event, author, cast, rng, names, copilot=None, accept_all=False,
     if listed is not None:
         now = listed(side["logged_h"])
         if event["asset_id"] not in now:
-            e["asset_id"] = register.nearest(PLANT[event["asset_id"]], now, pick)
+            e["asset_id"] = register.nearest(things[event["asset_id"]], now, pick)
         if copilot is not None:
             copilot.listed = now
     if copilot is not None and event["type"] not in ("check", checks.JOB):
@@ -253,9 +246,9 @@ def build_log(res, cast, seed, copilot=None, accept_all=False):
     rows, sides, at_work = [], [], writing_time(res)
     for n, ev in enumerate(make_events(res, seed), 1):
         a = ev["asset_id"]
-        names = {a: res.company.register(ev["work_h"]).get(a, {}).get("name") or TYPE_OF[a]}   # no name on the list: they write what kind it is
+        names = {a: res.company.register(ev["work_h"]).get(a, {}).get("name") or res.company.plant.kind(a)}   # no name on the list: they write what kind it is
         row, side = write_entry(ev, ev.get("who") or author_for(ev, rng, res.company), cast, rng, names, copilot, accept_all, n, res.start, at_work,
-                                res.company.register, random.Random(f"{seed}|register|{n}"))
+                                res.company.register, random.Random(f"{seed}|register|{n}"), res.company.plant.things)
         for k in set(CONTENT) - set(res.company.fact("log fields", ev["work_h"])):
             row[k] = ""  # the company's log has no such column
         row[company.RUNNING] = ""

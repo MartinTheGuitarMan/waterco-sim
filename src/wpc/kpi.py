@@ -113,7 +113,7 @@ def compute(res, rows, sides, lo=0.0, hi=None):
     lo, hi = _span(res, lo, hi)
     log = from_log(rows, res.start, lo, log_hi, hi - lo, res.company, report.alarms(res))
     js = jobs(res, rows, sides, lo, hi)
-    n_assets = len({a for a, tag in res.series if a != "WC1" and tag == "running"})
+    n_assets = len({a for a, tag in res.series if a != res.site and tag == "running"})
     corr = [(r, s, e) for r, s, e in js if s["kind"] == "corrective"]
     failures = sum(1 for r, s, e in corr if not e.get("early"))
     share = lambda e: ontology.load()["work"]["early_share_of_hours"] if e and e.get("early") else 1.0

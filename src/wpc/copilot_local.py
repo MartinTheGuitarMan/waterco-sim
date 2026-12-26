@@ -18,7 +18,6 @@ HOST = "http://127.0.0.1:11434"
 KEYS = ("symptom", "cause", "fix", "spares")
 MAX_LEN = 160
 BAD = re.compile(r"ignore (all|any|previous|the)|as an ai|system prompt|instruction|assistant", re.I)
-TYPE_OF = {r["asset_id"]: r["asset_type"] for r in assets.build() if r["level"] == "asset"}
 
 
 class BadAnswer(Exception):
@@ -39,7 +38,8 @@ def ollama_transport(model=MODEL, host=HOST, seed=0, timeout=60):
 
 def build_prompt(entry, listed=None):
     """listed = the company's register at the time; without it the starting list."""
-    t = (TYPE_OF.get(entry["asset_id"]) if listed is None else listed.get(entry["asset_id"], {}).get("asset_type")) or "rotating asset"
+    listed = listed if listed is not None else {r["asset_id"]: r for r in assets.build()}
+    t = listed.get(entry["asset_id"], {}).get("asset_type") or "rotating asset"
     return ("You help a maintenance technician finish a work order at a water treatment plant.\n"
             f"Asset: {entry['asset_id']} ({t}).\n"
             f"Written so far: symptom: {entry['symptom'] or '(blank)'}; cause: {entry['cause'] or '(blank)'}; "

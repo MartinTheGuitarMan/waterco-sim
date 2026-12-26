@@ -7,9 +7,8 @@ import csv
 import re
 from pathlib import Path
 
-from . import approved, assets, checks, register
+from . import approved, assets, checks, package, plant, register
 
-ROOT = Path(__file__).resolve().parent.parent.parent
 FACTS_FILE, CREW_FILE, SPARES_FILE = "org/how-we-work.csv", "org/crew.csv", "org/spares.csv"
 RUNNING = "running again"  # when the pump was back, as the tech wrote it; the company says from which week the log has it
 LOG_COLUMNS = ["entry_id", "asset_id", "symptom", "cause", "fix", "time", "spares", RUNNING]  # what the sim can write in a log
@@ -121,7 +120,8 @@ def _table(root, file, header, key):
 
 
 class Company:
-    def __init__(self, facts, crew, spares=None, paired=None, entries=None, ordered=None, approved=None):
+    def __init__(self, facts, crew, spares=None, paired=None, entries=None, ordered=None, approved=None, root=package.ROOT):
+        self.root = root   # the folder this company lies in
         self.approved = approved or {}  # {(job, step): {week: line}}: new equipment and what has to be done for it
         self.ordered = ordered or {}  # {check: {week: line}}: what the company sends people to look at
         self.entries, self._registers, self._start = entries or {}, {}, None  # {asset id: {week: line}}: what the company decided about its register
@@ -158,11 +158,16 @@ class Company:
         """[(learner, with whom)] now."""
         return [(a, b) for a, ws in self.paired.items() if (b := self._at(ws, hour))]
 
+    @property
+    def plant(self):
+        """What really stands there. Hidden: the sim reads it, the company does not."""
+        return plant.load(self.root)
+
     def register(self, hour=0.0):
         """The company's own asset list now, {asset id: row}. It may differ from the plant. Not to be written to."""
         week = max((w for w in register.weeks(self.entries) if w <= int(hour // 168) + 1), default=0)
         if week not in self._registers:
-            self._start = self._start or assets.build()
+            self._start = self._start or assets.build(root=self.root)
             self._registers[week] = register.at(self._start, self.entries, week)
         return self._registers[week]
 
@@ -191,13 +196,13 @@ def entries(root, start=None):
     if not (Path(root) / register.FILE).is_file():
         return {}, []
     out, bad = _table(root, register.FILE, register.HEADER, "asset_id")
-    bad = bad or register.problems(start or assets.build(), out, root)
+    bad = bad or register.problems(start or assets.build(root=root), out, root)
     return out, [f"{register.FILE}: {b}" for b in bad]
 
 
-def load(root=ROOT):
+def load(root=package.ROOT):
     """The company's files, checked. Every problem is reported at once."""
-    paths = [Path(root) / FACTS_FILE, Path(root) / CREW_FILE, Path(root) / SPARES_FILE, Path(root) / PAIRS_FILE, Path(root) / register.FILE, Path(root) / checks.FILE, Path(root) / approved.FILE]
+    paths = [Path(root) / FACTS_FILE, Path(root) / CREW_FILE, Path(root) / SPARES_FILE, Path(root) / PAIRS_FILE, Path(root) / register.FILE, Path(root) / checks.FILE, Path(root) / approved.FILE, Path(root) / assets.FILE, Path(root) / assets.CRITICALITY]
     key = tuple((str(p), p.stat().st_mtime_ns, p.stat().st_size) if p.is_file() else str(p) for p in paths)
     if key in _cache:
         return _cache[key]
@@ -249,7 +254,7 @@ def load(root=ROOT):
     if not bad:
         co = Company({k: {w: r["value"] for w, r in ws.items()} for k, ws in raw.items()}, crew,
                      {k: {w: int(r["keep on the shelf"]) for w, r in ws.items()} for k, ws in spares.items()},
-                     {k: {w: r["with"] for w, r in ws.items()} for k, ws in paired.items()}, listed, ordered, steps)
+                     {k: {w: r["with"] for w, r in ws.items()} for k, ws in paired.items()}, listed, ordered, steps, root)
         for w in sorted({w for t in (raw, crew, paired, ordered, steps) for ws in t.values() for w in ws}):
             h = 168.0 * (w - 1)
             for e in co.fact("on-call rota", h):

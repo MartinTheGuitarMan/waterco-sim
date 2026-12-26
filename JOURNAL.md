@@ -503,3 +503,5 @@ TLDR: Everything that is only WaterCo's now stands in its package files, because
 **Found on the way.** A table header in `docs/architecture.md` had a status line pasted over "The run". Put right.
 **Read honestly.** The way through a waterworks (intake, high-lift, storage, stations) is still in the code, on purpose. So are WaterCo's map and texts in the dashboard and on the graph page. The starting list and the sim's machines are now two files with the same content; nothing makes them agree, as decided.
 **Decision.** Next is a front door: one file that names a company.
+
+**Correction, same day.** `tests/test_assets.py` asked for a name that had moved and could not be loaded. The suite script listed only the tests it could load, so the whole file was left out and nobody was told. The file is mended and its 14 tests pass; the script now stops when a file cannot be loaded. The earlier branches were checked for the same fault and have none.

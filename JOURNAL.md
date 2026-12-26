@@ -474,3 +474,13 @@ TLDR: A machine that has stood for a long time can now refuse to start, and nobo
 **Read honestly.** The shape and every number are ours. The standby failure model is cited from memory and was not read. Routine PM does not help a machine that stands; a real one would perhaps be turned by hand. A refusal needs no part, which is kind.
 **What the company sees.** Only what is asked: "did not start when asked" in the weekly report, and the job after it. Nothing starts a standby more often than before.
 **Decision.** Checks the company orders are next: they need this rule.
+
+
+## 2026-12-26: a check the company orders (build session)
+TLDR: The company can now send people to look at or test one thing, once or on a schedule, because the workshop decided such checks and the sim could not carry them out; they cost people's time, and the company reads what was found in the report and the log.
+**Built.** `wpc.checks` reads `org/checks.csv`, which the company makes when it orders something. Each check is a job in the ordinary queue. Four kinds: does it start, does it carry its load, does anybody notice anything, and a fact nobody has written down. Checks first, in `decisions/a-check-the-company-orders-acceptance.md`.
+**Result.** All ten checks pass on invented orders. Without the file, eight nights give the same files as before. With techs 85 % on other work, ten looks a week raised the mean number of other open jobs in 10 of 10 seeds, from between 1.0 and 1.8 to between 3.2 and 5.1.
+**Found on the way.** The person who had looked at a pump looked at it once more on the way out, so the report could say "nothing noticed" about a defect reported in the same hour. Fixed before the full run.
+**Test changed.** The comparison of a good and a poor observer first used a half-grown bearing defect: 6 against 1 found of 200. That passed but was thin, so the test now uses a nearly full-grown one: 29 against 6. The rule itself was not touched.
+**Read honestly.** One look seldom finds anything. The noticing rule is the old one, and gives even a good observer about 15 % on a bearing that is about to fail. The times on site are invented.
+**Decision.** None for the company here; it has ordered nothing yet.

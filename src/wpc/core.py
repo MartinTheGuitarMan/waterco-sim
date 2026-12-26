@@ -10,7 +10,7 @@ import random
 
 import numpy as np
 
-from . import ageing, company, ontology, skills, standing, worklog
+from . import ageing, assets, checks, company, ontology, skills, standing, worklog
 
 STEPS = {1: "core-1-ageing", 2: "core-2-noticing", 3: "core-3-people", 4: "core-4-parts", 5: "core-5-causes", "starts": "core-1-starts", "learning": "skills-1-learning", "standing": "core-6-standing"}
 NOT_COMPARABLE = "Key figures from this week on are not comparable with earlier weeks."
@@ -32,7 +32,7 @@ class Core:
     """pumps: objects with asset_id, kind, duty, defects (a dict this class fills: mode -> onset and duration)."""
 
     def __init__(self, pumps, seed, truth, co=None, repair_delay=None, onto=None, installed=None, start=0.0,
-                 starts=None, cast=None, people=None, stood=None):
+                 starts=None, cast=None, people=None, stood=None, facts=None):
         self.starts, self.cast = starts or {}, cast if cast is not None else worklog.load_cast()
         self.o, self.co = onto or ontology.load(), co or company.load()
         self.pumps, self.truth, self.repair_delay, self.start = pumps, truth, repair_delay, start
@@ -53,7 +53,14 @@ class Core:
                 self.age[i, j] = self.life[j] * r.uniform(0.1, 0.5) * (0.7 + 0.6 * old)
                 self.free[i, j] = mode in self.o["pump_types"][p.kind]["modes"]
         self.standing = standing.Standing(self.o["standing"], pumps, seed, stood)
-        self.machines = self.standing.machines   # the pumps first, then what only stands by
+        self.machines = list(self.standing.machines)   # the pumps first, then what only stands by, then what somebody is sent to look at
+        self.facts = facts if facts is not None else checks.facts() if self.co.ordered else {}
+        if no := checks.refused(self.co.ordered, [p.asset_id for p in pumps], [m.asset_id for m in self.machines if m.kind in self.o["standing"]["machines"]], self.facts):
+            raise company.CompanyError("; ".join(no))
+        kinds = {r["asset_id"]: r["asset_type"] for r in assets.true_plant()} if self.co.ordered else {}
+        for a in sorted({a for ws in self.co.ordered.values() for r in ws.values() for a in checks.split(r["assets"])} - {m.asset_id for m in self.machines}):
+            self.machines.append(standing.Machine(a, kinds.get(a, "")))
+        self.ordered, self._order_day = [], int(start // 24) - 1   # what was found, and the last day looked at
         self.order = {p.asset_id: n for n, p in enumerate(sorted(pumps, key=lambda p: p.asset_id))}
         self.open, self.pms, self.hours, self.exposed = [], [], [], 0.0
         self.last_pm = {}
@@ -176,7 +183,7 @@ class Core:
 
     def at_work(self, pump, t):
         """From step 2 a pump is out while it is being worked on, also when it had not stopped."""
-        if any(x["person"] and x["there"] and self.machines[x["i"]] is pump for x in self.jobs):
+        if any(x["person"] and x["there"] and "order" not in x and self.machines[x["i"]] is pump for x in self.jobs):
             return True
         return self.on(2, t) and any(d["repair"] is not None and t >= d["repair"] - self.o["jobs"][self.o["modes"][m]["repaired_by"]]["hours"] * (
             self.o["work"]["early_share_of_hours"] if d["repair"] < d["onset"] + d["dur"] else 1.0) for m, d in pump.defects.items())
@@ -225,11 +232,11 @@ class Core:
                 else:
                     d["repair"] = t + self.decide(d, t, early=True)
 
-    def look_around(self, i, person, t):
-        """A tech at a job sees the other pumps in the same unit."""
+    def look_around(self, i, person, t, but=None):
+        """A tech at a job sees the other pumps in the same unit. `but` = one that has already had its look."""
         unit = self.machines[i].asset_id.rsplit("-", 1)[0]
         row = self.co.person(person, t)
-        self.visit(person, {k for k, p in enumerate(self.pumps) if p.asset_id.rsplit("-", 1)[0] == unit}, t,
+        self.visit(person, {k for k, p in enumerate(self.pumps) if p.asset_id.rsplit("-", 1)[0] == unit and k != but}, t,
                    {x for x in ("mechanical", "electrical") if row and row[x] == "yes"}, hands_on=True)
 
     def operators(self, t):
@@ -330,14 +337,14 @@ class Core:
             return "runs already"
         if m.refused:
             return "refused before"
-        if self.standing.has(i, standing.STUCK):
+        if self.on("standing", t) and self.standing.has(i, standing.STUCK):
             self.refused(i, standing.STUCK, t, person, tested=True)
             return "refuses"
         m.starts += 1   # a start wears, also when it is a test
         self.standing.restart(i, standing.STUCK)
         if not load:
             return "starts"
-        if self.standing.has(i, standing.NO_LOAD):
+        if self.on("standing", t) and self.standing.has(i, standing.NO_LOAD):
             self.refused(i, standing.NO_LOAD, t, person, tested=True)
             return "does not carry its load"
         self.standing.restart(i, standing.NO_LOAD)
@@ -360,6 +367,58 @@ class Core:
                 urgent, ready = last["urgent"], t if last["urgent"] else t + delay if last["escalated"] else shift
                 assessed = (last["engineer"], last["reason"])
         rec["job"] = self.add_job(t, i, fault, spec["hours"], ready, who, spec["shows"], urgent, dict(i=i, rec=rec), assessed)
+
+    # checks the company orders
+    def order_checks(self, t):
+        """What falls due today joins the queue. One that still waits is not doubled."""
+        day = int(t // 24)
+        while self._order_day < day:
+            self._order_day += 1
+            d = self._order_day
+            hold = {name for name, _, _ in checks.at(self.co.ordered, 24.0 * d)}
+            for x in [x for x in self.jobs if "order" in x and x["order"][0] not in hold and x["person"] is None and x["begun"] is None]:
+                self.jobs.remove(x)
+            for name, r, asset in checks.due(self.co.ordered, d):
+                if any("order" in x and x["order"][0] == name and x["asset_id"] == asset for x in self.jobs):
+                    continue
+                i = next(i for i, m in enumerate(self.machines) if m.asset_id == asset)
+                ready = 24.0 * d + self.co.fact("day shift starts (hour)", 24.0 * d)
+                x = self.add_job(24.0 * d, i, checks.JOB, self.o["work"]["ordered_check_hours"][r["kind"]], ready, "the company", name)
+                x.update(order=(name, r), trade=r["trade"])
+
+    def goes(self, x, t, on, taken, left_today, travel):
+        """(who goes to an ordered check, who comes along), or None. Both of two named people, or neither."""
+        named = checks.split(x["order"][1]["who"])
+        free = lambda p: p in self.co.names(t) and p not in taken and not self.away(p, t) and not self.elsewhere(p, t)
+        if not on or left_today < travel + 0.5:
+            return None
+        if named:
+            return (named + [None])[:2] if all(free(p) for p in named) else None
+        can = [p for p in self.co.names(t, "tech", x["trade"]) if free(p)]
+        return [self.crew_rng.choice(can), None] if can else None
+
+    def carry_out(self, x, t):
+        """They are done. What they say goes to the company; what is true stays here."""
+        (name, r), i, who = x["order"], x["i"], [p for p in (x["person"], x["other"]) if p]
+        if r["kind"] in (checks.START, checks.LOAD):
+            said = {"runs already": "it was running", "refused before": "still out of service", "refuses": "it did not start", "starts": "it started",
+                    "carries its load": "it started and carried its load", "does not carry its load": "it started but could not carry its load",
+                    }[self.try_start(x["asset_id"], t, who[0], r["kind"] == checks.LOAD)]
+        elif r["kind"] == checks.FACT:
+            said = f"{r['question']}: {self.facts[x['asset_id'], r['question']]}"
+        else:
+            before = len(self.sights)
+            for p in who:
+                row = self.co.person(p, t)
+                self.visit(p, {i}, t, {k for k in ("mechanical", "electrical") if row[k] == "yes"}, hands_on=True)
+            told = dict.fromkeys(self.o["modes"][s["type"]]["sign"]["text"] for s in self.sights[before:] if s["what"] == "reported")
+            said = ", ".join(told) or "nothing noticed"
+        self.hours.append((t, x["spent"], checks.JOB))
+        self.ordered.append(dict(check=name, kind=r["kind"], asset_id=x["asset_id"], due_h=x["ready"], t=t, who=who, said=said, hours=x["spent"]))
+
+    def waiting_checks(self):
+        """What the company knows of the checks it has ordered and not heard about: [(check, asset, since)]."""
+        return [(x["order"][0], x["asset_id"], x["ready"]) for x in self.jobs if "order" in x]
 
     # step 4: parts
     def claim(self, x, part, t):
@@ -457,6 +516,16 @@ class Core:
         taken = {p for x in self.jobs for p in (x["person"], x["other"]) if p}
         left_today = self.co.fact("day shift ends (hour)", t) - t % 24
         for x in waiting:
+            if "order" in x:
+                travel = self.o["travel_hours"].get(x["asset_id"].split("-")[2], self.o["travel_hours"]["PL"])
+                if crew := self.goes(x, t, on, taken, left_today, travel):
+                    p, other = crew
+                    taken |= {q for q in crew if q}
+                    x.update(other=other, person=p, called_in=False, travel=travel, there=False)
+                    x["left"] = x["hours"] if x["left"] is None else x["left"]
+                    x["stints"].append([p, t, None, False])
+                    x["states"].append(("scheduled", t, p, "sent to check it"))
+                continue
             can = [p for p in self.co.names(t, "tech", x["trade"]) if p not in taken and not self.away(p, t) and self.skills.level[p][x["skill"]] > 0]
             travel = self.o["travel_hours"].get(x["asset_id"].split("-")[2], self.o["travel_hours"]["PL"])
             free = [p for p in can if on and not self.elsewhere(p, t) and left_today >= travel + 0.5]
@@ -482,7 +551,9 @@ class Core:
             x["states"].append(("scheduled", t, p, "called in" if x["called_in"] else "pulled from other work" if called else "free and has the trade"))
 
     def rate(self, person, x):
-        """How many normal hours this person gets done in an hour."""
+        """How many normal hours this person gets done in an hour. A check takes the same time for everybody."""
+        if "order" in x:
+            return 1.0
         w = self.o["people"]
         return self.people[person]["pace"] / (w["slowest"] - w["skill_saves"] * self.skills.level[person][x["skill"]])
 
@@ -507,7 +578,7 @@ class Core:
                 need = x["left"] / self.rate(p, x)
                 worked = min(time, need)
                 x["spent"] += worked * (2 if x["other"] else 1)
-                if self.on("learning", t):
+                if self.on("learning", t) and "order" not in x:
                     x["practice"] = [*x.get("practice", []), (p, x["other"], worked)]
                 x["left"] -= time * self.rate(p, x)
                 if x["left"] <= 1e-9:
@@ -525,6 +596,8 @@ class Core:
         elif x["kind"] == "check":
             self.hours.append((t, x["spent"], "check"))
             self.checks.append(dict(i=i, asset_id=x["asset_id"], told_h=x["told"], work_h=t, who=p, by=x["states"][0][2], hours=x["spent"]))
+        elif x["kind"] == checks.JOB:
+            self.carry_out(x, t)
         elif x["kind"] in self.o["standing"]["faults"]:
             rec, q = d["rec"], self.quality(x["kind"], t, (p, x["skill"]))
             self.machines[i].refused = False
@@ -547,7 +620,7 @@ class Core:
             for me, mate in ((lead, other), (other, lead)):
                 if me:
                     self.skills.practise(me, x["skill"], hours, t, beside=mate)
-        self.look_around(i, p, t)
+        self.look_around(i, p, t, but=i if "order" in x and x["order"][1]["kind"] == checks.LOOK else None)
 
     def trace(self, rec):
         """One defect from its first sign to its closed job: [(state, hour, who, why)]."""
@@ -596,6 +669,8 @@ class Core:
             if d["repair"] is not None and t >= d["repair"]:
                 self.close(d, t)
         self.preventive(t)
+        if self.on(3, t) and self.co.ordered:
+            self.order_checks(t)
         if self.on(3, t):
             self.dispatch(t)
         run = np.array([1.0 if p.running else self.idle for p in self.pumps])
@@ -641,7 +716,6 @@ class _Pump:
 
 def alone(seed, days, co=None, onto=None, step_h=24.0, n=None, fresh=False, starts_per_day=0, **kw):
     """The core without the waterworks, for long runs: duty pumps run all the time unless they have stopped."""
-    from . import assets
     rows = [r for r in assets.build() if r["level"] == "asset" and r["rotating"] == "yes"][:n]
     pumps, truth = [_Pump(r["asset_id"], r["asset_type"], r["duty"]) for r in rows], []
     c = Core(pumps, seed, truth, co=co, onto=onto, installed={r["asset_id"]: int(r["installed"]) for r in rows}, **kw)

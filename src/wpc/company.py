@@ -7,7 +7,7 @@ import csv
 import re
 from pathlib import Path
 
-from . import assets, register
+from . import assets, checks, register
 
 ROOT = Path(__file__).resolve().parent.parent.parent
 FACTS_FILE, CREW_FILE, SPARES_FILE = "org/how-we-work.csv", "org/crew.csv", "org/spares.csv"
@@ -120,7 +120,8 @@ def _table(root, file, header, key):
 
 
 class Company:
-    def __init__(self, facts, crew, spares=None, paired=None, entries=None):
+    def __init__(self, facts, crew, spares=None, paired=None, entries=None, ordered=None):
+        self.ordered = ordered or {}  # {check: {week: line}}: what the company sends people to look at
         self.entries, self._registers, self._start = entries or {}, {}, None  # {asset id: {week: line}}: what the company decided about its register
         self.paired = paired or {}  # {learner: {week: with whom, or nobody}}
         self.spares = spares or {}  # {part: {week: how many to keep on the shelf}}
@@ -170,6 +171,7 @@ class Company:
         out.update({f"spares {k}": {str(w): str(v) for w, v in ws.items()} for k, ws in self.spares.items()})
         out.update({f"pair {k}": {str(w): v for w, v in ws.items()} for k, ws in self.paired.items()})
         out.update({f"register {k}": {str(w): "; ".join(r[c] for c in register.HEADER[1:-2]) for w, r in ws.items()} for k, ws in self.entries.items()})
+        out.update({f"check {k}": {str(w): "; ".join(r[c] for c in checks.HEADER[1:-2]) for w, r in ws.items()} for k, ws in self.ordered.items()})
         return out
 
 
@@ -192,7 +194,7 @@ def entries(root, start=None):
 
 def load(root=ROOT):
     """The company's files, checked. Every problem is reported at once."""
-    paths = [Path(root) / FACTS_FILE, Path(root) / CREW_FILE, Path(root) / SPARES_FILE, Path(root) / PAIRS_FILE, Path(root) / register.FILE]
+    paths = [Path(root) / FACTS_FILE, Path(root) / CREW_FILE, Path(root) / SPARES_FILE, Path(root) / PAIRS_FILE, Path(root) / register.FILE, Path(root) / checks.FILE]
     key = tuple((str(p), p.stat().st_mtime_ns, p.stat().st_size) if p.is_file() else str(p) for p in paths)
     if key in _cache:
         return _cache[key]
@@ -233,11 +235,15 @@ def load(root=ROOT):
         bad += [f"{PAIRS_FILE}: {b}" for b in more]
     listed, more = entries(root)
     bad += more
+    ordered = {}
+    if paths[5].is_file():
+        ordered, more = _table(root, checks.FILE, checks.HEADER, "check")
+        bad += [f"{checks.FILE}: {b}" for b in more or checks.problems(ordered, root)]
     if not bad:
         co = Company({k: {w: r["value"] for w, r in ws.items()} for k, ws in raw.items()}, crew,
                      {k: {w: int(r["keep on the shelf"]) for w, r in ws.items()} for k, ws in spares.items()},
-                     {k: {w: r["with"] for w, r in ws.items()} for k, ws in paired.items()}, listed)
-        for w in sorted({w for t in (raw, crew, paired) for ws in t.values() for w in ws}):
+                     {k: {w: r["with"] for w, r in ws.items()} for k, ws in paired.items()}, listed, ordered)
+        for w in sorted({w for t in (raw, crew, paired, ordered) for ws in t.values() for w in ws}):
             h = 168.0 * (w - 1)
             for e in co.fact("on-call rota", h):
                 if e not in co.names(h):
@@ -248,6 +254,11 @@ def load(root=ROOT):
             both = [p for pair in co.pairs(h) for p in pair]
             bad += [f"{PAIRS_FILE}: {p} is in a pair in week {w} but is not a tech at work" for p in both if p not in co.names(h, "tech")]
             bad += [f"{PAIRS_FILE}: {p} is in two pairs in week {w}" for p in sorted({p for p in both if both.count(p) > 1})]
+            for name, _, r in checks.at(ordered, h):
+                there = {p: co.person(p, h) for p in checks.split(r["who"]) if p in co.names(h)}
+                bad += [f"{checks.FILE}: {name!r}: {p} is not at work in week {w}" for p in checks.split(r["who"]) if p not in there]
+                if there and not any(x[r["trade"]] == "yes" for x in there.values()):
+                    bad.append(f"{checks.FILE}: {name!r}: nobody who goes has the {r['trade']} trade in week {w}")
             for trade in ("mechanical", "electrical"):
                 if not co.people(h, "tech", trade):
                     bad.append(f"{CREW_FILE}: no {trade} tech in week {w}")

@@ -4,9 +4,9 @@ Acceptance: decisions/2026-12-20-kpi-acceptance.md. The gap between the two colu
 """
 from datetime import datetime
 
-from . import company, ontology, report, worklog
+from . import checks, company, ontology, report, worklog
 
-LABOUR_H = {"bearing": 6.0, "seal": 4.0, "winding": 10.0, "blockage": 2.0, "pm": 1.5, "check": 1.0, "stuck": 3.0, "no load": 5.0}
+LABOUR_H = {"bearing": 6.0, "seal": 4.0, "winding": 10.0, "blockage": 2.0, "pm": 1.5, "check": 1.0, "stuck": 3.0, "no load": 5.0, checks.JOB: 1.0}
 SPARES = {"bearing set": 4500.0, "seal kit": 2800.0, "motor": 38000.0, "none": 0.0, "grease": 150.0}
 
 
@@ -56,6 +56,11 @@ def asset_hours(co, lo, hours):
     return counts.pop() * hours if len(counts) == 1 else sum(k * x for k, x in parts)
 
 
+def ordered(row):
+    """Is the entry about a check the company ordered? Its own text says so."""
+    return row["fix"].startswith(checks.JOB + ": ")
+
+
 def _logged_h(row, start, field="time"):
     t = row[field]
     return float(t[:-1]) if t.endswith("h") else (datetime.fromisoformat(t) - start).total_seconds() / 3600
@@ -67,7 +72,7 @@ def match(rows, start, alarms):
     minute = lambda h: float(f"{int(h * 60 + 1e-6) / 60:.9f}")   # an alarm list shows whole minutes
     free, out = [(a, minute(h)) for a, h in alarms], []
     for r in sorted(rows, key=lambda r: _logged_h(r, start)):
-        if r["fix"] in PM_FIX | NOTHING_FOUND:
+        if r["fix"] in PM_FIX | NOTHING_FOUND or ordered(r):
             continue
         back = _logged_h(r, start, company.RUNNING) if r.get(company.RUNNING) else None
         before = [x for x in free if x[0] == r["asset_id"] and x[1] <= (_logged_h(r, start) if back is None else back)]
@@ -93,7 +98,7 @@ def from_log(rows, start, lo, hi, hours, co=None, alarms=()):
     A job belongs to the window its entry is dated in; hi=None takes every entry from lo on."""
     co = co or company.load()
     mine = [r for r in rows if lo <= _logged_h(r, start) and (hi is None or _logged_h(r, start) < hi)]
-    failures = sum(1 for r in mine if r["fix"] not in PM_FIX)
+    failures = sum(1 for r in mine if r["fix"] not in PM_FIX and not ordered(r))
     labour = sum(co.fact("hours booked per job", h) * co.fact("labour rate (SEK per hour)", h) for h in (_logged_h(r, start) for r in mine))
     spares = sum(SPARES.get(r["spares"], 0.0) for r in mine)
     timed = company.RUNNING in co.fact("log fields", lo + hours - 1e-6)

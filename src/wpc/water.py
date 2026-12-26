@@ -58,6 +58,16 @@ class Network:
         self.pumps = {p: k for k, r in links.items() for p in r["pumps"]}   # pump -> its station
         self.nominal = {p: links[k]["pump_m3h"] for p, k in self.pumps.items()}
 
+    def served(self, unit_of):
+        """{unit: the zone its pumps push water to}. unit_of = {pump: the unit it stands in}."""
+        out = {}
+        for p, k in self.pumps.items():
+            at = self.links[k]["to"]
+            while at not in self.zones:
+                at = next(r["to"] for r in self.links.values() if r["from"] == at)
+            out[unit_of[p]] = at
+        return out
+
     def with_leaks(self, pipes):
         """The same network with a hole half way along these pipes: each becomes two halves with a node between them."""
         if not pipes:
@@ -195,6 +205,10 @@ def dosing(substance, folder=ROOT / FOLDER, plant=None):
     return Dosing(fades, pumps)
 
 
+def short(data):
+    return hashlib.sha256(data).hexdigest()[:16]
+
+
 def fingerprint(root=ROOT, files=(NODES, LINKS), folder=FOLDER):
     """{file: short name for what is in it now}, for the package files that weeks have run with."""
     out = {}
@@ -202,7 +216,7 @@ def fingerprint(root=ROOT, files=(NODES, LINKS), folder=FOLDER):
         path = Path(root) / folder / name
         if not path.is_file():
             raise NetworkError(f"{path.relative_to(root)} is missing")
-        out[name] = hashlib.sha256(path.read_bytes()).hexdigest()[:16]
+        out[name] = short(path.read_bytes())
     return out
 
 

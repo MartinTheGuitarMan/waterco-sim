@@ -57,7 +57,7 @@ def load(c, days):
     base = int(start.timestamp())
     total, batch, t0 = 0, [], time.time()
     for asset, tags in by.items():
-        meas, tagkv = ("plant", "site=WC1") if asset == "WC1" else ("asset", f"asset_id={asset}")
+        meas, tagkv = ("plant", f"site={asset}") if asset == res.site else ("asset", f"asset_id={asset}")
         for i in range(len(t)):
             fields = ",".join(f"{k}={tags[k][i]:.6g}" for k in sorted(tags))
             batch.append(f"{meas},{tagkv} {fields} {base + int(round(t[i] * 3600))}")
@@ -117,7 +117,7 @@ def main():
     for d in (30, 90):
         if d > days:
             continue
-        want = hourly_sim(by["WC1"]["storage_pct"])[: d * 24]
+        want = hourly_sim(by[res.site]["storage_pct"])[: d * 24]
         got, qt = trend(c, "plant", "", "storage_pct", base, d)
         e, ng, nw = rel_err(got, want)
         print(f"3. storage_pct hourly means, {d} days: {ng}/{nw} windows, max rel error {e:.2e}, query {qt:.2f}s -> "

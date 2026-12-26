@@ -2,7 +2,7 @@
 import numpy as np
 import pytest
 
-from wpc import company, world
+from wpc import assets, company, world
 
 from .test_company import firm as files
 from .test_core import firm
@@ -14,7 +14,7 @@ def ran(**kw):
 
 
 def test_p2_todays_rule_leaves_the_standby_pumps_still():
-    standby = [a for a in ran() if next(r for r in world.assets.build() if r["asset_id"] == a)["duty"] == "standby"]
+    standby = [a for a in ran() if next(r for r in assets.build() if r["asset_id"] == a)["duty"] == "standby"]
     got = ran()
     assert standby and all(got[a] == 0 for a in standby)
 

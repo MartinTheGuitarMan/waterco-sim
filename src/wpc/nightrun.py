@@ -12,7 +12,7 @@ import sys
 from datetime import date, datetime, timedelta
 from pathlib import Path
 
-from . import changes, company, core, incidents, spend, grapevine, historian, kpi, oncall, ontology, package, pipes, report, status, water, world, worklog
+from . import approved, assets, changes, checks, company, core, incidents, spend, grapevine, historian, kpi, oncall, ontology, package, pipes, plant as real, report, standing, status, water, world, worklog
 
 SEED = 11
 START = datetime(2027, 1, 4)
@@ -119,9 +119,14 @@ def run_night(root, out, night_id, free=free_fraction, writer=None, min_free=MIN
         if late := company.rewrites(st.get("company"), co.table(), st["week"]):
             raise company.CompanyError("; ".join(late))
         live = lambda name: name in dated.weeks and dated.weeks[name] <= st["week"] + 1
-        plant = water.fingerprint(root, [f for name, files in world.PLANT_FILES.items() if live(name) for f in files])
+        plant = real.fingerprint(root)
+        plant |= water.fingerprint(root, [f for name, files in world.PLANT_FILES.items() if live(name) for f in files])
         if live("core-3-people"):
             plant[package.PEOPLE] = water.fingerprint(root, [package.PEOPLE], "")[package.PEOPLE]
+        if checks.asks_facts(co.ordered, 168.0 * st["week"]):
+            plant |= water.fingerprint(root, [checks.FACTS])
+        if approved.begun(co.approved, 168.0 * st["week"]):
+            plant |= water.fingerprint(root, [approved.GOODS])
         if late := [n for n, was in st.get("plant", {}).items() if plant.get(n) != was]:
             raise water.NetworkError(f"{', '.join(late)} changed, but sim week {st['week']} ran with it as it was. A change needs its own start week")
         f = free()
@@ -138,7 +143,8 @@ def run_night(root, out, night_id, free=free_fraction, writer=None, min_free=MIN
         res = world.run(seed=seed, start=START, hours=168 * (w + 1), step_min=5, repair_delay=oc, co=co, dated=dated, cast=cast,
                         net=net, dose=water.dosing("chlorine", root / water.FOLDER) if live(world.CHLORINE) else None,
                         mains=pipes.load(net, root / water.FOLDER) if live(world.PIPES) else None,
-                        people=ontology.people(root))
+                        people=ontology.people(root), stood=standing.load(root) if live(core.STEPS["standing"]) else None, facts=checks.facts(root) if co.ordered else None,
+                        goods=approved.goods(root) if co.approved else None)
         rows, sides = worklog.build_log(res, cast, seed)
         tmp = out / f".tmp-{w}"
         shutil.rmtree(tmp, ignore_errors=True)
@@ -215,7 +221,7 @@ def main(argv=None):
         writer = historian.influx_writer(c)
     try:
         r = run_night(a.root, a.out, a.night, writer=writer, copilot_factory=None if a.no_copilot else local_copilot)
-    except (changes.ChangeError, company.CompanyError, water.NetworkError, ontology.OntologyError) as e:
+    except (changes.ChangeError, company.CompanyError, water.NetworkError, ontology.OntologyError, assets.ListError) as e:
         print(json.dumps(dict(ran=False, reason=f"the night is refused: {e}")))
         return 1
     print(json.dumps(r))

@@ -245,6 +245,11 @@ A note, not a plan (owner, 2026-12-23). Nothing here starts before the core is d
   - Both open onto the "one window" in `docs/architecture.md`, so they show only what the company can see. The hidden side never goes through, however nicely someone asks.
   - Both sit outside the core. The sim still runs without them, and without a model.
   - Suggested order, not decided: the queue, then the one window, then an MCP server that can only read. Decisions through the door come when the sim can act on them.
+- **Later: the same three for every company, not only WaterCo** (owner's idea, 2026-12-26). The Matrix provides the form, the company's package fills it.
+  - **A website for the company:** what it shows the world, such as who they are, water quality and planned stops. It says what the company believes, so it can be proudly wrong.
+  - **MCP:** the door for AI assistants, as above.
+  - **Skill files (`SKILL.md`):** the manual for those assistants. One for how to run a week in the Matrix, and one per method (see "Methods as skills" below).
+  - **`/new_company`:** a skill that asks a few questions, writes the company's file and tables, and starts it. It rests on "a company is a file" and on the almost empty file named there as a later item.
 - **Sound before graphics.** Pump sounds made from the sim's own vibration values, so a pump that is not right can be heard and not just read about.
 - **Missing today:** decisions are turned into files by hand, the sim cannot act on them, and setup takes a night host and a terminal. Theirs should be a link.
 - **Working name for the platform: Maintenance Matrix** (owner, 2026-12-23). Someday, not now; nothing is renamed. Not "AI driven": the physics drives it and the AI plays the people.

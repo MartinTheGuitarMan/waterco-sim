@@ -120,13 +120,13 @@ def _table(tmp_path, rows):
 
 
 SEED_ROWS = [(l.split(",")[0], l.split(",")[1], l.split(",")[2]) for l in
-             (assets.CRITICALITY_FILE.read_text().strip().splitlines()[1:])]
+             ((assets.package.ROOT / assets.CRITICALITY).read_text().strip().splitlines()[1:])]
 
 
 def test_table_gives_the_committed_register():
     import csv, io
     rows = assets.build()
-    committed = list(csv.DictReader(open(assets.CRITICALITY_FILE.parent / "assets.csv", newline="")))
+    committed = list(csv.DictReader(open((assets.package.ROOT / assets.CRITICALITY).parent / "assets.csv", newline="")))
     assert [(r["asset_id"], r["criticality"]) for r in rows] == [(r["asset_id"], r["criticality"]) for r in committed]
 
 

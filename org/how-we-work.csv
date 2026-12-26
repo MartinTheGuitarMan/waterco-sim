@@ -21,3 +21,4 @@ which pump runs,running first; fewest hours,1,a pump that runs keeps running unt
 days between pump swaps,0,1,0 means no planned swap
 backwash starts (hour),0; 12,1,
 backwash length (hours),0.34,1,
+log fields,entry_id; asset_id; symptom; cause; fix; time; spares; running again,8,the tech writes when the pump is running again

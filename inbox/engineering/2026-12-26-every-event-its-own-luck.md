@@ -1,6 +1,6 @@
 status: ready
 kind: sim
-needs: docs/architecture.md, docs/design/matrix-core-v2.md, decisions/2026-12-22-dated-changes-acceptance.md, inbox/engineering/2026-12-23-company-register.md
+needs: docs/architecture.md, docs/design/matrix-core-v2.md, decisions/2026-12-22-dated-changes-acceptance.md, inbox/engineering/2026-12-25-waterco-out-of-the-code.md
 
 # Every event its own luck
 
@@ -70,6 +70,5 @@ The checks, with their numbers, are in `decisions/every-event-its-own-luck-accep
 - Not started before the test suite on `main` is green.
 
 ## Place in the queue
-**Second: after the company register, before `2026-12-25-a-standby-can-fail.md`.** Every new kind of event built on shared dice has to be moved over later, and each week that runs is one more week on the old ones.
-The queue goes by file name and by what an item needs. So three items get this one in their `needs` line: `2026-12-25-a-standby-can-fail.md`, `2026-12-25-approved-jobs-take-time.md` and `2026-12-25-waterco-out-of-the-code.md`.
-The last is a pure move and does not depend on it, but would otherwise come first and push the physics back. That happens in the same commit that sets this item to `ready`, not before: a ready item that waits for a draft is stuck.
+**After the five orders whose pull requests are open (#44 to #48), before `2026-12-26-a-company-is-a-file.md`,** which now waits for this one. Those five were built while this was being written, so an earlier version of this section, which put it before the standby pumps, was out of date.
+What they brought already follows the pattern: standing still has dice per machine (`standing.py`), and approved jobs name each draw (`approved.py`). Two spots to take along: who does an ordered check (`crew_rng` in `core.py`), and the vague entry about a machine the register lacks, which goes by entry number (`worklog.py`).

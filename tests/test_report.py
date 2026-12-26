@@ -4,6 +4,8 @@ from pathlib import Path
 
 from wpc import company, report, world, worklog
 
+from .test_company import firm
+
 from . import where
 
 CAST = worklog.load_cast()
@@ -82,10 +84,8 @@ def test_reminders(tmp_path):
     assert report.reminders(1, 0, 0, True) == [report.T3[0]]
     steps = [report.reminders(9, 0, 9, False, skipped3=k)[0] for k in range(6)]
     assert len(set(steps[:4])) == 4 and steps[4] == steps[5] == steps[3]
-    (tmp_path / "org").mkdir()
-    for f in (where.FACTS, where.CREW, where.SPARES):
-        (tmp_path / f).write_text((ROOT / f).read_text().replace("tier 3 meetings,2,", "tier 3 meetings,5,"))
-    assert report.reminders(2, 0, 0, False, co=company.load(tmp_path)) == []
+    root = firm(tmp_path, ("tier 3 meetings,2,", "tier 3 meetings,5,"))
+    assert report.reminders(2, 0, 0, False, co=company.load(root)) == []
 
 
 def test_inbox_flag_and_config_in_the_report(tmp_path):

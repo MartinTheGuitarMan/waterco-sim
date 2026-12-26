@@ -178,10 +178,10 @@ def test_8_not_in_what_leaves_the_night_host(tmp_path):
     assert "standing" not in json.dumps(reportspush.sim_state(tmp_path, ROOT))
 
 
-@pytest.mark.parametrize("week,was", [(3, "ceea4a9eec0c1c17"), (6, "de92c74479f8cd66"), (7, "90725f8a25fad9c3")])
+@pytest.mark.parametrize("week,was", [(3, "be54950f6dd66386"), (6, "3e34699d35eb9d6f"), (7, "dddeb377e124d5fc")])   # replay.fingerprint, taken before the standbys were built
 def test_9_finished_weeks_stay(week, was):
     assert changes.load().weeks["core-6-standing"] >= 9
-    assert replay.digest(11, week).startswith(was)
+    assert replay.fingerprint(replay.life(11, week)).startswith(was)
 
 
 def test_9_a_changed_file_is_refused_once_a_week_has_run_with_it(tmp_path):

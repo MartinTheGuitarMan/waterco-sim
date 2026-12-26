@@ -95,7 +95,7 @@ def test_trust_is_respected():
 
 def test_changing_the_cast_file_changes_behaviour(tmp_path):
     f = tmp_path / "c.md"
-    f.write_text((ORG / "characters.md").read_text().replace("log_quality 0.3 (writes", "log_quality 0.99 (writes"))
+    f.write_text(company.load().side.path("who they are").read_text().replace("log_quality 0.3 (writes", "log_quality 0.99 (writes"))
     cast = worklog.load_cast(f)
     assert cast["Leif"]["log_quality"] == 0.99
     base, _ = many("Leif")

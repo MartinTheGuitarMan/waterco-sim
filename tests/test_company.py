@@ -11,16 +11,15 @@ import pytest
 from wpc import company, nightrun, oncall, package, world, worklog
 
 from . import where
+from .frozen import copy_package
 
 ROOT = Path(__file__).resolve().parent.parent
 CAST = worklog.load_cast()
 
 
 def firm(tmp_path, *swaps, add="", crew=""):
-    """A copy of the company's files with lines changed or added."""
-    for f in ("org", "decisions", "hidden"):
-        shutil.copytree(ROOT / f, tmp_path / f, dirs_exist_ok=True)
-    shutil.copy(ROOT / package.DEFAULT, tmp_path)
+    """A copy of the frozen company's files with lines changed or added."""
+    copy_package(tmp_path)
     p, c = tmp_path / where.FACTS, tmp_path / where.CREW
     text = p.read_text()
     for a, b in swaps:
@@ -32,7 +31,7 @@ def firm(tmp_path, *swaps, add="", crew=""):
 
 
 def bare():
-    """WaterCo without any entries in its register, whatever it has decided by now."""
+    """The company without any entries in its register."""
     co = copy.copy(company.load())
     co.entries, co._registers = {}, {}
     return co
@@ -122,7 +121,7 @@ ALLOWED = set()
 
 def test_7_no_cast_name_in_the_code():
     text = (ROOT / "org/characters.md").read_text()
-    names = set(company.load().crew) | {n.split()[0] for n in re.findall(r"^\| ([A-ZÅÄÖ]\S+ \S+) \|", text, re.M)}
+    names = set(company.load(ROOT).crew) | {n.split()[0] for n in re.findall(r"^\| ([A-ZÅÄÖ]\S+ \S+) \|", text, re.M)}
     assert len(names) > 15
     found = set()
     for p in (ROOT / "src/wpc").glob("*.py"):

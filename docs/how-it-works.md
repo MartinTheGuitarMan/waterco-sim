@@ -64,7 +64,7 @@ structure, built on TPM, is in [`org/meetings.md`](../org/meetings.md).
 
 Chapters with gates, not dates. Each chapter must move at least one Smart Maintenance dimension, and none may fall behind.
 
-1. **Baseline** (now): a maintenance log, MTTR, MTBF, total maintenance cost.
+1. **Baseline** (now): a maintenance log, MTTR (from the alarm to the time a tech wrote, once the log has that column), MTBF, total maintenance cost.
 2. **Measure what matters:** a production target, specific energy (kWh/m³), losses per asset.
 3. **Condition monitoring:** criticality analysis first, then the right technique per failure mode. Gate: the first failure caught early, with evidence.
 4. **Data products and governance:** a master asset register, naming, ownership.

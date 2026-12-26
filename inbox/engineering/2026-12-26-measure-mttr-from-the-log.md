@@ -1,4 +1,4 @@
-status: draft
+status: done
 kind: sim
 needs: decisions/2026-12-26-mttr.md, decisions/2026-12-20-kpi-acceptance.md
 

@@ -5,19 +5,23 @@ fault waits for repair; above the mandate the job waits for the owner and an inb
 """
 import random
 
-from . import assets, changes, company, kpi, world, worklog
+from . import changes, company, kpi, world, worklog
 
 FYI = 0.05
 SAFETY_RULE = "oncall-safety"  # its start week is in decisions/dated-changes.csv
-_ROWS = assets.build()
-CLASS_A = {r["asset_id"]: r["asset_type"] for r in _ROWS if r["level"] == "asset" and r["criticality"] == "A"}
 CAN_WAIT = "a tripped pump at night waits for the morning if a standby runs"  # an on-call habit in org/crew.csv
-STANDBY = {r["asset_id"]: any(o["duty"] == "standby" and o["parent_id"] == r["parent_id"] for o in _ROWS)
-           for r in _ROWS if r["level"] == "asset"}
 
 
 def is_safety(asset_id, hour, co):
-    return CLASS_A.get(asset_id) in co.fact("safety asset types", hour)
+    """By the class and type the company's register gives now, right or wrong. Not listed: no class."""
+    r = co.register(hour).get(asset_id)
+    return r is not None and r["criticality"] == "A" and r["asset_type"] in co.fact("safety asset types", hour)
+
+
+def has_standby(asset_id, hour, co):
+    """Does the register show a standby in the same place?"""
+    listed = co.register(hour)
+    return asset_id in listed and any(o["duty"] == "standby" and o["parent_id"] == listed[asset_id]["parent_id"] for o in listed.values())
 
 
 class OnCall:
@@ -52,7 +56,7 @@ class OnCall:
             action = "status quo; inbox item for the owner"
             reason = f"the spare costs {spares:,.0f} SEK, above the {mandate:,.0f} SEK mandate"
             delay = base + 24 + self.rng.uniform(0, 24)
-        elif trips and patient and night and STANDBY.get(asset_id):
+        elif trips and patient and night and has_standby(asset_id, t_fail, co):
             action = "run on the standby pump, call in a tech in the morning"
             reason = "a tripped pump at night with a standby behind it can wait for the day shift"
             delay = company.wait_for_day_shift(t_fail, co) + self.rng.uniform(2, 6)

@@ -91,12 +91,12 @@ def test_4c_the_company_sees_the_promise_only(tmp_path):
 def test_4d_a_new_level_applies_from_its_week(tmp_path):
     more = company.load(files(tmp_path))
     levels = {**more.spares, "seal kit": {1: 3, 10: 8}}
-    a, b = alone(5, 200), alone(5, 200, co=company.Company(more.facts, more.crew, levels))
+    a, b = alone(5, 200), alone(5, 200, co=company.Company(more.facts, more.crew, levels, more.paired, more.entries))
     before = lambda c: [(o["part"], o["ordered"]) for o in sorted(c.orders + c.delivered, key=lambda o: o["ordered"]) if o["ordered"] < 168 * 9]
     assert before(a) == before(b)
     assert sum(o["part"] == "seal kit" and 168 * 9 <= o["ordered"] < 168 * 9 + 1 for o in b.orders + b.delivered) >= 5
-    assert company.rewrites(more.table(), company.Company(more.facts, more.crew, levels).table(), 9) == []
-    assert "spares seal kit would change in week 10" in company.rewrites(more.table(), company.Company(more.facts, more.crew, levels).table(), 10)[0]
+    assert company.rewrites(more.table(), company.Company(more.facts, more.crew, levels, more.paired, more.entries).table(), 9) == []
+    assert "spares seal kit would change in week 10" in company.rewrites(more.table(), company.Company(more.facts, more.crew, levels, more.paired, more.entries).table(), 10)[0]
 
 
 def test_14_parts_need_their_links(tmp_path):

@@ -5,7 +5,7 @@ import pytest
 
 from wpc import changes, company, nightrun, oncall, replay, report, world, worklog
 
-from .test_company import firm
+from .test_company import bare, firm
 
 ROOT = Path(__file__).resolve().parent.parent
 CAST = worklog.load_cast()
@@ -30,7 +30,7 @@ def outside(res, sides):
 def test_1_2_3_over_20_seeds(part):
     sofa = moved = same = 0
     for seed in range(part * 5, part * 5 + 5):
-        res = life(seed)
+        res = life(seed, co=bare())   # with a pump off the register, a later entry may name another one
         rows, sides = worklog.build_log(res, CAST, seed)
         res.write_from = float("inf")   # the same life, written the old way
         old_rows, old = worklog.build_log(res, CAST, seed)

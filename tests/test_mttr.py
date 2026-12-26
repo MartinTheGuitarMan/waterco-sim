@@ -23,7 +23,7 @@ HOURS = 24 * 120
 def firm(tmp, week=None):
     """WaterCo's files, with the new column from a sim week on."""
     shutil.copytree(ROOT / "org", tmp / "org", dirs_exist_ok=True)
-    shutil.copytree(ROOT / "decisions", tmp / "decisions", dirs_exist_ok=True)
+    (tmp / "org/register.csv").unlink(missing_ok=True)   # these tests are about the time field, not about what is on the list
     p = tmp / company.FACTS_FILE
     lines = [x for x in p.read_text().splitlines() if not (x.startswith("log fields") and company.RUNNING in x)]
     if week == 1:

@@ -112,7 +112,8 @@ def test_3_faults_do_not_care(tmp_path):
             assert "pump 1" not in r["symptom"]
             kinds += r["symptom"].endswith("on high-lift pump")
         k, k0 = kpi.compute(b, rows, sides), kpi.compute(a, rows0, sides0)
-        assert kpi.check_inputs(b, rows, sides) == [] and any("no such failure" in p for p in kpi.check_inputs(a, rows, sides))   # wrong for a reason, or just wrong
+        wrong = [s for s in sides if s["asset_id"] == PUMP and s["kind"] == "corrective"]
+        assert kpi.check_inputs(b, rows, sides) == [] and len(kpi.check_inputs(a, rows, sides)) == len(wrong)   # wrong for a reason, or just wrong
         for x in ("mtbf_h", "mttr_truth_h", "mtbf_asset_h", "cost_truth", "failures", "trips", "assets"):
             assert k[x] == k0[x], x
     assert picked > 5 and kinds

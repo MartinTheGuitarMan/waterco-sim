@@ -12,7 +12,7 @@ from . import package
 
 # every rule the Matrix can start later than week 1
 RULES = ("oncall-safety", "core-1-ageing", "core-2-noticing", "core-3-people", "core-4-parts", "core-5-causes", "core-1-starts", "water-1-stations", "water-2-chlorine",
-         "water-3-pipes", "skills-1-learning", "log-1-at-work", "core-6-standing")
+         "water-3-pipes", "skills-1-learning", "log-1-at-work", "core-6-standing", "log-2-signed")
 HEADER = ["name", "week", "decision"]
 
 

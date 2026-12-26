@@ -11,6 +11,7 @@ import numpy as np
 
 from . import approved, checks, company, walkdown
 
+SIGNED = "log-2-signed"   # from its week, a log entry shows a name only if the writer chose to sign
 T3 = ["Tier 3 due. Agenda in `inbox/`.",
       "Tier 3 is still due. {engineers[0]} has added two items to the agenda.",
       "Tier 3 is overdue. {all_engineers} ask for ten minutes this week.",
@@ -102,7 +103,8 @@ def walkdown_note(week, root):
     return "Asset walkdown under way, report in week 3." if n <= 3 else "Asset walkdown under way, report outstanding."
 
 
-def render(f, start, rem, lint, decisions=None, spend_line=None, note=None):
+def render(f, start, rem, lint, decisions=None, spend_line=None, note=None, signed=None):
+    """signed = who puts their name on a log entry; None: every entry has the writer's name, as before the rule."""
     iso = lambda h: (start + timedelta(hours=h)).isoformat(timespec="minutes")
     L = [f"# Shift report, sim week {f['week'] + 1}", "",
          f"{iso(f['lo'])[:10]} to {iso(f['hi'] - 1)[:10]}", ""]
@@ -138,7 +140,7 @@ def render(f, start, rem, lint, decisions=None, spend_line=None, note=None):
     L += ["", f"## Maintenance log, entries written this week: {len(f['logged'])}"]
     for r, s in f["logged"]:
         parts = [r[k] for k in ("symptom", "cause", "fix", "spares") if r[k]]
-        L.append(f"- {r['entry_id']} {r['asset_id']} ({s['author']}, {r['time']}): " + "; ".join(parts))
+        L.append(f"- {r['entry_id']} {r['asset_id']} ({s['author'] + ', ' if signed is None or s['author'] in signed else ''}{r['time']}): " + "; ".join(parts))
     if not f["logged"]:
         L.append("- none")
     L += ["", "## On-call decisions", render_decisions(decisions or [], start)]
@@ -173,12 +175,12 @@ def verify(text, f):
 
 
 def write_weekly(res, rows, sides, week, outdir, root, chapter=1, last_t3=0, last_t4=0, skipped3=0, skipped4=0,
-                 decisions=None, extra_inbox=None, spend_line=None, notes=()):
+                 decisions=None, extra_inbox=None, spend_line=None, notes=(), signed=None):
     f = facts(res, rows, sides, week)
     above = inbox_above_mandate(Path(root) / "inbox") or (extra_inbox is not None and inbox_above_mandate(extra_inbox))
     mine = [d for d in (decisions or []) if f["lo"] <= d["hour"] < f["hi"]]
     text = render(f, res.start, reminders(week, last_t3, last_t4, above, skipped3, skipped4, res.company), lint_docs(root, chapter), mine, spend_line,
-                  "\n\n".join(x for x in (walkdown_note(week, root), *notes) if x))
+                  "\n\n".join(x for x in (walkdown_note(week, root), *notes) if x), signed)
     start = res.start + timedelta(hours=f["lo"])
     iso = start.isocalendar()
     path = Path(outdir) / f"{iso[0]}-W{iso[1]:02d}.md"

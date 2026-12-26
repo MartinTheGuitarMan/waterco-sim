@@ -154,7 +154,7 @@ def run_night(where, out, night_id, free=free_fraction, writer=None, min_free=MI
         try:
             path, facts = report.write_weekly(res, rows, sides, w, tmp / "reports" / "weekly", root, chapter,
                                               st["last_t3"], st["last_t4"], st["skipped3"], st["skipped4"],
-                                              decisions=oc.decisions, notes=[core.note(dated, w)], extra_inbox=tmp_in(out, tmp, w, oc),
+                                              decisions=oc.decisions, notes=[core.note(dated, w)], signed=co.signs(168.0 * w) if live(report.SIGNED) else None, extra_inbox=tmp_in(out, tmp, w, oc),
                                               spend_line=spend.Ledger(Path(out) / "spend.jsonl").summary(datetime.now()))
             gv, _ = grapevine.write_week(res, sides, cast, w, seed, tmp / "reports" / "grapevine")
             k = kpi.compute(res, rows, sides, 168.0 * w, 168.0 * (w + 1))

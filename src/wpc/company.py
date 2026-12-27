@@ -87,6 +87,9 @@ KINDS = {
     "which pump runs": _pump_rule, "days between pump swaps": _number(0, whole=True),
     "backwash starts (hour)": _hours, "backwash length (hours)": _number(0, 24),
 }
+OPTIONAL = {"signs their log entries": _names}   # the company writes these when it decides them
+NOBODY = "nobody"
+KINDS_ALL = {**KINDS, **OPTIONAL}
 ROLES = ("engineer", "tech", "operator", "CEO", "left")
 
 
@@ -126,7 +129,7 @@ class Company:
         self.paired = paired or {}  # {learner: {week: with whom, or nobody}}
         self.spares = spares or {}  # {part: {week: how many to keep on the shelf}}
         self.facts, self.crew = facts, crew  # {fact: {week: text}}, {person: {week: row}}
-        self._read = {k: {w: KINDS[k](v) for w, v in ws.items()} for k, ws in facts.items()}
+        self._read = {k: {w: KINDS_ALL[k](v) for w, v in ws.items()} for k, ws in facts.items()}
 
     @staticmethod
     def _at(weeks, hour):
@@ -147,6 +150,10 @@ class Company:
 
     def person(self, name, hour=0.0):
         return self._at(self.crew[name], hour)
+
+    def signs(self, hour=0.0):
+        """Who has chosen to put their name on what they write in the log."""
+        return [p for p in self._at(self._read.get("signs their log entries", {}), hour) or () if p != NOBODY]
 
     def keep(self, part, hour=0.0):
         """How many of a part the company keeps on the shelf."""
@@ -216,16 +223,16 @@ def load(where=None):
     for name in sorted(set(KINDS) - set(raw)):
         bad.append(f"{FACTS}: {name!r} is missing")
     for name, weeks in raw.items():
-        if name not in KINDS:
+        if name not in KINDS_ALL:
             bad.append(f"{FACTS}: the sim does not know the fact {name!r}")
             continue
-        if 1 not in weeks:
+        if 1 not in weeks and name in KINDS:
             bad.append(f"{FACTS}: {name!r} has no value for week 1")
         for w, r in weeks.items():
             try:
-                KINDS[name](r["value"])
+                KINDS_ALL[name](r["value"])
             except ValueError:
-                bad.append(f"{FACTS}: {name!r} from week {w} must be {KINDS[name].wants}, got {r['value']!r}")
+                bad.append(f"{FACTS}: {name!r} from week {w} must be {KINDS_ALL[name].wants}, got {r['value']!r}")
     crew, more = _table(side.path("crew"), CREW, CREW_HEADER, "person")
     bad += [f"{CREW}: {b}" for b in more]
     for name, weeks in crew.items():
@@ -267,6 +274,7 @@ def load(where=None):
             for e in co.fact("on-call rota", h):
                 if e not in co.names(h):
                     bad.append(f"{FACTS}: {e} is on the on-call rota in week {w} but not at work in {CREW}")
+            bad += [f"{FACTS}: {p} signs in week {w} but is not at work in {CREW}" for p in co.signs(h) if p not in co.names(h)]
             for _, e in co.fact("operator rounds (hour and who)", h):
                 if e not in co.names(h, "operator"):
                     bad.append(f"{FACTS}: {e} walks a round in week {w} but is not an operator in {CREW}")

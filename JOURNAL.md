@@ -515,3 +515,11 @@ TLDR: `waterco.yaml` now names WaterCo and points to its tables, and the Matrix 
 **Read honestly.** The front door is new, the house is the same: one kind of company, and Kalla's people and ways of working are borrowed from WaterCo. The company is known by its name alone, so a company that changes its name must say so in the night's memory too.
 **Needs the owner.** PyYAML must be put on the night host before this is merged. Without it the host's update notices that the new code cannot start, goes back to the old code and runs the night on that. Nothing breaks, but no later merge or decision reaches the night until it is there.
 **Decision.** The log you can read is next.
+
+
+## 2026-12-26: a maintenance log you can read (build session)
+TLDR: The dashboard gets `log.html`, where the whole maintenance log can be searched and every pump has its history, because until now one had to read every weekly report to find out what was done to one pump; a name shows only when the writer chose to sign.
+**Built.** `logpage.py` builds the page from the published weekly reports and the asset register. Two pictures: which pumps come back, and planned work against repairs, week by week. Search and filters for pump, station and dates, and an address for each pump. The weekly report follows the same rule about names from sim week 9 (`log-2-signed`). Checks first, in `decisions/log-reader-acceptance.md`.
+**Result.** The 31 entries of sim weeks 1 to 6 are on the page, once each. Tried in Chrome at 390 and 1280 px: nothing is wider than the screen, and 1,000 entries are searched in well under a tenth of a second. Without JavaScript everything can still be read, and the front page still has no script.
+**Read honestly.** What kind of entry it is comes from the words, and the words are few and fixed today. When people write more freely, a PM described in another way would be counted as a repair. An ordered check counts as planned work, also when it finds something. Entries are counted in the week they were written, not the week the work was done.
+**Decision.** Nobody signs until WaterCo says so. That is the company's fact to write.

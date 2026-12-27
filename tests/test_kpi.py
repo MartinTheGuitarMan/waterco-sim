@@ -73,9 +73,9 @@ def test_none_not_errors():
     k = kpi.compute(res, rows, sides)
     assert all(v is not None for v in k["mtbf_asset_h"].values())
     counts = {}
-    for r, s in zip(rows, sides):
+    for s in sides:
         if s["kind"] == "corrective":
-            counts[r["asset_id"]] = counts.get(r["asset_id"], 0) + 1
+            counts[s["asset_id"]] = counts.get(s["asset_id"], 0) + 1
     assert set(k["mtbf_asset_h"]) == {a for a, n in counts.items() if n >= 2}
 
 
@@ -116,6 +116,6 @@ def test_planted_bad_inputs_are_caught():
     e["repair_h"] = e["fail_h"] - 5
     assert any("before the trip" in p for p in kpi.check_inputs(bad, rows, sides))
     rows2 = copy.deepcopy(rows)
-    i = next(i for i, s in enumerate(sides) if s["kind"] == "corrective")
+    i = next(i for i, s in enumerate(sides) if s["kind"] == "corrective" and s["asset_id"] == rows[i]["asset_id"])
     rows2[i]["asset_id"] = "WC1-PL-IN-RWP03" if rows2[i]["asset_id"] != "WC1-PL-IN-RWP03" else "WC1-PL-IN-RWP02"
     assert any("no such failure" in p for p in kpi.check_inputs(res, rows2, sides))

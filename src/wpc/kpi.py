@@ -4,7 +4,7 @@ Acceptance: decisions/2026-12-20-kpi-acceptance.md. The gap between the two colu
 """
 from datetime import datetime
 
-from . import assets, company, ontology, report, worklog
+from . import company, ontology, report, worklog
 
 LABOUR_H = {"bearing": 6.0, "seal": 4.0, "winding": 10.0, "blockage": 2.0, "pm": 1.5, "check": 1.0}
 SPARES = {"bearing set": 4500.0, "seal kit": 2800.0, "motor": 38000.0, "none": 0.0, "grease": 150.0}
@@ -23,7 +23,9 @@ def check_inputs(res, rows, sides):
     for r, s in zip(rows, sides):
         if s["kind"] == "corrective":
             ev = res.truth[s["event_idx"]] if 0 <= s["event_idx"] < len(res.truth) else None
-            if ev is None or ev["asset_id"] != r["asset_id"]:
+            listed = res.company.register(s["logged_h"])
+            forced = ev is not None and ev["asset_id"] not in listed and r["asset_id"] in listed   # the machine is not on the register, so they named another
+            if ev is None or (ev["asset_id"] != r["asset_id"] and not forced):
                 bad.append(f"{r['entry_id']}: log entry for an asset with no such failure")
     return bad
 
@@ -40,6 +42,18 @@ NO_MTTR = "not measurable from the log yet (one time field)"
 NO_STOP = "no stop measured"
 PM_FIX = {"PM done", worklog.KNOW["pm"]["fix"]}
 NOTHING_FOUND = {"nothing found", worklog.KNOW["check"]["fix"]}
+
+
+def asset_hours(co, lo, hours):
+    """Rotating assets on the company's register times hours, each week with its own number."""
+    n = lambda h: sum(1 for r in co.register(h).values() if r["level"] == "asset" and r["rotating"] == "yes")
+    parts, h = [], lo
+    while h < lo + hours:
+        end = min(168.0 * (h // 168 + 1), lo + hours)
+        parts.append((n(h), end - h))
+        h = end
+    counts = {k for k, _ in parts}
+    return counts.pop() * hours if len(counts) == 1 else sum(k * x for k, x in parts)
 
 
 def _logged_h(row, start, field="time"):
@@ -80,11 +94,10 @@ def from_log(rows, start, lo, hi, hours, co=None, alarms=()):
     co = co or company.load()
     mine = [r for r in rows if lo <= _logged_h(r, start) and (hi is None or _logged_h(r, start) < hi)]
     failures = sum(1 for r in mine if r["fix"] not in PM_FIX)
-    n_assets = sum(1 for r in assets.build() if r["level"] == "asset" and r["rotating"] == "yes")
     labour = sum(co.fact("hours booked per job", h) * co.fact("labour rate (SEK per hour)", h) for h in (_logged_h(r, start) for r in mine))
     spares = sum(SPARES.get(r["spares"], 0.0) for r in mine)
     timed = company.RUNNING in co.fact("log fields", lo + hours - 1e-6)
-    return dict(**(mttr(rows, start, lo, lo + hours if hi is None else hi, alarms) if timed else {}), jobs_log=len(mine), failures_log=failures, mtbf_log_h=(n_assets * hours / failures) if failures else None,
+    return dict(**(mttr(rows, start, lo, lo + hours if hi is None else hi, alarms) if timed else {}), jobs_log=len(mine), failures_log=failures, mtbf_log_h=(asset_hours(co, lo, hours) / failures) if failures else None,
                 labour_log=labour, spares_log=spares, cost_log=labour + spares,
                 spares_recorded=(sum(1 for r in mine if r["spares"]) / len(mine)) if mine else None)
 
@@ -104,7 +117,7 @@ def compute(res, rows, sides, lo=0.0, hi=None):
     for r, s, e in corr:
         if e.get("early"):
             continue
-        per.setdefault(r["asset_id"], []).append(s["work_h"])
+        per.setdefault(e["asset_id"], []).append(s["work_h"])
     per_asset = {a: (hi - lo) / len(v) for a, v in per.items() if len(v) >= 2}
     trips = [(s, e) for r, s, e in corr if e["fail_h"] is not None]
     mttr_t = sum(e["repair_h"] - e["fail_h"] for s, e in trips) / len(trips) if trips else None

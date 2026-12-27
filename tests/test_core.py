@@ -249,5 +249,5 @@ def test_16_the_log_holds_only_what_somebody_did():
     assert core.worklog.validate_timing(sides) == []
     ends = {(e["asset_id"], e["repair_h"]) for e in res.truth} | {(p["asset_id"], p["work_h"]) for p in res.pms} | {(c["asset_id"], c["work_h"]) for c in res.checks}
     first = res.core_from
-    assert all((r["asset_id"], s["work_h"]) in ends for r, s in zip(rows, sides) if s["work_h"] >= first)
+    assert all((s["asset_id"], s["work_h"]) in ends for s in sides if s["work_h"] >= first)
     assert any(s["kind"] == "check" for s in sides) or not res.checks

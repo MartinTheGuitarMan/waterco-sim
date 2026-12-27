@@ -1,4 +1,4 @@
-status: ready
+status: done
 kind: sim
 needs: decisions/2026-12-21-walkdown.md, decisions/2026-12-21-plant-switches.md, decisions/company-facts-acceptance.md, decisions/2026-12-22-dated-changes-acceptance.md, docs/architecture.md, inbox/engineering/2026-12-23-failures-reach-the-water-c-pipes.md
 

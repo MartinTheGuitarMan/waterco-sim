@@ -1,6 +1,6 @@
 status: ready
 kind: sim
-needs: docs/architecture.md, inbox/engineering/2026-12-25-waterco-out-of-the-code.md
+needs: docs/architecture.md, inbox/engineering/2026-12-25-waterco-out-of-the-code.md, inbox/engineering/2026-12-26-every-event-its-own-luck.md
 
 # A company is a file
 

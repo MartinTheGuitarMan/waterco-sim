@@ -1,6 +1,6 @@
 status: ready
 kind: sim
-needs: decisions/2026-12-26-readable-log.md, docs/dashboard-design.md
+needs: decisions/2026-12-26-readable-log.md, docs/dashboard-design.md, inbox/engineering/2026-12-26-a-company-is-a-file.md
 
 # A maintenance log you can read on the dashboard
 

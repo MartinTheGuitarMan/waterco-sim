@@ -1,4 +1,4 @@
-**Status:** chapter 1 (baseline) · sim week 7 · maturity: data 1 · human capital 2 · internal 1 · external 1.
+**Status:** chapter 1 (baseline) · sim week 8 · maturity: data 1 · human capital 2 · internal 1 · external 1.
 
 Latest decisions: [readable log](decisions/2026-12-26-readable-log.md); [mttr](decisions/2026-12-26-mttr.md); [tier4](decisions/2026-12-25-tier4.md).
 

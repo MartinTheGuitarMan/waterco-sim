@@ -34,7 +34,8 @@ def facts(res, rows, sides, week):
     a = res.arrays()
     dem, short = a[("WC1", "demand_m3h")][m], a[("WC1", "shortfall_m3h")][m]
     stor = a[("WC1", "storage_pct")][m]
-    trips = [dict(asset_id=a, hour=h) for a, h in alarms(res) if lo <= h < hi]
+    silent = {(e["asset_id"], e["fail_h"]) for e in res.truth if e.get("refused")}
+    trips = [dict(asset_id=a, hour=h, what="did not start when asked" if (a, h) in silent else "tripped") for a, h in alarms(res) if lo <= h < hi]
     still = [dict(asset_id=e["asset_id"], since=e["fail_h"]) for e in res.truth
              if e["fail_h"] is not None and e["fail_h"] < lo and (e["repair_h"] is None or e["repair_h"] >= lo)]
     logged = [(r, s) for r, s in zip(rows, sides) if lo <= s["logged_h"] < hi]
@@ -110,7 +111,7 @@ def render(f, start, rem, lint, decisions=None, spend_line=None, note=None):
           f"- Delivered share of demand: {100 * f['delivered']:.2f} %",
           f"- Lowest storage level: {f['min_storage']:.1f} %",
           f"- Steps short of demand: {f['short_steps']} of {f['steps']}", "", "## Pumps out of service"]
-    L += [f"- {x['asset_id']}: tripped {iso(x['hour'])}" for x in f["trips"]]
+    L += [f"- {x['asset_id']}: {x['what']} {iso(x['hour'])}" for x in f["trips"]]
     L += [f"- {x['asset_id']}: still out of service since {iso(x['since'])}" for x in f["still"]]
     if not f["trips"] and not f["still"]:
         L.append("- none")

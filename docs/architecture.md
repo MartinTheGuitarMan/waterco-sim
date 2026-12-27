@@ -134,7 +134,7 @@ Two examples: a researcher takes core, people and study kit, and no cast or view
 
 | Subject | In the core today |
 |---|---|
-| Failure and reliability: patterns, ageing, redundancy | ageing and random failures; standby pumps that fail to start missing |
+| Failure and reliability: patterns, ageing, redundancy | ageing and random failures; a standby that has stood can refuse to start (`standing.py`) |
 | Repair and maintainability | repair quality; access, weight and tools missing |
 | Strategies: run to failure, by calendar, by condition, by risk | calendar PM and finding faults early; the rest is for the company to choose |
 | Planning, spares and queues | parts, lead times and waiting; planned stops missing |

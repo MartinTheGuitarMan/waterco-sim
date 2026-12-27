@@ -45,7 +45,7 @@ class OnCall:
         spares = kpi.SPARES[worklog.KNOW[ftype]["spares"]]
         h = t_fail % 24
         night = h >= co.fact("night starts (hour)", t_fail) or h < co.fact("night ends (hour)", t_fail)
-        trips = world.FAULTS[ftype]["trips"] and not running
+        trips = (ftype not in world.FAULTS or world.FAULTS[ftype]["trips"]) and not running
         safety = is_safety(asset_id, t_fail, co) and self.dated.applies(SAFETY_RULE, t_fail)
         escalated = spares > mandate and not safety
         if safety:
@@ -56,17 +56,17 @@ class OnCall:
             action = "status quo; inbox item for the owner"
             reason = f"the spare costs {spares:,.0f} SEK, above the {mandate:,.0f} SEK mandate"
             delay = base + 24 + self.rng.uniform(0, 24)
-        elif trips and patient and night and has_standby(asset_id, t_fail, co):
+        elif trips and ftype in world.FAULTS and patient and night and has_standby(asset_id, t_fail, co):
             action = "run on the standby pump, call in a tech in the morning"
             reason = "a tripped pump at night with a standby behind it can wait for the day shift"
             delay = company.wait_for_day_shift(t_fail, co) + self.rng.uniform(2, 6)
         elif trips:
             action = "call in a tech now"
-            reason = "a tripped pump is handled at once" if not patient else "no standby to lean on, or it is daytime"
+            reason = "a pump that does not start when it is needed is handled at once" if ftype not in world.FAULTS else "a tripped pump is handled at once" if not patient else "no standby to lean on, or it is daytime"
             delay = self.rng.uniform(2, 8)
         else:
             action = "book it for the next day shift"
-            reason = "the pump still runs, so it waits for the day shift"
+            reason = "the pump still runs, so it waits for the day shift" if ftype in world.FAULTS else "it was only a test, so it waits for the day shift"
             delay = company.wait_for_day_shift(t_fail, co) + self.rng.uniform(2, 6)
         fyi = self.rng.random() < self.fyi or (safety and spares > mandate)  # explain afterwards
         self.decisions.append(dict(engineer=eng, hour=t_fail, asset_id=asset_id, action=action, reason=reason,

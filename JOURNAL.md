@@ -465,3 +465,12 @@ TLDR: WaterCo's asset list is now its own and may differ from the real plant, be
 **Read honestly.** How somebody picks the nearest name is invented. The control system keeps its own tags, so an alarm still names a pump that is not on the list. Nobody is told about the difference, but a careful reader could see it.
 **Left as it is.** Planned PM follows the machines, not the register. `org/criticality.csv` still has no start week: a new row there would reach back to week 1, so a new class belongs in `org/register.csv`.
 **Decision.** Which entries, when and how correct is for the owner and Chat.
+
+
+## 2026-12-26: a standby can fail while it stands still (build session)
+TLDR: A machine that has stood for a long time can now refuse to start, and nobody knows until it is asked, because a standby that never runs was as good as new for ever in the sim; the backup generator is there too, and can start without carrying its load.
+**Built.** `wpc.standing`: a clock for days standing, one rule for whether a machine starts, the same for the control system and for a person who tests. A refusal becomes an ordinary job. The state on the first day was drawn by a rule written down before the code. Checks first, in `decisions/a-standby-can-fail-acceptance.md`.
+**Result.** All eleven checks pass on invented seeds. One start after a year is refused 62 % of the time; with a start every month, 2 % per start. Started every hour for two years, forty pumps had 178 seal and motor faults, against 34 when started monthly. A refusal at a station with one standby leaves its own zone dry and no other.
+**Read honestly.** The shape and every number are ours. The standby failure model is cited from memory and was not read. Routine PM does not help a machine that stands; a real one would perhaps be turned by hand. A refusal needs no part, which is kind.
+**What the company sees.** Only what is asked: "did not start when asked" in the weekly report, and the job after it. Nothing starts a standby more often than before.
+**Decision.** Checks the company orders are next: they need this rule.

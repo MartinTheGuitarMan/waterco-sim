@@ -11,7 +11,7 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from wpc import assets, balance, changes, grapevine, kpi, nightrun, report, water, world, worklog
+from wpc import assets, balance, changes, grapevine, kpi, nightrun, plant, report, water, world, worklog
 
 ROOT = Path(__file__).resolve().parent.parent
 LIVE = changes.Changes({world.WATER: 1})
@@ -125,8 +125,8 @@ def test_6_the_law_by_itself():
 
 def test_7_losses_have_names(healthy):
     raw = healthy.zones.books.came["raw water"]
-    assert healthy.zones.books.went["process water"] == pytest.approx(world.PROCESS * raw)
-    z, on = world.Zones(NET, NET.volume - 10), {p: 1.0 for p in NET.pumps}
+    assert healthy.zones.books.went["process water"] == pytest.approx(plant.load().works.process * raw)
+    z, on = world.Zones(NET, NET.volume - 10, 0.02), {p: 1.0 for p in NET.pumps}
     _, _, V, over = z.step(0, 1.0, NET.volume - 10, 2000.0, 500.0, on)
     assert V == NET.volume and over == pytest.approx(1490, abs=0.1) and z.books.went["overflow"] == over
     z.close()
@@ -135,11 +135,11 @@ def test_7_losses_have_names(healthy):
     res = week(halls[:3], hours=24)
     a = res.arrays()
     intake = sum(v for (x, tag), v in a.items() if tag == "flow_m3h" and "RWP" in x)
-    assert np.allclose(intake * (1 - world.PROCESS), a[("WC1", "delivered_m3h")])
+    assert np.allclose(intake * (1 - plant.load().works.process), a[("WC1", "delivered_m3h")])
 
 
 def test_8_an_empty_store_passes_on_only_what_comes_in():
-    z, on = world.Zones(NET, 20.0), {p: 1.0 for p in NET.pumps}
+    z, on = world.Zones(NET, 20.0, 0.02), {p: 1.0 for p in NET.pumps}
     f, keep_up, V, _ = z.step(0, 1.0, 20.0, 300.0, 1000.0, on)
     assert V == 0.0 and keep_up == pytest.approx(0.32, abs=1e-4)
     assert sum(z.missing.values()) == pytest.approx(680, abs=0.1) and "missing" not in str(z.books.went)

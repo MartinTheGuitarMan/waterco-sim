@@ -8,7 +8,7 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from wpc import assets, changes, company, nightrun, oncall, ontology, package, replay, reportspush, walkdown, water, world, worklog
+from wpc import assets, changes, company, nightrun, oncall, ontology, package, plant, replay, reportspush, walkdown, water, world, worklog
 
 from .test_company import firm
 
@@ -98,7 +98,7 @@ def test_5_nothing_moved_but_the_files(week):
 
 
 def test_5_the_walkdown_note_is_the_same():
-    note = next(r["note"] for r in assets.true_plant() if r["asset_type"] == "single-board computer")
+    note = next(r["note"] for r in plant.true_plant() if r["asset_type"] == "single-board computer")
     assert note and note in (ROOT / "reports/walkdown-2026-12-23.md").read_text()
 
 

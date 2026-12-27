@@ -5,7 +5,7 @@ fault waits for repair; above the mandate the job waits for the owner and an inb
 """
 import random
 
-from . import changes, company, kpi, world, worklog
+from . import changes, company, world, worklog
 
 FYI = 0.05
 SAFETY_RULE = "oncall-safety"  # its start week is in decisions/dated-changes.csv
@@ -42,7 +42,7 @@ class OnCall:
     def __call__(self, asset_id, ftype, t_fail, base, running=False):
         co, eng = self.co, self.engineer(t_fail)
         mandate, patient = co.fact("on-call mandate (SEK)", t_fail), co.person(eng, t_fail)["on-call habit"] == CAN_WAIT
-        spares = kpi.SPARES[worklog.KNOW[ftype]["spares"]]
+        spares = co.plant.prices[worklog.KNOW[ftype]["spares"]]
         h = t_fail % 24
         night = h >= co.fact("night starts (hour)", t_fail) or h < co.fact("night ends (hour)", t_fail)
         trips = (ftype not in world.FAULTS or world.FAULTS[ftype]["trips"]) and not running

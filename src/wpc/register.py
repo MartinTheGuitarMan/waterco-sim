@@ -1,7 +1,7 @@
 """The company's own asset register: the starting list plus the entries the company has decided, week by week.
 
 Acceptance: decisions/company-register-acceptance.md. It may differ from the real plant, and nothing here compares the two:
-an entry is refused only when it cannot be carried out. The plant itself is assets.build(), which never reads this.
+an entry is refused only when it cannot be carried out. The starting list is org/assets.csv and the plant itself is on the hidden side; neither ever reads this.
 """
 import re
 from pathlib import Path

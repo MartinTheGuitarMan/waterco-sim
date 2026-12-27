@@ -2,7 +2,7 @@ import json
 
 import pytest
 
-from wpc import company, assets
+from wpc import company, assets, plant
 from wpc import company, copilot_local as cl
 from wpc import company, kpi, spend, worklog, world
 
@@ -75,7 +75,7 @@ def test_wrongness_is_judged_on_the_truth_side(tmp_path):
         orig = worklog.human_entry
         worklog.human_entry = lambda *a, e=e: (dict(e), truth)
         try:
-            row, side = worklog.write_entry(ev, "Leif", CAST, random.Random(1), worklog._names(), c, accept_all=True, entry_no=1)
+            row, side = worklog.write_entry(ev, "Leif", CAST, random.Random(1), plant.load().names, c, accept_all=True, entry_no=1)
         finally:
             worklog.human_entry = orig
         assert side["invented"] is wrong and side["accepted"] and side["cause_true"] is (not wrong)

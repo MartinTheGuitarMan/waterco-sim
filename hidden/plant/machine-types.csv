@@ -1,0 +1,7 @@
+asset_type,nominal_m3h,load,current_a,vibration_mm_s,temperature_c,note
+raw water pump,800,,95,2.2,55,runs as much as is needed
+high-lift pump,500,,140,2.6,60,runs as much as is needed
+booster pump,,0.6,45,2.0,52,"size in links.csv; the load at mean demand if one pump took it all, used until failures reach the water"
+dosing pump,,0.5,6,1.2,40,always runs
+backwash pump,,0.8,60,2.0,50,runs during backwash
+blower,,0.8,80,3.0,62,runs during backwash

@@ -33,9 +33,9 @@ def in_domain(person, e, co, hour=0.0):
 
 def week_lines(res, sides, cast, week, seed, false_rate=0.2, rumour_rate=0.5):
     rng = random.Random(seed * 104729 + week)
-    names = worklog._names()
+    names = res.company.plant.names
     faults, lo, hi = active(res, week)
-    assets = sorted({a for a, tag in res.series if a != "WC1" and tag == "running"})
+    assets = sorted({a for a, tag in res.series if a != res.site and tag == "running"})
     quiet = [a for a in assets if not any(e["asset_id"] == a for e in faults)]
     out = []
     for person in sorted(set(cast) & set(res.company.names(lo))):

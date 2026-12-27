@@ -7,7 +7,7 @@ from pathlib import Path
 import numpy as np
 from scipy.stats import spearmanr
 
-from wpc import world
+from wpc import plant, world
 
 HL1, HL2 = "WC1-PL-HL-HLP01", "WC1-PL-HL-HLP02"
 
@@ -19,7 +19,7 @@ def week(**kw):
 def test_demand_year():
     t0 = datetime(2027, 1, 1)
     vals = [(t0 + timedelta(minutes=30 * i)) for i in range(365 * 48)]
-    d = np.array([world.demand(x) for x in vals])
+    d = np.array([world.demand(x, plant.load().works) for x in vals])
     assert abs(d.mean() - 1000) / 1000 < 0.03
     assert d.max() <= 1500
     months = np.array([x.month for x in vals])

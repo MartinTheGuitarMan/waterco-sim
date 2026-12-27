@@ -205,6 +205,10 @@ def dosing(substance, folder=ROOT / FOLDER, plant=None):
     return Dosing(fades, pumps)
 
 
+def short(data):
+    return hashlib.sha256(data).hexdigest()[:16]
+
+
 def fingerprint(root=ROOT, files=(NODES, LINKS), folder=FOLDER):
     """{file: short name for what is in it now}, for the package files that weeks have run with."""
     out = {}
@@ -212,7 +216,7 @@ def fingerprint(root=ROOT, files=(NODES, LINKS), folder=FOLDER):
         path = Path(root) / folder / name
         if not path.is_file():
             raise NetworkError(f"{path.relative_to(root)} is missing")
-        out[name] = hashlib.sha256(path.read_bytes()).hexdigest()[:16]
+        out[name] = short(path.read_bytes())
     return out
 
 

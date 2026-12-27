@@ -1,0 +1,13 @@
+what,value,note
+mean demand (m3/h),1000,over a year
+demand at night (share),0.70,of the shape of a day before it is scaled to the mean
+morning peak (share),0.35,on top of the night
+morning peak (hour),8,
+morning peak (width in hours),2.0,
+evening peak (share),0.30,on top of the night
+evening peak (hour),19,
+evening peak (width in hours),2.2,
+season (share up and down),0.10,
+season's top (day of the year),196,the middle of July
+water used in the plant (share of raw water),0.02,"backwash and sampling; a stand-in until WaterCo decides"
+hours to fill the storage back to its setpoint,6,a stand-in until WaterCo decides

@@ -7,7 +7,9 @@ import csv
 import re
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent.parent
+from . import package
+
+ROOT = package.ROOT
 FILE = "decisions/dated-changes.csv"
 HEADER = ["name", "week", "decision"]
 

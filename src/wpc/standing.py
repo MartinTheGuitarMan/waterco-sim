@@ -36,7 +36,7 @@ def load(root=package.ROOT, onto=None):
 
 
 class Machine:
-    """A machine that only stands by. Pumps have their own class; this has what a job needs to know."""
+    """Something that is no pump: it stands by, or somebody is sent to look at it. It has what a job needs to know."""
 
     def __init__(self, asset_id, kind):
         self.asset_id, self.kind, self.duty, self.running, self.refused, self.defects, self.starts = asset_id, kind, "standby", False, False, {}, 0

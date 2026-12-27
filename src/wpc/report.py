@@ -9,7 +9,7 @@ from pathlib import Path
 
 import numpy as np
 
-from . import company, walkdown
+from . import checks, company, walkdown
 
 T3 = ["Tier 3 due. Agenda in `inbox/`.",
       "Tier 3 is still due. {engineers[0]} has added two items to the agenda.",
@@ -42,6 +42,7 @@ def facts(res, rows, sides, week):
     return dict(week=week, lo=lo, hi=hi, steps=int(m.sum()), short_steps=int((short > 1).sum()),
                 delivered=float(1 - short.sum() / max(dem.sum(), 1e-9)), min_storage=float(stor.min()) if m.any() else 0.0,
                 trips=sorted(trips, key=lambda x: x["hour"]), still=still, logged=logged,
+                checks=dict(done=[c for c in res.core.ordered if lo <= c["t"] < hi], waiting=res.core.waiting_checks()) if res.core is not None and checks.begun(res.company.ordered, hi - 1) else None,
                 parts=res.core.waiting_for_parts() if res.core is not None and res.core.on(4, lo) else None)
 
 
@@ -118,6 +119,12 @@ def render(f, start, rem, lint, decisions=None, spend_line=None, note=None):
     if f.get("parts") is not None:
         L += ["", "## Waiting for parts"]
         L += [f"- {a}: {part}, " + (f"the supplier promised {iso(due)[:10]}" if due else "not ordered") for a, part, due in f["parts"]] or ["- none"]
+    if f.get("checks"):
+        L += ["", "## Ordered checks"]
+        L += [f"- {c['check']}, {c['asset_id']}: {iso(c['t'])}, {' and '.join(c['who'])}: {c['said']}" for c in f["checks"]["done"]]
+        L += [f"- {name}, {a}: waiting since {iso(since)[:10]}" for name, a, since in f["checks"]["waiting"]]
+        if not f["checks"]["done"] and not f["checks"]["waiting"]:
+            L.append("- none this week")
     L += ["", f"## Maintenance log, entries written this week: {len(f['logged'])}"]
     for r, s in f["logged"]:
         parts = [r[k] for k in ("symptom", "cause", "fix", "spares") if r[k]]

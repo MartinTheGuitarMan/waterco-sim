@@ -9,7 +9,7 @@ import re
 from datetime import timedelta
 from pathlib import Path
 
-from . import assets, company, register
+from . import assets, checks, company, register
 
 ORG = Path(__file__).resolve().parent.parent.parent / "org"
 CONTENT = ["symptom", "cause", "fix", "spares"]
@@ -32,6 +32,7 @@ KNOW["stuck"] = dict(sym="did not start when asked, the shaft was hard to turn",
                      tcause="seized", fix="freed the shaft, lubricated it and ran it up", spares="none")
 KNOW["no load"] = dict(sym="started but could not carry its load", tsym="losing power", cause="old fuel and fouled injectors",
                        tcause="fuel", fix="changed the fuel and filters and ran it under load", spares="none")
+KNOW[checks.JOB] = dict(sym="", tsym="", cause="", tcause="", fix="", spares="none")
 TYPES = ["bearing", "seal", "winding", "blockage"]
 WRONG = {  # plausible but wrong causes an over-creative helper might propose
     "bearing": ["cavitation", "impeller damage", "loose coupling bolts"],
@@ -89,10 +90,13 @@ def human_entry(event, author, cast, rng, names):
     k = KNOW[kind]
     detailed = q >= 0.6
     cause_type = kind
-    if kind != "pm" and rng.random() > 0.6 + 0.4 * q:  # a wrong call in the log, less often for careful people
+    if kind not in ("pm", checks.JOB) and rng.random() > 0.6 + 0.4 * q:  # a wrong call in the log, less often for careful people
         cause_type = rng.choice([t for t in TYPES if t != kind])
     ck = KNOW[cause_type]
     e = {"asset_id": event["asset_id"], "symptom": "", "cause": "", "fix": "", "spares": ""}
+    if kind == checks.JOB:
+        e["fix"] = f"{kind}: {event['what'] + ', ' if detailed else ''}{event['said']}"
+        return e, cause_type
     if kind == "check":
         e["symptom"], e["fix"] = k["sym"] if detailed else k["tsym"], k["fix"] if detailed else "nothing found"
         return e, cause_type
@@ -175,6 +179,8 @@ def make_events(res, seed):
         ev += [dict(type="pm", asset_id=a, onset_h=h, work_h=h, idx=-1) for h in company.pm_hours(n, min(hours, res.core_from), res.company) if h < res.core_from]
     ev += [dict(type="pm", asset_id=p["asset_id"], onset_h=p["due_h"], work_h=p["work_h"], idx=-1, who=p.get("who"), hours=p.get("hours")) for p in res.pms if p["work_h"] <= hours]
     ev += [dict(type="check", asset_id=c["asset_id"], onset_h=c["told_h"], work_h=c["work_h"], idx=-1, who=c["who"], hours=c.get("hours")) for c in res.checks if c["who"]]
+    for c in res.core.ordered if res.core is not None else ():
+        ev.append(dict(type=checks.JOB, asset_id=c["asset_id"], onset_h=c["due_h"], work_h=c["t"], idx=-1, who=c["who"][0], hours=c["hours"], what=c["check"], said=c["said"]))
     return sorted(ev, key=lambda e: (e["work_h"], e["asset_id"]))
 
 
@@ -192,7 +198,7 @@ def write_entry(event, author, cast, rng, names, copilot=None, accept_all=False,
     """at_work(person, hour): the hour they can write, from the hour they would have by habit.
     listed(hour): the company's register then; pick: the chance used when the machine is not on it."""
     e, cause_type = human_entry(event, author, cast, rng, names)
-    side = dict(author=author, asset_id=event["asset_id"], kind=event["type"] if event["type"] in ("pm", "check") else "corrective", event_idx=event["idx"],
+    side = dict(author=author, asset_id=event["asset_id"], kind="check" if event["type"] == checks.JOB else event["type"] if event["type"] in ("pm", "check") else "corrective", event_idx=event["idx"],
                 true_cause=event["type"], work_h=event["work_h"], onset_h=event["onset_h"], offered=False, accepted=False,
                 invented=False, cause_proposed=False, hours=event.get("hours"))
     ld = cast[author]["log_delay"]
@@ -206,7 +212,7 @@ def write_entry(event, author, cast, rng, names, copilot=None, accept_all=False,
             e["asset_id"] = register.nearest(PLANT[event["asset_id"]], now, pick)
         if copilot is not None:
             copilot.listed = now
-    if copilot is not None and event["type"] != "check":
+    if copilot is not None and event["type"] not in ("check", checks.JOB):
         sug, invented = copilot.propose(e, event["type"])
         if invented is None:  # a model's proposal: wrongness is judged here, on the truth side, never by the helper
             invented = "cause" in sug and cause_type_of_text(sug["cause"]) != event["type"]

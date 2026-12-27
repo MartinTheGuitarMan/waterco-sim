@@ -8,7 +8,7 @@ from pathlib import Path
 
 from . import package, water
 
-FILE = "org/checks.csv"   # the company makes it when it decides something; without it nobody is sent
+# its table: the company makes it when it decides something; without it nobody is sent
 HEADER = ["check", "kind", "question", "assets", "who", "trade", "every_days", "from_week", "decision"]
 START, LOAD, LOOK, FACT, STOP = "start", "load test", "look", "fact", "stop"
 KINDS = (START, LOAD, LOOK, FACT, STOP)
@@ -74,13 +74,13 @@ def begun(entries, hour):
     return any(168.0 * (w - 1) <= hour for ws in entries.values() for w in ws)
 
 
-def facts(root=package.ROOT):
+def facts(where=None):
     """What is true about the plant and nobody has written down: {(asset id, question): answer}."""
-    out = {}
-    for r in water._rows(Path(root) / water.FOLDER / FACTS, FACT_FIELDS, FACTS):
+    out, pkg = {}, package.at(where)
+    for r in water._rows(pkg.plant / FACTS, FACT_FIELDS, FACTS):
         k = r["asset_id"], r["question"]
         if k in out or not all(k) or not r["answer"]:
-            raise water.NetworkError(f"{water.FOLDER}/{FACTS}: {k[0]}: needs a question and an answer, each question once")
+            raise water.NetworkError(f"{pkg.label(pkg.plant / FACTS)}: {k[0]}: needs a question and an answer, each question once")
         out[k] = r["answer"]
     return out
 
@@ -90,7 +90,7 @@ def asks_facts(entries, hour):
     return any(r["kind"] == FACT and 168.0 * (w - 1) <= hour for ws in entries.values() for w, r in ws.items())
 
 
-def refused(entries, pumps, starters, known):
+def refused(entries, pumps, starters, known, file="checks"):
     """Checks the sim cannot carry out, by name: it never answers "all fine" for a machine it does not know.
     pumps = asset ids that wear, starters = those that can carry load, known = the facts."""
     bad = []
@@ -100,5 +100,5 @@ def refused(entries, pumps, starters, known):
             for a in split(r["assets"]):
                 if a not in can:
                     what = f"the question {r['question']!r}" if r["kind"] == FACT else f"a {r['kind']}"
-                    bad.append(f"{FILE}: {name!r} from week {w}: the sim cannot answer {what} for {a}")
+                    bad.append(f"{file}: {name!r} from week {w}: the sim cannot answer {what} for {a}")
     return bad

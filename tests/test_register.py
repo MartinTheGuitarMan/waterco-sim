@@ -10,6 +10,8 @@ import pytest
 
 from wpc import assets, changes, company, copilot_local, dashboard, kpi, nightrun, oncall, plant, register, replay, report, walkdown, world, worklog
 
+from . import where
+
 from .test_company import bare, firm
 from .test_dashboard import make
 
@@ -30,7 +32,7 @@ def new(asset, week, parent="WC1-PL-HL", kind="flow meter", name="Invented thing
 
 
 def write(root, *lines):
-    (root / register.FILE).write_text("\n".join([",".join(register.HEADER), *lines]) + "\n")
+    (root / where.REGISTER).write_text("\n".join([",".join(register.HEADER), *lines]) + "\n")
     return root
 
 
@@ -45,7 +47,7 @@ def h(week):
 
 def life(co, seed=3, weeks=12):
     oc = oncall.OnCall(seed, dated=EVERY, co=co)
-    res = world.run(seed=seed, start=nightrun.START, hours=168 * weeks, step_min=60, record_every=24, cast=CAST, dated=EVERY, co=co, repair_delay=oc)
+    res = world.run(seed=seed, hours=168 * weeks, step_min=60, record_every=24, cast=CAST, dated=EVERY, co=co, repair_delay=oc)
     return res, oc, *worklog.build_log(res, CAST, seed)
 
 
@@ -57,7 +59,7 @@ def plain():
 def test_1_without_entries_it_is_the_starting_list(tmp_path):
     start = {r["asset_id"]: r for r in assets.build()}
     none = firm(tmp_path / "none")
-    (none / register.FILE).unlink(missing_ok=True)
+    (none / where.REGISTER).unlink(missing_ok=True)
     for co in (company.load(none), co_with(tmp_path)):
         assert co.register(0) == co.register(h(40)) == start and list(co.register(0)) == list(start)
         assert not [k for k in co.table() if k.startswith("register")]
@@ -97,7 +99,7 @@ def test_3_faults_do_not_care(tmp_path):
         # the engineers' answers are held still: what they decide may follow the register, what breaks may not
         runs = []
         for co in (bare(), co_with(tmp_path, line(PUMP, "remove", 1), name=f"s{seed}")):
-            res = world.run(seed=seed, start=nightrun.START, hours=168 * 16, step_min=60, record_every=24, cast=CAST, dated=EVERY, co=co)
+            res = world.run(seed=seed, hours=168 * 16, step_min=60, record_every=24, cast=CAST, dated=EVERY, co=co)
             runs.append((res, *worklog.build_log(res, CAST, seed)))
         (a, rows0, sides0), (b, rows, sides) = runs
         assert same_truth(a, b) and len(rows) == len(rows0)
@@ -277,7 +279,7 @@ def test_10_broken_files_are_refused(tmp_path, bad, why):
     root = write(firm(tmp_path / "r"), *bad.split("\n"))
     with pytest.raises(company.CompanyError, match=re.escape(why)) as e:
         go(root, tmp_path / "out", 1)
-    assert register.FILE in str(e.value)
+    assert where.REGISTER in str(e.value)
     assert not [p for p in (tmp_path / "out").rglob("*") if p.is_file()]
 
 
@@ -285,7 +287,7 @@ def test_10_the_first_line_and_all_at_once(tmp_path):
     root = write(firm(tmp_path / "r"), line(PUMP, "scrap", 3), line(DOSING, "change", 3, criticality="D"))
     with pytest.raises(company.CompanyError, match="entry must be .*criticality must be"):
         company.load(root)
-    (root / register.FILE).write_text("asset,week\n")
+    (root / where.REGISTER).write_text("asset,week\n")
     with pytest.raises(company.CompanyError, match="the first line must be"):
         company.load(root)
 

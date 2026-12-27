@@ -9,6 +9,8 @@ import pytest
 
 from wpc import changes, company, core, nightrun, ontology, replay, reportspush, skills
 
+from . import where
+
 from .test_company import firm
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -24,7 +26,7 @@ def alone(seed, days, **kw):
 
 def paired(tmp_path, rows, name="p"):
     root = firm(tmp_path / name)
-    (root / company.PAIRS_FILE).write_text("learner,with,from_week,note\n" + rows)
+    (root / where.PAIRS).write_text("learner,with,from_week,note\n" + rows)
     return root
 
 
@@ -127,16 +129,16 @@ def test_8_a_pair_works_from_its_week(tmp_path):
     c = alone(3, 7 * 20, co=co)
     together = [t / 168 + 1 for x in c.finished if x["other"] for _, t, _, _ in x["stints"][-1:]]
     assert together and 5 <= min(together) and max(together) < 9
-    assert company.load().pairs(0.0) == [] and not (ROOT / company.PAIRS_FILE).exists()
+    assert company.load().pairs(0.0) == [] and not (ROOT / where.PAIRS).exists()
 
 
 def test_8_a_pair_in_a_finished_week_is_refused(tmp_path):
     root = firm(tmp_path / "r")
     assert nightrun.run_night(root, tmp_path / "o", "a", free=lambda: 1.0)["ran"]
-    (root / company.PAIRS_FILE).write_text("learner,with,from_week,note\nAmir,Leif,1,\n")
+    (root / where.PAIRS).write_text("learner,with,from_week,note\nAmir,Leif,1,\n")
     with pytest.raises(company.CompanyError, match="pair Amir would change in week 1"):
         nightrun.run_night(root, tmp_path / "o", "b", free=lambda: 1.0)
-    (root / company.PAIRS_FILE).write_text("learner,with,from_week,note\nAmir,Leif,2,\n")
+    (root / where.PAIRS).write_text("learner,with,from_week,note\nAmir,Leif,2,\n")
     assert nightrun.run_night(root, tmp_path / "o", "b", free=lambda: 1.0)["ran"]
 
 

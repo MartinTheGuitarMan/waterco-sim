@@ -1,7 +1,8 @@
-"""What changes in the sim, from which sim week, by which decision. One list: decisions/dated-changes.csv.
+"""What changes in the sim, from which sim week, by which decision. One list for each company, named in its file.
 
 Acceptance: decisions/2026-12-22-dated-changes-acceptance.md. The nightly run replays every week from the start, so a new
-rule needs a start week or it rewrites weeks already reported. A new rule = one line in the list and one `applies` call.
+rule needs a start week or it rewrites weeks already reported. A new rule = its name in RULES, one line in the company's list and one `applies` call.
+A company without a list has every rule from its week 1.
 """
 import csv
 import re
@@ -9,8 +10,9 @@ from pathlib import Path
 
 from . import package
 
-ROOT = package.ROOT
-FILE = "decisions/dated-changes.csv"
+# every rule the Matrix can start later than week 1
+RULES = ("oncall-safety", "core-1-ageing", "core-2-noticing", "core-3-people", "core-4-parts", "core-5-causes", "core-1-starts", "water-1-stations", "water-2-chlorine",
+         "water-3-pipes", "skills-1-learning", "log-1-at-work", "core-6-standing")
 HEADER = ["name", "week", "decision"]
 
 
@@ -31,15 +33,21 @@ class Changes:
         return hour >= self.start_h(name)
 
 
-def load(root=ROOT):
+def load(where=None):
+    """A company's list. Without one, every rule holds from its week 1."""
+    pkg = package.at(where)
+    return Changes(dict.fromkeys(RULES, 1)) if pkg.rules is None else read(pkg.root, pkg.rules)
+
+
+def read(root, file):
     """The list, checked. Every problem is reported at once."""
-    path = Path(root) / FILE
+    path = Path(root) / file
     if not path.is_file():
-        raise ChangeError(f"{FILE} is missing")
+        raise ChangeError(f"{file} is missing")
     with open(path, newline="") as f:
         rows = list(csv.reader(f))
     if not rows or rows[0] != HEADER:
-        raise ChangeError(f"{FILE}: the first line must be {','.join(HEADER)}")
+        raise ChangeError(f"{file}: the first line must be {','.join(HEADER)}")
     weeks, bad = {}, []
     for n, r in enumerate(rows[1:], 2):
         if not r:
@@ -57,7 +65,7 @@ def load(root=ROOT):
             bad.append(f"line {n}: no decision file {decision!r}")
         weeks.setdefault(name, week)
     if bad:
-        raise ChangeError(f"{FILE}: " + "; ".join(bad))
+        raise ChangeError(f"{file}: " + "; ".join(bad))
     return Changes({k: int(v) for k, v in weeks.items()})
 
 

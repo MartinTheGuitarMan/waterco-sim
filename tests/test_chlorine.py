@@ -100,7 +100,7 @@ def test_6_a_planted_error_stops_the_run(monkeypatch):
 
 
 def test_7_overflow_takes_its_chlorine(monkeypatch):
-    z, on = world.Zones(NET, NET.volume - 10), {p: 1.0 for p in NET.pumps}
+    z, on = world.Zones(NET, NET.volume - 10, 0.02), {p: 1.0 for p in NET.pumps}
     dose = water.dosing("chlorine")
     z.add_chlorine(dose, NET.volume - 10, 1000.0)
     _, _, _, over = z.step(0, 1.0, NET.volume - 10, 2000.0, 500.0, on, dict.fromkeys(dose.pumps, 1.0))

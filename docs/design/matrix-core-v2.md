@@ -43,7 +43,7 @@ not related to age [2]; their percentages describe one airline's items in 1968 [
 
 **Two clocks: hours and starts** (owner, 2026-12-23). Running wears a pump, and so does starting it. Virtual age grows with both: v rises by the hours run plus w for each start, where
 w is set per failure mode. Bearings go mostly by hours; seals, couplings and windings also by starts. How often a pump starts is not physics: it follows from
-demand, setpoints and how the company runs its pumps. Standing still is a third kind of wear and comes later, with the standby pumps that do not start. The weights are
+demand, setpoints and how the company runs its pumps. Standing still is a third clock (built 2026-12-26, `decisions/a-standby-can-fail-acceptance.md`). The weights are
 invented and follow from general maintenance experience, not from a source; find one before trusting their size.
 
 **2.2 Work changes the age.** After a job, v becomes a·v: a = 0 is as good as new, a = 1 as bad as old. This is Kijima's general repair

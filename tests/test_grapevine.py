@@ -3,7 +3,7 @@ from pathlib import Path
 
 import pytest
 
-from wpc import grapevine, world, worklog
+from wpc import grapevine, plant, world, worklog
 
 CAST = worklog.load_cast()
 SRC = Path(grapevine.__file__).parent
@@ -33,7 +33,7 @@ def test_noticed_lines_are_active_in_domain():
     res, sides = year()
     for w in range(52):
         faults, lo, hi = grapevine.active(res, w)
-        names = worklog._names()
+        names = plant.load().names
         for l in grapevine.week_lines(res, sides, CAST, w, 2):
             if " noticed " in l["text"]:
                 cand = [e for e in faults if e["asset_id"] == l["asset_id"] and grapevine.in_domain(l["person"], e, res.company, lo)]

@@ -5,19 +5,23 @@ fault waits for repair; above the mandate the job waits for the owner and an inb
 """
 import random
 
-from . import assets, changes, company, kpi, world, worklog
+from . import changes, company, world, worklog
 
 FYI = 0.05
 SAFETY_RULE = "oncall-safety"  # its start week is in decisions/dated-changes.csv
-_ROWS = assets.build()
-CLASS_A = {r["asset_id"]: r["asset_type"] for r in _ROWS if r["level"] == "asset" and r["criticality"] == "A"}
 CAN_WAIT = "a tripped pump at night waits for the morning if a standby runs"  # an on-call habit in org/crew.csv
-STANDBY = {r["asset_id"]: any(o["duty"] == "standby" and o["parent_id"] == r["parent_id"] for o in _ROWS)
-           for r in _ROWS if r["level"] == "asset"}
 
 
 def is_safety(asset_id, hour, co):
-    return CLASS_A.get(asset_id) in co.fact("safety asset types", hour)
+    """By the class and type the company's register gives now, right or wrong. Not listed: no class."""
+    r = co.register(hour).get(asset_id)
+    return r is not None and r["criticality"] == "A" and r["asset_type"] in co.fact("safety asset types", hour)
+
+
+def has_standby(asset_id, hour, co):
+    """Does the register show a standby in the same place?"""
+    listed = co.register(hour)
+    return asset_id in listed and any(o["duty"] == "standby" and o["parent_id"] == listed[asset_id]["parent_id"] for o in listed.values())
 
 
 class OnCall:
@@ -38,10 +42,10 @@ class OnCall:
     def __call__(self, asset_id, ftype, t_fail, base, running=False):
         co, eng = self.co, self.engineer(t_fail)
         mandate, patient = co.fact("on-call mandate (SEK)", t_fail), co.person(eng, t_fail)["on-call habit"] == CAN_WAIT
-        spares = kpi.SPARES[worklog.KNOW[ftype]["spares"]]
+        spares = co.plant.prices[worklog.KNOW[ftype]["spares"]]
         h = t_fail % 24
         night = h >= co.fact("night starts (hour)", t_fail) or h < co.fact("night ends (hour)", t_fail)
-        trips = world.FAULTS[ftype]["trips"] and not running
+        trips = (ftype not in world.FAULTS or world.FAULTS[ftype]["trips"]) and not running
         safety = is_safety(asset_id, t_fail, co) and self.dated.applies(SAFETY_RULE, t_fail)
         escalated = spares > mandate and not safety
         if safety:
@@ -52,17 +56,17 @@ class OnCall:
             action = "status quo; inbox item for the owner"
             reason = f"the spare costs {spares:,.0f} SEK, above the {mandate:,.0f} SEK mandate"
             delay = base + 24 + self.rng.uniform(0, 24)
-        elif trips and patient and night and STANDBY.get(asset_id):
+        elif trips and ftype in world.FAULTS and patient and night and has_standby(asset_id, t_fail, co):
             action = "run on the standby pump, call in a tech in the morning"
             reason = "a tripped pump at night with a standby behind it can wait for the day shift"
             delay = company.wait_for_day_shift(t_fail, co) + self.rng.uniform(2, 6)
         elif trips:
             action = "call in a tech now"
-            reason = "a tripped pump is handled at once" if not patient else "no standby to lean on, or it is daytime"
+            reason = "a pump that does not start when it is needed is handled at once" if ftype not in world.FAULTS else "a tripped pump is handled at once" if not patient else "no standby to lean on, or it is daytime"
             delay = self.rng.uniform(2, 8)
         else:
             action = "book it for the next day shift"
-            reason = "the pump still runs, so it waits for the day shift"
+            reason = "the pump still runs, so it waits for the day shift" if ftype in world.FAULTS else "it was only a test, so it waits for the day shift"
             delay = company.wait_for_day_shift(t_fail, co) + self.rng.uniform(2, 6)
         fyi = self.rng.random() < self.fyi or (safety and spares > mandate)  # explain afterwards
         self.decisions.append(dict(engineer=eng, hour=t_fail, asset_id=asset_id, action=action, reason=reason,

@@ -1,0 +1,11 @@
+asset_id,machine,standing_days,without_load_days,note
+WC1-PL-IN-RWP03,raw water pump,270,,
+WC1-PL-HL-HLP04,high-lift pump,200,,
+WC1-NW-BS1-BP03,booster pump,360,,
+WC1-NW-BS2-BP02,booster pump,340,,
+WC1-NW-BS3-BP02,booster pump,80,,
+WC1-NW-BS4-BP03,booster pump,360,,
+WC1-NW-BS5-BP02,booster pump,270,,
+WC1-NW-BS6-BP02,booster pump,160,,
+WC1-NW-BS7-BP03,booster pump,390,,
+WC1-PL-EL-GEN01,backup generator,360,640,

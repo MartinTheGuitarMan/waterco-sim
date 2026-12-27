@@ -1,0 +1,6 @@
+part,price_sek,promised_days,lead_from_days,lead_to_days,note
+bearing set,4500,14,3,20,
+seal kit,2800,14,3,20,
+motor,38000,75,40,110,
+none,0,,,,what people write when nothing was used
+grease,150,,,,always there

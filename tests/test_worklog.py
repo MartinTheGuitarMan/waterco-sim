@@ -3,12 +3,12 @@ import random
 import statistics
 from pathlib import Path
 
-from wpc import company, assets, world, worklog
+from wpc import company, assets, plant, world, worklog
 
 ORG = Path(__file__).resolve().parent.parent / "org"
 DROP = (ORG / "asset-dropdown.txt").read_text().split()
 CAST = worklog.load_cast()
-NAMES = worklog._names()
+NAMES = plant.load().names
 
 
 def many(author, n=600, copilot=None, accept_all=False, cast=CAST, seed=1):

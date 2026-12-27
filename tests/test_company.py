@@ -1,5 +1,6 @@
 """Company facts (decisions/company-facts-acceptance.md). Test numbers follow that list."""
 import ast
+import copy
 import json
 import re
 import shutil
@@ -25,6 +26,13 @@ def firm(tmp_path, *swaps, add="", crew=""):
     p.write_text(text + add)
     c.write_text(c.read_text() + crew)
     return tmp_path
+
+
+def bare():
+    """WaterCo without any entries in its register, whatever it has decided by now."""
+    co = copy.copy(company.load())
+    co.entries, co._registers = {}, {}
+    return co
 
 
 def pms(co, days=300):

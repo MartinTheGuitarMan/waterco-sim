@@ -10,7 +10,7 @@ import urllib.request
 from datetime import datetime
 from pathlib import Path
 
-from . import assets, kpi, worklog
+from . import assets, company, worklog
 
 MODEL = "gemma3:4b"
 LEDGER_NAME = "local:gemma3-4b"
@@ -18,7 +18,6 @@ HOST = "http://127.0.0.1:11434"
 KEYS = ("symptom", "cause", "fix", "spares")
 MAX_LEN = 160
 BAD = re.compile(r"ignore (all|any|previous|the)|as an ai|system prompt|instruction|assistant", re.I)
-TYPE_OF = {r["asset_id"]: r["asset_type"] for r in assets.build() if r["level"] == "asset"}
 
 
 class BadAnswer(Exception):
@@ -37,17 +36,19 @@ def ollama_transport(model=MODEL, host=HOST, seed=0, timeout=60):
     return call
 
 
-def build_prompt(entry):
-    t = TYPE_OF.get(entry["asset_id"], "rotating asset")
+def build_prompt(entry, listed=None, spares=None):
+    """listed = the company's register at the time; without it the starting list. spares = the parts there are."""
+    listed = listed if listed is not None else {r["asset_id"]: r for r in assets.build()}
+    t = listed.get(entry["asset_id"], {}).get("asset_type") or "rotating asset"
     return ("You help a maintenance technician finish a work order at a water treatment plant.\n"
             f"Asset: {entry['asset_id']} ({t}).\n"
             f"Written so far: symptom: {entry['symptom'] or '(blank)'}; cause: {entry['cause'] or '(blank)'}; "
             f"fix: {entry['fix'] or '(blank)'}; spares used: {entry['spares'] or '(blank)'}.\n"
             "Fill in what is blank or terse with a short, plausible text. Answer with JSON only, with the keys "
-            "symptom, cause, fix and spares. spares must be one of: " + ", ".join(kpi.SPARES) + ".")
+            "symptom, cause, fix and spares. spares must be one of: " + ", ".join(spares or company.load().plant.prices) + ".")
 
 
-def parse_answer(text):
+def parse_answer(text, spares=None):
     try:
         d = json.loads(text)
     except Exception:
@@ -57,12 +58,14 @@ def parse_answer(text):
     for k, v in d.items():
         if not isinstance(v, str) or len(v) > MAX_LEN or BAD.search(v):
             raise BadAnswer(f"bad value for {k}")
-    if d.get("spares") and d["spares"] not in kpi.SPARES:
+    if d.get("spares") and d["spares"] not in (spares or company.load().plant.prices):
         raise BadAnswer("unknown spare")
     return d
 
 
 class LocalCopilot:
+    listed = spares = None   # set by the log before it asks
+
     def __init__(self, ledger, cache_path, transport=None, seed=0, fallback=None, now=datetime.now, max_down=3):
         self.ledger, self.cache_path, self.seed, self.now, self.max_down = ledger, Path(cache_path), seed, now, max_down
         self.transport = transport or ollama_transport(seed=seed)
@@ -108,7 +111,7 @@ class LocalCopilot:
             self.stats["circuit_open"] += 1
             return self._fall_back(entry, "corrective")
         try:
-            text = self._ask(build_prompt(entry))
+            text = self._ask(build_prompt(entry, self.listed, self.spares))
             self._down_run = 0
         except BadAnswer:
             return self._fall_back(entry, "corrective")
@@ -117,7 +120,7 @@ class LocalCopilot:
             self._down_run += 1
             return self._fall_back(entry, "corrective")
         try:
-            ans = parse_answer(text)
+            ans = parse_answer(text, self.spares)
         except BadAnswer:
             self.stats["rejected"] += 1
             return self._fall_back(entry, "corrective")

@@ -9,7 +9,7 @@ from pathlib import Path
 
 import numpy as np
 
-from . import checks, company, walkdown
+from . import approved, checks, company, walkdown
 
 T3 = ["Tier 3 due. Agenda in `inbox/`.",
       "Tier 3 is still due. {engineers[0]} has added two items to the agenda.",
@@ -43,6 +43,8 @@ def facts(res, rows, sides, week):
                 delivered=float(1 - short.sum() / max(dem.sum(), 1e-9)), min_storage=float(stor.min()) if m.any() else 0.0,
                 trips=sorted(trips, key=lambda x: x["hour"]), still=still, logged=logged,
                 checks=dict(done=[c for c in res.core.ordered if lo <= c["t"] < hi], waiting=res.core.waiting_checks()) if res.core is not None and checks.begun(res.company.ordered, hi - 1) else None,
+                approved=dict(rows=res.core.approved.rows(hi), alarms=[a for a in res.core.approved.alarms if a["start"] < hi and (a["end"] is None or a["end"] >= lo)])
+                if res.core is not None and res.core.approved is not None and approved.begun(res.company.approved, hi - 1) else None,
                 parts=res.core.waiting_for_parts() if res.core is not None and res.core.on(4, lo) else None)
 
 
@@ -125,6 +127,14 @@ def render(f, start, rem, lint, decisions=None, spend_line=None, note=None):
         L += [f"- {name}, {a}: waiting since {iso(since)[:10]}" for name, a, since in f["checks"]["waiting"]]
         if not f["checks"]["done"] and not f["checks"]["waiting"]:
             L.append("- none this week")
+    if f.get("approved"):
+        L += ["", "## Approved jobs"]
+        for job, steps in f["approved"]["rows"]:
+            say = [f"{step}{' at ' + ', '.join(places) if places else ''}: {what} since {iso(since)[:10]}{', promised ' + iso(promised)[:10] if promised is not None else ''}"
+                   for step, what, places, since, promised in steps]
+            L.append(f"- {job}: {'; '.join(say) or 'not begun'}")
+        for a in f["approved"]["alarms"]:
+            L.append(f"- {a['goods']} at {a['place']}: sounded from {iso(a['start'])} to {iso(a['end']) if a['end'] is not None and a['end'] < f['hi'] else 'now'}")
     L += ["", f"## Maintenance log, entries written this week: {len(f['logged'])}"]
     for r, s in f["logged"]:
         parts = [r[k] for k in ("symptom", "cause", "fix", "spares") if r[k]]

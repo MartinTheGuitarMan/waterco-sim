@@ -9,5 +9,6 @@ Everything here is invented and copied from no real network or published example
 - `pipes.csv`: what each pipe is made of, when it was laid, and which zone a leak in it is counted to.
 - `standing.csv`: how long each standby had stood on the first day, and how long the generator had gone without load. Drawn once by the rule in `decisions/a-standby-can-fail-acceptance.md`.
 - `facts.csv`: what nobody at WaterCo has written down about the plant. It becomes known when somebody is sent to find out. Drawn by the rule in `decisions/a-check-the-company-orders-acceptance.md`.
+- `goods.csv`: what suppliers can deliver, what they promise and when they really come. Numbers set in `decisions/approved-jobs-acceptance.md`.
 - `settings.csv`: stand-ins for what WaterCo has not decided yet.
 - `asset-notes.csv`: what a walkdown would hear about an asset.

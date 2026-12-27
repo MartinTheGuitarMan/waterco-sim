@@ -12,7 +12,7 @@ import sys
 from datetime import date, datetime, timedelta
 from pathlib import Path
 
-from . import changes, checks, company, core, incidents, spend, grapevine, historian, kpi, oncall, ontology, package, pipes, report, standing, status, water, world, worklog
+from . import approved, changes, checks, company, core, incidents, spend, grapevine, historian, kpi, oncall, ontology, package, pipes, report, standing, status, water, world, worklog
 
 SEED = 11
 START = datetime(2027, 1, 4)
@@ -124,6 +124,8 @@ def run_night(root, out, night_id, free=free_fraction, writer=None, min_free=MIN
             plant[package.PEOPLE] = water.fingerprint(root, [package.PEOPLE], "")[package.PEOPLE]
         if checks.asks_facts(co.ordered, 168.0 * st["week"]):
             plant |= water.fingerprint(root, [checks.FACTS])
+        if approved.begun(co.approved, 168.0 * st["week"]):
+            plant |= water.fingerprint(root, [approved.GOODS])
         if late := [n for n, was in st.get("plant", {}).items() if plant.get(n) != was]:
             raise water.NetworkError(f"{', '.join(late)} changed, but sim week {st['week']} ran with it as it was. A change needs its own start week")
         f = free()
@@ -140,7 +142,8 @@ def run_night(root, out, night_id, free=free_fraction, writer=None, min_free=MIN
         res = world.run(seed=seed, start=START, hours=168 * (w + 1), step_min=5, repair_delay=oc, co=co, dated=dated, cast=cast,
                         net=net, dose=water.dosing("chlorine", root / water.FOLDER) if live(world.CHLORINE) else None,
                         mains=pipes.load(net, root / water.FOLDER) if live(world.PIPES) else None,
-                        people=ontology.people(root), stood=standing.load(root) if live(core.STEPS["standing"]) else None, facts=checks.facts(root) if co.ordered else None)
+                        people=ontology.people(root), stood=standing.load(root) if live(core.STEPS["standing"]) else None, facts=checks.facts(root) if co.ordered else None,
+                        goods=approved.goods(root) if co.approved else None)
         rows, sides = worklog.build_log(res, cast, seed)
         tmp = out / f".tmp-{w}"
         shutil.rmtree(tmp, ignore_errors=True)

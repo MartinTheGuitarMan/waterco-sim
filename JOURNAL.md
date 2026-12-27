@@ -448,3 +448,10 @@ TLDR: The log can now hold when a pump was running again, and MTTR is counted fr
 **Result.** All eleven checks pass on invented seeds. Without the column, logs, reports and KPI tables are the same as on `main` over six seeds, and the digests of sim weeks 1 to 6 are the same.
 **Read honestly.** Stops are few, so many weeks will say "no stop measured". Two replay digests in `tests/test_skills.py` (weeks 5 and 7) do not match on the cloud machine this was built on, with or without this change. A trial of the night meant for another seed ran the live one instead, in a throwaway folder and for weeks already published; nothing from it was kept.
 **Decision.** The owner merges the code first, then WaterCo's own line with the start week.
+
+
+## 2026-12-26: six tests follow the new log field
+TLDR: Repaired six tests that failed on `main`, because they still assumed a log without `running again`, which WaterCo's log has from sim week 8; the sim is unchanged.
+**Why it was missed.** The line in `org/how-we-work.csv` was merged after a run of the tests closest to it, not of the whole suite.
+**Changed.** The KPI test no longer scrambles alarm times, which the company sees (KPI amendment 4). "Not measurable" is tested on a company without the field. The sofa test lets the new time differ for an entry that moved, and now asks that an entry that did not move is the same in every field.
+**Decision.** The company register is next in the queue.

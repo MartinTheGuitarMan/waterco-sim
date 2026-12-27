@@ -4,11 +4,13 @@ import statistics
 
 from wpc import kpi, report, reportspush, world, worklog
 
+from .test_mttr import firm
+
 CAST = worklog.load_cast()
 
 
-def run(seed=2, hours=24 * 120, cast=CAST, copilot=None, accept_all=False):
-    res = world.run(seed=seed, hours=hours, step_min=60, record_every=24)
+def run(seed=2, hours=24 * 120, cast=CAST, copilot=None, accept_all=False, co=None):
+    res = world.run(seed=seed, hours=hours, step_min=60, record_every=24, co=co)
     rows, sides = worklog.build_log(res, cast, seed, copilot, accept_all)
     return res, rows, sides
 
@@ -36,7 +38,7 @@ def test_log_figures_never_read_the_truth():  # 8
     res2, rows2, sides2 = copy.deepcopy((res, rows, sides))
     for e in res2.truth:
         e["type"] = "winding"
-        for f in ("onset_h", "fail_h", "repair_h", "dur_h"):
+        for f in ("onset_h", "repair_h", "dur_h"):   # not fail_h: the company sees its alarms (amendment 4)
             e[f] = e[f] * 0.9 + 3 if e[f] is not None else None
     for r, s in zip(rows2, sides2):
         r["_onset_h"] = -1.0
@@ -55,8 +57,8 @@ def test_log_figures_count_the_entries_the_shift_report_lists():  # 9
         assert kpi.compute(res, rows, sides, lo, hi)["jobs_log"] == len(report.facts(res, rows, sides, week)["logged"])
 
 
-def test_log_mttr_is_not_measurable():  # 10
-    res, rows, sides = run()
+def test_log_mttr_is_not_measurable_without_the_column(tmp_path):  # 10
+    res, rows, sides = run(co=firm(tmp_path))
     k = kpi.compute(res, rows, sides)
     assert k["trips"] > 0 and "mttr_log_h" not in k
     assert f"| MTTR (hours) | {kpi.NO_MTTR} |" in published(k)

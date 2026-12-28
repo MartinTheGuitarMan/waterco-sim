@@ -1,18 +1,20 @@
 """Matrix core v2: how pumps wear, and what maintenance does to them. Sim layer; the company never sees its state.
 
 Design: docs/design/matrix-core-v2.md. Checks: decisions/matrix-core-step-1-acceptance.md. Every parameter is invented and
-lives in ontology/sim.yaml. Random draws have their own streams, so nothing before a start week changes.
+lives in ontology/sim.yaml. Random draws have their own streams, so nothing before a start week changes. From `luck-1-own` every draw but the
+pump's own is named after its event (luck.py); before it, the shared dice are thrown in the old order.
 Ages follow Kijima's model II: a job multiplies the virtual age just before it. Defects come from the cumulative hazard,
 so the result does not depend on the step length.
 """
 import math
 import random
+from collections import Counter
 
 import numpy as np
 
-from . import ageing, approved, checks, company, ontology, skills, standing, worklog
+from . import ageing, approved, checks, company, luck, ontology, skills, standing, worklog
 
-STEPS = {1: "core-1-ageing", 2: "core-2-noticing", 3: "core-3-people", 4: "core-4-parts", 5: "core-5-causes", "starts": "core-1-starts", "learning": "skills-1-learning", "standing": "core-6-standing"}
+STEPS = {1: "core-1-ageing", 2: "core-2-noticing", 3: "core-3-people", 4: "core-4-parts", 5: "core-5-causes", "starts": "core-1-starts", "learning": "skills-1-learning", "standing": "core-6-standing", "luck": luck.START}
 NOT_COMPARABLE = "Key figures from this week on are not comparable with earlier weeks."
 
 
@@ -45,6 +47,7 @@ class Core:
         self.idle = self.o["work"]["standing_day_counts"]
         self.rng = [random.Random(f"core {seed} {p.asset_id}") for p in pumps]
         self.work_rng = random.Random(f"core work {seed}")
+        self.luck, self.nth = luck.Luck(seed), Counter()   # how many of each kind each machine has had
         n, k = len(pumps), len(self.modes)
         self.age, self.cum, self.free = np.zeros((n, k)), np.zeros((n, k)), np.ones((n, k), bool)
         self.limit = np.array([[r.expovariate(1.0) for _ in range(k)] for r in self.rng])
@@ -89,11 +92,27 @@ class Core:
         self.life_of = np.tile(self.life, (n, 1))
         for i, p in enumerate(pumps):
             for c, d in self.o.get("causes", {}).items():
-                if self.cause_rng.random() < d["at_start"].get(p.kind, 0):
+                if self.dice(self.cause_rng, "carries", p.asset_id, c).random() < d["at_start"].get(p.kind, 0):
                     self.causes[i][c] = None
 
     def on(self, step, t):
         return t >= self.starts.get(step, math.inf)
+
+    # chance
+    def named(self):
+        return self.on("luck", self.start if self.now is None else self.now)
+
+    def dice(self, shared, *name):
+        """The dice for one event: its own, or before the start week the shared ones."""
+        return self.luck.draw(*name) if self.named() else shared
+
+    def choose(self, shared, people, *name):
+        return self.luck.pick(people, *name) if self.named() else shared.choice(people)
+
+    def event(self, kind, asset_id):
+        """The name of the next event of this kind on this machine."""
+        self.nth[kind, asset_id] += 1
+        return kind, asset_id, self.nth[kind, asset_id]
 
     # step 5: causes that come back
     def set_life(self, i):
@@ -117,13 +136,14 @@ class Core:
             self.cause_log.append(dict(t=t, asset_id=self.pumps[i].asset_id, cause=cause, what="went", by=by))
             self.set_life(i)
 
-    def job_and_causes(self, i, job, quality, t):
+    def job_and_causes(self, i, job, quality, t, event):
         """A bad job can leave a cause behind, a good one can happen to put it right."""
         for c, d in self.o.get("causes", {}).items():
             if job in d.get("jobs", []):
-                if quality == "poor" and self.cause_rng.random() < d["left_by_poor"]:
+                dice = self.dice(self.cause_rng, "cause", c, event)
+                if quality == "poor" and dice.random() < d["left_by_poor"]:
                     self.add_cause(i, c, t, job)
-                elif quality == "good" and self.cause_rng.random() < d["removed_by_good"]:
+                elif quality == "good" and dice.random() < d["removed_by_good"]:
                     self.remove_cause(i, c, t, job)
 
     # what happens to a pump
@@ -131,7 +151,7 @@ class Core:
         """A defect begins. It is worse day by day until it has fully developed."""
         mode, p, r = self.modes[j], self.pumps[i], self.rng[i]
         dur = r.uniform(*self.o["modes"][mode]["develops_days"]) * 24
-        d = dict(i=i, j=j, onset=t, dur=dur, repair=None, base=r.uniform(4, 48), rec=dict(
+        d = dict(i=i, j=j, event=self.event(mode, p.asset_id), onset=t, dur=dur, repair=None, base=r.uniform(4, 48), rec=dict(
             asset_id=p.asset_id, type=mode, onset_h=round(t, 2), fail_h=None, dur_h=round(dur, 2), repair_h=None, planted=planted))
         if self.on(5, t) and not planted:
             d["rec"]["causes"] = [c for c in self.causes[i] if mode in self.o["causes"][c]["wears"]]
@@ -144,30 +164,32 @@ class Core:
     def adopt(self, i, fault, rec):
         """A fault from before the start week keeps its course and its planned repair."""
         j = self.modes.index(fault["type"])
-        d = dict(i=i, j=j, onset=fault["onset"], dur=fault["dur"], repair=fault["repair"], base=0.0, rec=rec)
+        d = dict(i=i, j=j, event=self.event(fault["type"], self.pumps[i].asset_id), onset=fault["onset"], dur=fault["dur"], repair=fault["repair"], base=0.0, rec=rec)
         self.free[i, j] = False
         self.pumps[i].defects[fault["type"]] = d
         self.open.append(d)
 
-    def quality(self, job, t, person=None):
-        """Was the job done well? The one place that decides it."""
+    def quality(self, event, t, person=None):
+        """Was the job for this event done well? The one place that decides it."""
+        chance = self.dice(self.work_rng, "done well", event).random()
         if person is not None:
             b, (name, skill) = self.o["people"]["badly"], person
             h = t % 24
             night = h >= self.co.fact("night starts (hour)", t) or h < self.co.fact("night ends (hour)", t)
-            return "poor" if self.work_rng.random() < b["skill"] * (1 - self.skills.level[name][skill]) + b["care"] * (1 - self.people[name]["care"]) + b["night"] * night else "good"
-        return "poor" if self.work_rng.random() < self.o["work"]["done_badly"] else "good"
+            return "poor" if chance < b["skill"] * (1 - self.skills.level[name][skill]) + b["care"] * (1 - self.people[name]["care"]) + b["night"] * night else "good"
+        return "poor" if chance < self.o["work"]["done_badly"] else "good"
 
-    def work(self, i, job, t, person=None, share=1.0, took=None):
+    def work(self, i, job, t, event, person=None, share=1.0, took=None):
         """What a finished job does to the pump: age off, and sometimes a new defect."""
-        spec, q = self.o["jobs"][job], self.quality(job, t, person)
+        spec, q = self.o["jobs"][job], self.quality(event, t, person)
         for m in spec["renews"]:
             self.age[i, self.modes.index(m)] *= spec["age_left"][q]
         self.hours.append((t, spec["hours"] * share if took is None else took, job))
         if self.on(5, t):
-            self.job_and_causes(i, job, q, t)
-        if self.work_rng.random() < self.o["work"]["plants_a_defect"][q]:
-            j = self.work_rng.randrange(len(self.modes))
+            self.job_and_causes(i, job, q, t, event)
+        dice = self.dice(self.work_rng, "plants a defect", event)
+        if dice.random() < self.o["work"]["plants_a_defect"][q]:
+            j = dice.randrange(len(self.modes))
             if self.free[i, j]:
                 self.plant(i, j, t, planted=True)
         return q
@@ -182,12 +204,12 @@ class Core:
         early = end < d["onset"] + d["dur"]
         share = self.o["work"]["early_share_of_hours"] if early else 1.0
         if self.on(2, t):
-            d["rec"].update(early=early, who=self.tech(i, self.modes[j], t))
-        d["rec"]["quality"] = self.work(i, job, t, share=share)
+            d["rec"].update(early=early, who=self.tech(i, self.modes[j], t, d["event"]))
+        d["rec"]["quality"] = self.work(i, job, t, d["event"], share=share)
         begin = d["onset"] + d["dur"] if d["rec"]["fail_h"] is not None else end - self.o["jobs"][job]["hours"] * share
         self.down.append(dict(asset_id=self.pumps[i].asset_id, start=begin, end=end, defect=d["rec"]))
         if self.on(2, t):
-            self.look_around(i, d["rec"]["who"], t)
+            self.look_around(i, d["rec"]["who"], t, d["event"])
 
     def at_work(self, pump, t):
         """From step 2 a pump is out while it is being worked on, also when it had not stopped."""
@@ -200,11 +222,11 @@ class Core:
         return any(self.o["modes"][m]["stops_the_pump"] and t >= d["onset"] + d["dur"] for m, d in self.pumps[i].defects.items())
 
     # who sees what
-    def tech(self, i, kind, t):
+    def tech(self, i, kind, t, event):
         """Who does a job, by the company's rule for trades."""
         p = self.pumps[i]
         electrical = {kind, p.kind} & set(self.co.fact("jobs for electrical techs", t))
-        return self.who_rng.choice(self.co.names(t, "tech", "electrical" if electrical else "mechanical"))
+        return self.choose(self.who_rng, self.co.names(t, "tech", "electrical" if electrical else "mechanical"), "who", event)
 
     def eyes(self, person):
         """(observation, reports) of a person."""
@@ -221,17 +243,17 @@ class Core:
         n = self.o["noticing"]["hands_on"] if hands_on else 1
         return min(1.0, observation * self.o["modes"][mode]["sign"]["per_visit"] * n * min(1.0, max(0.0, severity)) ** 2)
 
-    def visit(self, person, where, t, trades, hands_on=False):
-        """A person is at the pumps `where` (indexes). Every growing defect there is seen or missed, told or not."""
+    def visit(self, person, where, t, trades, event, hands_on=False):
+        """A person is at the pumps `where` (indexes), on a round or at a job (`event`). Every growing defect there is seen or missed, told or not."""
         observation, reports = self.eyes(person)
         for d in [d for d in self.open if d["i"] in where and d["repair"] is None and "job" not in d and t < d["onset"] + d["dur"]]:
             mode = self.modes[d["j"]]
             if not trades & set(self.o["modes"][mode]["sign"]["seen_by"]):
                 continue
             sev = (t - d["onset"]) / d["dur"]
-            what = "missed"
-            if self.eye_rng.random() < self.chance(mode, sev, observation, hands_on):
-                what = "reported" if self.eye_rng.random() < reports else "kept quiet"
+            what, dice = "missed", self.dice(self.eye_rng, "sees", event, person, d["event"])
+            if dice.random() < self.chance(mode, sev, observation, hands_on):
+                what = "reported" if dice.random() < reports else "kept quiet"
             self.sights.append(dict(t=t, person=person, asset_id=self.pumps[d["i"]].asset_id, type=mode, what=what, severity=sev, defect=d["rec"]))
             if what == "reported":
                 d["rec"]["found_h"], d["rec"]["found_by"] = round(t, 2), person
@@ -240,12 +262,12 @@ class Core:
                 else:
                     d["repair"] = t + self.decide(d, t, early=True)
 
-    def look_around(self, i, person, t, but=None):
+    def look_around(self, i, person, t, event, but=None):
         """A tech at a job sees the other pumps in the same unit. `but` = one that has already had its look."""
         unit = self.real.unit(self.machines[i].asset_id)
         row = self.co.person(person, t)
         self.visit(person, {k for k, p in enumerate(self.pumps) if self.real.unit(p.asset_id) == unit and k != but}, t,
-                   {x for x in ("mechanical", "electrical") if row and row[x] == "yes"}, hands_on=True)
+                   {x for x in ("mechanical", "electrical") if row and row[x] == "yes"}, event, hands_on=True)
 
     def operators(self, t):
         """The rounds of the day, each at its hour."""
@@ -257,22 +279,24 @@ class Core:
                 person = who if (h // 24) % 7 < 5 else "relief operator"
                 where = [k for k, p in enumerate(self.pumps) if self.real.area(p.asset_id) == "plant"]
                 self.rounds.append((h, person))
-                self.visit(person, set(where), t, {"operator"})
-                if self.eye_rng.random() < self.o["noticing"]["false_report_per_round"]:
-                    i = self.eye_rng.choice(where)
+                event = ("round", h, who)
+                self.visit(person, set(where), t, {"operator"}, event)
+                dice = self.dice(self.eye_rng, "false report", event)
+                if dice.random() < self.o["noticing"]["false_report_per_round"]:
+                    i = dice.choice(where)
                     if not self.pumps[i].defects:
-                        base = 24 * self.eye_rng.uniform(0.2, 1.0)
+                        base = 24 * dice.uniform(0.2, 1.0)
                         self.sights.append(dict(t=t, person=person, asset_id=self.pumps[i].asset_id, type=None, what="false", severity=0.0, defect=None))
                         if self.on(3, t):
-                            self.add_job(t, i, "check", self.o["work"]["false_report_hours"], t + company.wait_for_day_shift(t, self.co), person, "said it does not sound right")
+                            self.add_job(t, i, "check", self.o["work"]["false_report_hours"], t + company.wait_for_day_shift(t, self.co), person, "said it does not sound right", event=("false report", h, who))
                             continue
-                        self.checks.append(dict(i=i, asset_id=self.pumps[i].asset_id, told_h=t, work_h=t + company.wait_for_day_shift(t, self.co) + base % 6, who=None, by=person))
+                        self.checks.append(dict(i=i, asset_id=self.pumps[i].asset_id, told_h=t, work_h=t + company.wait_for_day_shift(t, self.co) + base % 6, who=None, by=person, event=("false report", h, who)))
             self._round_h = h
         for c in self.checks:
             if c["who"] is None and t >= c["work_h"]:
-                c["who"] = self.tech(c["i"], "check", t)
+                c["who"] = self.tech(c["i"], "check", t, c["event"])
                 self.hours.append((t, self.o["work"]["false_report_hours"], "check"))
-                self.look_around(c["i"], c["who"], t)
+                self.look_around(c["i"], c["who"], t, c["event"])
 
     def decide(self, d, t, early=False):
         """How long until the repair is done, by the on-call rules."""
@@ -291,10 +315,10 @@ class Core:
     def trade(self, kind, i, t):
         return "electrical" if {kind, self.machines[i].kind} & set(self.co.fact("jobs for electrical techs", t)) else "mechanical"
 
-    def add_job(self, t, i, kind, hours, ready, who, why, urgent=False, defect=None, assessed=None):
-        """A new job. `who` noticed it; `assessed` = (engineer, reason) when the on-call engineer has looked at it."""
+    def add_job(self, t, i, kind, hours, ready, who, why, urgent=False, defect=None, assessed=None, event=None):
+        """A new job. `event` names what it is about, for its luck; without one it is the machine's next of its kind. `who` noticed it; `assessed` = (engineer, reason) when the on-call engineer has looked at it."""
         job = self.o["modes"][kind]["repaired_by"] if kind in self.o["modes"] else kind
-        x = dict(i=i, asset_id=self.machines[i].asset_id, kind=kind, trade=self.trade(kind, i, t), skill=self.skill(job, i), other=None, hours=hours, left=None, ready=ready, urgent=urgent, told=t, defect=defect,
+        x = dict(i=i, event=event or self.event(kind, self.machines[i].asset_id), asset_id=self.machines[i].asset_id, kind=kind, trade=self.trade(kind, i, t), skill=self.skill(job, i), other=None, hours=hours, left=None, ready=ready, urgent=urgent, told=t, defect=defect,
                  person=None, there=False, travel=0.0, called_in=False, begun=None, spent=0.0, stints=[], states=[("reported", t, who, why)])
         if assessed:
             x["states"].append(("assessed", t, *assessed))
@@ -323,7 +347,7 @@ class Core:
                 x["left"] += spec["hours"] * (1 - self.o["work"]["early_share_of_hours"])
             x["states"].append(("assessed", t, assessed[0], "it got worse while it waited: " + assessed[1]))
         else:
-            d["job"] = self.add_job(t, d["i"], mode, hours, ready, who, why, urgent, d, assessed)
+            d["job"] = self.add_job(t, d["i"], mode, hours, ready, who, why, urgent, d, assessed, d["event"])
             if self.on(4, t) and spec.get("part"):
                 self.claim(d["job"], spec["part"], t)
 
@@ -374,7 +398,8 @@ class Core:
                 last = ask.decisions[-1]
                 urgent, ready = last["urgent"], t if last["urgent"] else t + delay if last["escalated"] else shift
                 assessed = (last["engineer"], last["reason"])
-        rec["job"] = self.add_job(t, i, fault, spec["hours"], ready, who, spec["shows"], urgent, dict(i=i, rec=rec), assessed)
+        event = self.event(fault, m.asset_id)
+        rec["job"] = self.add_job(t, i, fault, spec["hours"], ready, who, spec["shows"], urgent, dict(i=i, rec=rec, event=event), assessed, event)
 
     # approved jobs
     @staticmethod
@@ -408,7 +433,7 @@ class Core:
                     continue
                 i = next(i for i, m in enumerate(self.machines) if m.asset_id == asset)
                 ready = 24.0 * d + self.co.fact("day shift starts (hour)", 24.0 * d)
-                x = self.add_job(24.0 * d, i, checks.JOB, self.o["work"]["ordered_check_hours"][r["kind"]], ready, "the company", name)
+                x = self.add_job(24.0 * d, i, checks.JOB, self.o["work"]["ordered_check_hours"][r["kind"]], ready, "the company", name, event=("ordered check", name, asset, d))
                 x.update(order=(name, r), sent=checks.split(r["who"]), trade=r["trade"])
 
     def goes(self, x, t, on, taken, left_today, travel):
@@ -420,7 +445,7 @@ class Core:
         if named:
             return (named + [None])[:2] if all(free(p) for p in named) else None
         can = [p for p in self.co.names(t, "tech", x["trade"]) if free(p)]
-        return [self.crew_rng.choice(can), None] if can else None
+        return [self.choose(self.crew_rng, can, "goes", x["event"], len(x["stints"])), None] if can else None
 
     def carry_out(self, x, t):
         """They are done. What they say goes to the company; what is true stays here."""
@@ -435,7 +460,7 @@ class Core:
             before = len(self.sights)
             for p in who:
                 row = self.co.person(p, t)
-                self.visit(p, {i}, t, {k for k in ("mechanical", "electrical") if row[k] == "yes"}, hands_on=True)
+                self.visit(p, {i}, t, {k for k in ("mechanical", "electrical") if row[k] == "yes"}, x["event"], hands_on=True)
             told = dict.fromkeys(self.o["modes"][s["type"]]["sign"]["text"] for s in self.sights[before:] if s["what"] == "reported")
             said = ", ".join(told) or "nothing noticed"
         self.hours.append((t, x["spent"], checks.JOB))
@@ -455,22 +480,22 @@ class Core:
         else:
             x["got_part"] = None
             x["states"].append(("waiting", t, "the store", f"no {part} on the shelf"))
-        self.restock(part, t)
+        self.restock(part, t, x["event"])
 
-    def restock(self, part, t):
-        """Order up to the level the company keeps, counting what is already promised to waiting jobs."""
+    def restock(self, part, t, event):
+        """Order up to the level the company keeps, counting what is already promised to waiting jobs. `event` is what made them order."""
         short = sum(1 for x in self.jobs if x.get("part") == part and x["got_part"] is None)
         coming = sum(1 for o in self.orders if o["part"] == part)
-        for _ in range(self.co.keep(part, t) + short - self.shelf[part] - coming):
+        for n in range(self.co.keep(part, t) + short - self.shelf[part] - coming):
             p = self.real.parts[part]
-            self.orders.append(dict(part=part, ordered=t, promised=t + 24 * p["promised_days"], arrives=t + 24 * self.part_rng.uniform(*p["lead_days"])))
+            self.orders.append(dict(part=part, ordered=t, promised=t + 24 * p["promised_days"], arrives=t + 24 * self.dice(self.part_rng, "delivery", part, event, n).uniform(*p["lead_days"])))
 
     def deliveries(self, t):
         if self.shelf is None:
             self.shelf = {p: self.co.keep(p, t) for p in self.o["parts"]}
         elif t // 168 != self._week:   # the company may have changed what it keeps
             for p in self.shelf:
-                self.restock(p, t)
+                self.restock(p, t, ("week", int(t // 168)))
         self._week = t // 168
         for o in [o for o in self.orders if o["arrives"] <= t]:
             self.orders.remove(o)
@@ -558,7 +583,7 @@ class Core:
             free = free or (can if called else [])
             if not free:
                 continue
-            p = self.crew_rng.choice(free)
+            p = self.choose(self.crew_rng, free, "goes", x["event"], len(x["stints"]))
             taken.add(p)
             other = None
             if (pair := self.beside(p, t)) and not called:
@@ -616,7 +641,7 @@ class Core:
         self.jobs.remove(x)
         self.finished.append(x)
         if x["kind"] == "PM":
-            q = self.work(i, "PM", t, person=(p, x["skill"]), took=x["spent"])
+            q = self.work(i, "PM", t, x["event"], person=(p, x["skill"]), took=x["spent"])
             self.pms.append(dict(asset_id=x["asset_id"], due_h=x["told"], work_h=t, quality=q, who=p, hours=x["spent"]))
         elif x["kind"] == "check":
             self.hours.append((t, x["spent"], "check"))
@@ -626,7 +651,7 @@ class Core:
         elif x["kind"] == approved.JOB:
             self.approved.worked(x, t)
         elif x["kind"] in self.o["standing"]["faults"]:
-            rec, q = d["rec"], self.quality(x["kind"], t, (p, x["skill"]))
+            rec, q = d["rec"], self.quality(x["event"], t, (p, x["skill"]))
             self.machines[i].refused = False
             self.standing.restart(i, x["kind"], self.o["standing"]["faults"][x["kind"]]["age_left"][q])
             self.hours.append((t, x["spent"], x["kind"]))
@@ -641,13 +666,13 @@ class Core:
                 self.standing.restart(i, standing.STUCK)   # they run it before they leave
             early = t < d["onset"] + d["dur"]
             rec.update(repair_h=round(t, 2), early=early, who=p, hours=x["spent"], job=x)
-            rec["quality"] = self.work(i, self.o["modes"][self.modes[j]]["repaired_by"], t, person=(p, x["skill"]), took=x["spent"])
+            rec["quality"] = self.work(i, self.o["modes"][self.modes[j]]["repaired_by"], t, x["event"], person=(p, x["skill"]), took=x["spent"])
             self.down.append(dict(asset_id=x["asset_id"], start=rec["fail_h"] if rec["fail_h"] is not None else x["begun"], end=t, defect=rec))
         for lead, other, hours in x.get("practice", ()):   # what the work taught them, once it is done
             for me, mate in ((lead, other), (other, lead)):
                 if me:
                     self.skills.practise(me, x["skill"], hours, t, beside=mate)
-        self.look_around(i, p, t, but=i if "order" in x and x["order"][1]["kind"] == checks.LOOK else None)
+        self.look_around(i, p, t, x["event"], but=i if "order" in x and x["order"][1]["kind"] == checks.LOOK else None)
 
     def trace(self, rec):
         """One defect from its first sign to its closed job: [(state, hour, who, why)]."""
@@ -726,15 +751,16 @@ class Core:
             d = self._pm_day
             for i, p in enumerate(self.pumps):
                 if company.pm_due(self.last_pm, self.order[p.asset_id], d, self.co) and d * 24 + 10 >= self.start:
+                    event = ("calendar PM", p.asset_id, d)
                     if self.on(3, t):
                         if not any(x["kind"] == "PM" and x["i"] == i for x in self.jobs):
-                            self.add_job(d * 24 + 10, i, "PM", self.o["jobs"]["PM"]["hours"], d * 24 + 10, "the PM calendar", "the interval has passed")
+                            self.add_job(d * 24 + 10, i, "PM", self.o["jobs"]["PM"]["hours"], d * 24 + 10, "the PM calendar", "the interval has passed", event=event)
                         continue
-                    pm = dict(asset_id=p.asset_id, due_h=d * 24 + 10, work_h=d * 24 + 10, quality=self.work(i, "PM", t))
+                    pm = dict(asset_id=p.asset_id, due_h=d * 24 + 10, work_h=d * 24 + 10, quality=self.work(i, "PM", t, event))
                     self.pms.append(pm)
                     if self.on(2, t):
-                        pm["who"] = self.tech(i, "pm", t)
-                        self.look_around(i, pm["who"], t)
+                        pm["who"] = self.tech(i, "pm", t, event)
+                        self.look_around(i, pm["who"], t, event)
 
 
 class _Pump:

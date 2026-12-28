@@ -118,7 +118,7 @@ def test_the_jobs_reach_the_log_under_the_right_name():
     from wpc import kpi, worklog
     res = run(20, step_min=60, record_every=24)
     rows, sides = worklog.build_log(res, worklog.load_cast(), 11)
-    done = {(x["asset_id"], round(x["states"][-1][1], 2)): x["states"][-1][2] for x in res.core.finished}
+    done = {(x["asset_id"], round(x["states"][-1][1], 2)): x["states"][-1][2] for x in res.core.finished if x["states"][-1][1] <= res.t[-1]}   # what was finished after the last recorded hour is not written yet
     mine = [s for s in sides if (s["asset_id"], round(s["work_h"], 2)) in done]
     assert len(mine) == len(done)
     assert all(done[s["asset_id"], round(s["work_h"], 2)] == s["author"] for s in sides if (s["asset_id"], round(s["work_h"], 2)) in done)

@@ -131,14 +131,14 @@ def shape(res):
 
 @pytest.fixture(scope="module")
 def base(tmp_path_factory):
-    return shape(life(kalla(tmp_path_factory.mktemp("base")), weeks=6))
+    return shape(life(kalla(tmp_path_factory.mktemp("base")), weeks=12))   # long enough for every pump to have run
 
 
 @pytest.mark.parametrize("file,old,new", CHANGES)
 def test_5_the_files_decide(tmp_path, base, file, old, new):
     root = kalla(tmp_path)
     swap(root, f"{where.PLANT}/{file}", old, new)
-    assert shape(life(root, weeks=6)) != base
+    assert shape(life(root, weeks=12)) != base
 
 
 def test_5_prices_deliveries_and_what_is_found(tmp_path):

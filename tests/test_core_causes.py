@@ -31,7 +31,7 @@ def next_seal(seed, remove):
     if remove:
         for cause in list(c.causes[i]):
             c.remove_cause(i, cause, 0.0)
-    c.work(i, "seal repair", 0.0)
+    c.work(i, "seal repair", 0.0, ("a try", i))
     c.limit[i, j], c.cum[i, j] = keep, 0.0
     n = len(c.truth)
     for k in range(1, 5000):

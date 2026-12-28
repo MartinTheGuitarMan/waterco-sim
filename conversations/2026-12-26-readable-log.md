@@ -33,3 +33,17 @@ dashboard, what would you want to see, and what not?*
 *They agree on everything except the names. That one goes to the manager.*
 
 **Manager:** No names yet by mandate. You can of course enter yours but leaving it out is totaly fine.
+
+*Two days later the log page is ready, and Sara asks the six who write in the log whether they want to sign.*
+
+**Leif:** I said so already.
+
+**Amir:** Yes. Then people know who to ask.
+
+**Maria:** I write what I did. So yes.
+
+**Viktor:** Yes. If I get it wrong, you can come and ask me. That's sort of the point, isn't it.
+
+**Linda:** No thanks. Ask me at coffee.
+
+**Pelle:** You'll recognise mine.

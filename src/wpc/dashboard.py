@@ -12,7 +12,7 @@ import re
 import sys
 from pathlib import Path
 
-from . import company, graphview, register, reportspush, walkdown
+from . import company, graphview, logpage, register, reportspush, walkdown
 
 REPO_URL = "https://github.com/MartinTheGuitarMan/waterco-sim"
 HIDDEN = ("ground truth", "morale", "true wear", "floor credibility", "locked seed")
@@ -23,6 +23,7 @@ PAIRS = [("text", "panel"), ("strong", "panel"), ("muted", "panel"), ("quiet", "
          ("A", "panel"), ("C", "panel"), ("live", "panel"), ("extra", "panel"), ("text", "ground"), ("muted", "ground")]
 MAIN_TYPE = {"intake": "raw water pump", "line": "dosing pump", "high-lift": "high-lift pump",
              "reservoir": "level transmitter", "water tower": "level transmitter", "booster station": "booster pump"}
+LOG_LINK = f'<p><a href="{logpage.PAGE}">Read the whole maintenance log</a>: search it, or see the history of one pump.</p>'
 GRAPH_LINK = '<p><a href="graph.html">See the graphs: why did it fail again?</a> A demo life of one pump, not WaterCo\'s own.</p>'
 REGISTER = "org/register.csv"   # the page is WaterCo's, and so are the files it names
 E_ = html.escape
@@ -124,6 +125,11 @@ def build_model(reports, repo):
     if entries:
         used.append(Path(REGISTER).name)
     m["assets_start"], m["assets"] = ar, list(register.at(ar, entries, m["status"]["week"] if m["status"] else 1).values())
+    names = {r["asset_id"]: r for r in (*m["assets_start"], *m["assets"])}   # an entry can be about something that has left the list
+    weekly = [(f.name, _read(f, used)) for f in sorted((reports / "reports" / "weekly").glob("*.md"))]
+    m["log"] = logpage.build_model(weekly, names.values(), logpage.names_from(repo)) if weekly else None
+    if bad := next((e for e in (m["log"] or {}).get("entries", ()) if not _clean(e["text"])), None):
+        raise ValueError(f"the weekly report of sim week {bad['week']}: {bad['no']} has a word for something hidden")
     m["walkdown_reported"] = walkdown.reported(repo)
     mat = repo / "org" / "maturity.json"
     m["maturity"] = json.loads(_read(mat, used)) if mat.exists() else None
@@ -327,7 +333,7 @@ figcaption{{font-size:13.5px;color:{TOK['muted']}}}footer{{color:{TOK['muted']};
 <ul class="about"><li><strong>What runs.</strong> Every night a computer simulates one week of the plant. The maintenance team logs the work, and AI assistants help them write it up.</li>
 <li><strong>Why.</strong> To try out Smart Maintenance in the open: what happens when a plant starts using data and AI, what helps, and what breaks. The experiments are written down before they run, and failures are reported.</li>
 <li><strong>How to read this page.</strong> The numbers are real output of the simulation, not samples. When there is not enough data yet, the page says so.</li></ul></section>
-<section aria-labelledby="k"><h2 id="k">The numbers</h2><div class="cards">{kpi_cards(m)}</div></section>
+<section aria-labelledby="k"><h2 id="k">The numbers</h2><div class="cards">{kpi_cards(m)}</div>{LOG_LINK if m["log"] else ""}</section>
 <div class="row"><section class="panel wide" aria-labelledby="p"><h2 id="p">The plant, by criticality</h2><div class="scroll" tabindex="0" aria-label="Plant map, scrolls sideways on a phone">{plant_svg(rows)}</div>
 <p class="lead2">{E_(walkdown_line(rows, st["week"] if st else None, m["walkdown_reported"], m["assets_start"]))}</p>
 <p class="note">Classes: A safety gate, B real redundancy, C can wait. Now {counts['A']} assets in A, {counts['B']} in B, {counts['C']} in C and {pend} not yet classified. Station and line nodes show the class of their main asset type.</p></section>
@@ -358,6 +364,8 @@ def build(reports, repo, out):
     if m["graph"]:
         (out / "graph.html").write_text(graphs.read_text())
     (out / "index.html").write_text(page)
+    if m["log"]:
+        (out / logpage.PAGE).write_text(logpage.render(m["log"], TOK, REPO_URL))
     return m
 
 

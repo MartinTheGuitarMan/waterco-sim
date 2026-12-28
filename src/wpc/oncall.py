@@ -4,8 +4,9 @@ Acceptance: decisions/2026-12-20-oncall-acceptance.md. The engineer's decision s
 fault waits for repair; above the mandate the job waits for the owner and an inbox item is written.
 """
 import random
+from collections import Counter
 
-from . import changes, company, world, worklog
+from . import changes, company, luck, world, worklog
 
 FYI = 0.05
 SAFETY_RULE = "oncall-safety"  # its start week is in decisions/dated-changes.csv
@@ -26,10 +27,16 @@ def has_standby(asset_id, hour, co):
 
 class OnCall:
     def __init__(self, seed=0, fyi=FYI, dated=None, co=None):
-        self.rng = random.Random(seed * 31337 + 5)
+        self.rng, self.luck, self.asked = random.Random(seed * 31337 + 5), luck.Luck(seed), Counter()
         self.fyi, self.decisions = fyi, []
         self.co = co or company.load()
         self.dated = dated or changes.load()
+
+    def dice(self, asset_id, ftype, t):
+        """What this engineer's answer hangs on: the pump, the kind of fault and which time somebody asks. Before the start week, the shared dice."""
+        self.asked[asset_id, ftype] += 1
+        named = luck.START in self.dated.weeks and self.dated.applies(luck.START, t)
+        return self.luck.draw("on call", asset_id, ftype, self.asked[asset_id, ftype]) if named else self.rng
 
     def engineer(self, t):
         rota = self.co.fact("on-call rota", t)
@@ -40,7 +47,7 @@ class OnCall:
         return self(asset_id, ftype, t, base, running=True)
 
     def __call__(self, asset_id, ftype, t_fail, base, running=False):
-        co, eng = self.co, self.engineer(t_fail)
+        co, eng, dice = self.co, self.engineer(t_fail), self.dice(asset_id, ftype, t_fail)
         mandate, patient = co.fact("on-call mandate (SEK)", t_fail), co.person(eng, t_fail)["on-call habit"] == CAN_WAIT
         spares = co.plant.prices[worklog.KNOW[ftype]["spares"]]
         h = t_fail % 24
@@ -51,24 +58,24 @@ class OnCall:
         if safety:
             action = "call in a tech now"
             reason = "a fault on a class A asset that can affect water safety is acted on at once, whatever the cost"
-            delay = self.rng.uniform(2, 8)
+            delay = dice.uniform(2, 8)
         elif escalated:
             action = "status quo; inbox item for the owner"
             reason = f"the spare costs {spares:,.0f} SEK, above the {mandate:,.0f} SEK mandate"
-            delay = base + 24 + self.rng.uniform(0, 24)
+            delay = base + 24 + dice.uniform(0, 24)
         elif trips and ftype in world.FAULTS and patient and night and has_standby(asset_id, t_fail, co):
             action = "run on the standby pump, call in a tech in the morning"
             reason = "a tripped pump at night with a standby behind it can wait for the day shift"
-            delay = company.wait_for_day_shift(t_fail, co) + self.rng.uniform(2, 6)
+            delay = company.wait_for_day_shift(t_fail, co) + dice.uniform(2, 6)
         elif trips:
             action = "call in a tech now"
             reason = "a pump that does not start when it is needed is handled at once" if ftype not in world.FAULTS else "a tripped pump is handled at once" if not patient else "no standby to lean on, or it is daytime"
-            delay = self.rng.uniform(2, 8)
+            delay = dice.uniform(2, 8)
         else:
             action = "book it for the next day shift"
             reason = "the pump still runs, so it waits for the day shift" if ftype in world.FAULTS else "it was only a test, so it waits for the day shift"
-            delay = company.wait_for_day_shift(t_fail, co) + self.rng.uniform(2, 6)
-        fyi = self.rng.random() < self.fyi or (safety and spares > mandate)  # explain afterwards
+            delay = company.wait_for_day_shift(t_fail, co) + dice.uniform(2, 6)
+        fyi = dice.random() < self.fyi or (safety and spares > mandate)  # explain afterwards
         self.decisions.append(dict(engineer=eng, hour=t_fail, asset_id=asset_id, action=action, reason=reason,
                                    escalated=escalated, spares_sek=spares, fyi=fyi, urgent=safety or action == "call in a tech now"))
         return delay

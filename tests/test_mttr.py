@@ -1,7 +1,6 @@
 """MTTR from the alarm and the log. Checks 1 to 11 of decisions/measure-mttr-acceptance.md. Never prints or names what seed 11 holds."""
 import copy
 import random
-import shutil
 import statistics
 from datetime import datetime, timedelta
 from functools import cache
@@ -10,6 +9,9 @@ from pathlib import Path
 import pytest
 
 from wpc import company, dashboard, grapevine, kpi, nightrun, report, reportspush, world, worklog
+
+from . import where
+from .frozen import copy_package
 from .test_dashboard import make
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -21,11 +23,9 @@ HOURS = 24 * 120
 
 
 def firm(tmp, week=None):
-    """WaterCo's files, with the new column from a sim week on."""
-    for f in ("org", "hidden"):
-        shutil.copytree(ROOT / f, tmp / f, dirs_exist_ok=True)
-    (tmp / "org/register.csv").unlink(missing_ok=True)   # these tests are about the time field, not about what is on the list
-    p = tmp / company.FACTS_FILE
+    """The frozen company's files, with the new column from a sim week on."""
+    copy_package(tmp)
+    p = tmp / where.FACTS
     lines = [x for x in p.read_text().splitlines() if not (x.startswith("log fields") and company.RUNNING in x)]
     if week == 1:
         lines = [x for x in lines if not x.startswith("log fields")]

@@ -506,6 +506,35 @@ TLDR: Everything that is only WaterCo's now stands in its package files, because
 
 **Correction, same day.** `tests/test_assets.py` asked for a name that had moved and could not be loaded. The suite script listed only the tests it could load, so the whole file was left out and nobody was told. The file is mended and its 14 tests pass; the script now stops when a file cannot be loaded. The earlier branches were checked for the same fault and have none.
 
+
+## 2026-12-26: a company is a file (build session)
+TLDR: `waterco.yaml` now names WaterCo and points to its tables, and the Matrix runs whatever such file it is given, because "new company = new file" is the plainest test that the Matrix stands on its own; nothing at WaterCo changed.
+**Built.** `package.py` reads and checks the file; every path in the code comes from it. The night, the replay and trials take a file, and WaterCo's when nothing is said, so no script on the night host changes. The night remembers whose weeks it has run. A company without a list of start weeks has every rule from its week 1. Checks first, in `decisions/a-company-is-a-file-acceptance.md`.
+**Result.** Eight nights on seed 11 are the same, byte for byte, with and without the rules Copilot; the night's memory has the company's name, and nothing else is new in it. A state saved by the code before, after five nights, goes on with the same night six. Kalla lies in a folder of its own in the same checkout, under other table names and another first day, and runs eight weeks from `kalla.yaml`. Each company refuses the other's state before anything is written.
+**Failed first.** Nine tests in the first full run asked for names that had moved. No behaviour was wrong.
+**Read honestly.** The front door is new, the house is the same: one kind of company, and Kalla's people and ways of working are borrowed from WaterCo. The company is known by its name alone, so a company that changes its name must say so in the night's memory too.
+**Needs the owner.** PyYAML must be put on the night host before this is merged. Without it the host's update notices that the new code cannot start, goes back to the old code and runs the night on that. Nothing breaks, but no later merge or decision reaches the night until it is there.
+**Decision.** The log you can read is next.
+
+
+## 2026-12-26: a maintenance log you can read (build session)
+TLDR: The dashboard gets `log.html`, where the whole maintenance log can be searched and every pump has its history, because until now one had to read every weekly report to find out what was done to one pump; a name shows only when the writer chose to sign.
+**Built.** `logpage.py` builds the page from the published weekly reports and the asset register. Two pictures: which pumps come back, and planned work against repairs, week by week. Search and filters for pump, station and dates, and an address for each pump. The weekly report follows the same rule about names from sim week 9 (`log-2-signed`). Checks first, in `decisions/log-reader-acceptance.md`.
+**Result.** The 31 entries of sim weeks 1 to 6 are on the page, once each. Tried in Chrome at 390 and 1280 px: nothing is wider than the screen, and 1,000 entries are searched in well under a tenth of a second. Without JavaScript everything can still be read, and the front page still has no script.
+**Read honestly.** What kind of entry it is comes from the words, and the words are few and fixed today. When people write more freely, a PM described in another way would be counted as a repair. An ordered check counts as planned work, also when it finds something. Entries are counted in the week they were written, not the week the work was done.
+**Decision.** Nobody signs until WaterCo says so. That is the company's fact to write.
+
+
+## 2026-12-26: tests that do not follow WaterCo around
+TLDR: The tests of the machinery now run on a frozen test company and compare histories in a way that holds on any machine, because one new line in WaterCo's log rules turned six tests red, and two more were red on every machine but one.
+**The two.** The replay pins used nine decimals. With other versions of Python, numpy and scipy the same history differs in the tenth decimal, and that moves the ninth. The new fingerprint uses three decimals and adds every fault with its times, which the old one did not look at. The new pins give the same on the commits that made the old ones.
+**The six** were repaired in #39. But with a dozen invented WaterCo decisions from sim week 9, thirteen tests turned red again. With the frozen company none do.
+**Still on WaterCo's own files:** the replay pins, the night runs and the tests that are about WaterCo.
+**Also:** a browser test of the log page counted the scrollbar, which takes room on Linux and none on a Mac. It now hides it.
+**Read honestly.** A change so small that it moves no value across the third decimal passes unseen. The old pins could not be compared with the new ones on the machine that made them; the night host's next test run does that.
+**Decision.** None needed. Never update the test company to follow WaterCo.
+
+
 ## 2026-12-28: the past cannot change unnoticed (engineering pass)
 TLDR: The night now remembers what each finished week was like and stops if a replay comes out differently, because a changed number could rewrite finished weeks without a word; no rule changed.
 **Built.** `wpc.past`: a fingerprint of the events and the sums of each week, what it was made of, and a comparison before anything is written. Checks first, in `decisions/the-past-cannot-change-acceptance.md`.
@@ -514,3 +543,4 @@ TLDR: The night now remembers what each finished week was like and stops if a re
 **Found on the way.** Ordered jobs that are withdrawn vanished from the history, so the core now keeps them.
 **Read honestly.** It cannot say whether the finished weeks are what they were before its first night. Sums are over all pumps, so a change that moves two pumps' values against each other by exactly their weights would pass; events would have to be unchanged too.
 **Decision.** None.
+**Brought up to `main`, same day.** #50 had made a company a file, so what a week was made of is now read from that file: the file itself, every table it names, the hidden side and the list of start weeks. Before, it was two fixed folders. A note the company's file does not name is no longer an ingredient. The machinery tests run on the frozen company.

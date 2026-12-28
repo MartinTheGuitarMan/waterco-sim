@@ -28,12 +28,16 @@ def built(root):
     return out
 
 
-def render(root, sim_week=None):
+def render(root, sim_week=None, maturity="org/maturity.json"):
+    """maturity = the company's scores, or None if it has none."""
     root = Path(root)
-    m = json.loads((root / "org" / "maturity.json").read_text())
+    m = json.loads((root / maturity).read_text()) if maturity else None
     sim = "simulation not started yet" if sim_week is None else f"sim week {sim_week}"
-    mat = " · ".join(f"{d} {m[d]}" for d in DIMS)
-    paras = [f"**Status:** chapter {m['chapter']} ({m['chapter_name']}) · {sim} · maturity: {mat}."]
+    if m:
+        mat = " · ".join(f"{d} {m[d]}" for d in DIMS)
+        paras = [f"**Status:** chapter {m['chapter']} ({m['chapter_name']}) · {sim} · maturity: {mat}."]
+    else:
+        paras = [f"**Status:** {sim}."]
     dec = latest_decisions(root)
     if dec:
         paras.append("Latest decisions: " + "; ".join(f"[{p.stem[11:].replace('-', ' ')}](decisions/{p.name})" for p in dec) + ".")

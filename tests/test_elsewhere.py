@@ -10,10 +10,12 @@ import pytest
 
 from wpc import assets, changes, company, kpi, nightrun, oncall, package, plant, reportspush, water, world, worklog
 
+from . import where
+
 from .test_company import firm
 
 ROOT = Path(__file__).resolve().parent.parent
-PLANT = ROOT / package.PLANT
+PLANT = ROOT / where.PLANT
 CAST = worklog.load_cast()
 
 UNITS = [("KIN", "KPLANT", "plant", "intake"), ("KTREAT", "KPLANT", "plant", "treatment"), ("KHALL", "KPLANT", "plant", "pump hall"),
@@ -39,12 +41,12 @@ def kalla(tmp):
         rows.append((u, up, "unit", "KALLA", area, name, "unit", name.capitalize(), "n/a", "no", ""))
         for stem, kind, n in PUMPS.get(u, ()):
             rows += [(f"{stem}{i}", u, "asset", "KALLA", area, name, kind, f"{name} {kind} {i}", "standby" if i == n > 1 else "duty", "yes", 1990 + 7 * i) for i in range(1, n + 1)]
-    h = root / package.PLANT
+    h = root / where.PLANT
     table(h / plant.MACHINES, plant.MACHINE_FIELDS, rows)
     table(h / plant.FOUND, plant.FOUND_FIELDS, [(*r, "", "", "") for r in rows] + [("KVALVE1", "KTREAT", "asset", "KALLA", "plant", "treatment", "filter valve", "A valve nobody listed", "n/a", "no", "", "", "found", "")])
     table(h / plant.NOTES, ["asset_id", "note"], [])
-    table(root / assets.FILE, assets.FIELDS, [(*r[:9], "", *r[9:]) for r in rows])
-    table(root / assets.CRITICALITY, ["scope", "class", "source"], [("dosing pump", "A", "invented"), ("booster pump@KSTNB", "B", "invented")])
+    table(root / where.ASSETS, assets.FIELDS, [(*r[:9], "", *r[9:]) for r in rows])
+    table(root / where.CRITICALITY, ["scope", "class", "source"], [("dosing pump", "A", "invented"), ("booster pump@KSTNB", "B", "invented")])
     works = {r["what"]: r["value"] for r in csv.DictReader(open(h / plant.WORKS, newline=""))}
     works |= {"mean demand (m3/h)": 300, "morning peak (hour)": 6, "season's top (day of the year)": 20, "water used in the plant (share of raw water)": 0.05}
     table(h / plant.WORKS, ["what", "value", "note"], [(k, v, "") for k, v in works.items()])
@@ -59,8 +61,8 @@ def kalla(tmp):
     table(h / "pipes.csv", ["pipe", "zone", "material", "installed", "note"], [(n, f"town {n[-1]}" if n != "main" else "main", next(iter(json.loads((ROOT / "ontology/sim.yaml").read_text())["pipe_materials"])), 1960, "") for n, *_ in PIPES])
     table(h / "standing.csv", ["asset_id", "machine", "standing_days", "without_load_days", "note"], [("KRAW2", "raw water pump", 90, "", "")])
     table(h / "facts.csv", ["asset_id", "question", "answer", "note"], [("KVALVE1", "which way it goes when it fails", "open", "")])
-    listed = (root / changes.FILE).read_text().splitlines()
-    (root / changes.FILE).write_text("\n".join([listed[0], *(",".join([n, "1", d]) for n, _, d in (l.split(",") for l in listed[1:]))]) + "\n")
+    listed = (root / where.RULES).read_text().splitlines()
+    (root / where.RULES).write_text("\n".join([listed[0], *(",".join([n, "1", d]) for n, _, d in (l.split(",") for l in listed[1:]))]) + "\n")
     return root
 
 
@@ -68,14 +70,14 @@ def life(root, seed=4, weeks=8, step=30, dated=None):
     co = company.load(root)
     dated = dated or changes.load(root)
     oc = oncall.OnCall(seed, dated=dated, co=co)
-    res = world.run(seed=seed, start=nightrun.START, hours=168 * weeks, step_min=step, record_every=4, cast=CAST, dated=dated, co=co, repair_delay=oc)
+    res = world.run(seed=seed, hours=168 * weeks, step_min=step, record_every=4, cast=CAST, dated=dated, co=co, repair_delay=oc)
     res.oncall = oc
     return res
 
 
 def ids():
     out = set()
-    for f in (ROOT / assets.FILE, PLANT / plant.MACHINES, PLANT / plant.FOUND):
+    for f in (ROOT / where.ASSETS, PLANT / plant.MACHINES, PLANT / plant.FOUND):
         out |= {r["asset_id"] for r in csv.DictReader(open(f, newline=""))}
     return out
 
@@ -135,20 +137,20 @@ def base(tmp_path_factory):
 @pytest.mark.parametrize("file,old,new", CHANGES)
 def test_5_the_files_decide(tmp_path, base, file, old, new):
     root = kalla(tmp_path)
-    swap(root, f"{package.PLANT}/{file}", old, new)
+    swap(root, f"{where.PLANT}/{file}", old, new)
     assert shape(life(root, weeks=6)) != base
 
 
 def test_5_prices_deliveries_and_what_is_found(tmp_path):
     a, b = kalla(tmp_path / "a"), kalla(tmp_path / "b")
-    swap(b, f"{package.PLANT}/{plant.PARTS}", "seal kit,2800,14,3,20", "seal kit,9900,14,60,90")
-    swap(b, f"{package.PLANT}/{plant.FOUND}", "A valve nobody listed", "A forgotten valve")
+    swap(b, f"{where.PLANT}/{plant.PARTS}", "seal kit,2800,14,3,20", "seal kit,9900,14,60,90")
+    swap(b, f"{where.PLANT}/{plant.FOUND}", "A valve nobody listed", "A forgotten valve")
     x, y = (life(r, weeks=26, step=60) for r in (a, b))
     cost = [kpi.compute(r, *worklog.build_log(r, CAST, 4))["spares_truth"] for r in (x, y)]
     wait = [min(o["arrives"] - o["ordered"] for o in r.core.orders + r.core.delivered if o["part"] == "seal kit") for r in (x, y)]
     assert cost[0] != cost[1] and wait[0] < 24 * 21 and wait[1] >= 24 * 60
     assert [company.load(r).plant.names["KVALVE1"] for r in (a, b)] == ["A valve nobody listed", "A forgotten valve"]
-    swap(b, assets.FILE, "station B booster pump 1", "The old one")
+    swap(b, where.ASSETS, "station B booster pump 1", "The old one")
     assert company.load(b).register(0)["KB1"]["name"] == "The old one" and company.load(a).register(0)["KB1"]["name"] != "The old one"
 
 
@@ -159,7 +161,7 @@ def test_5_prices_deliveries_and_what_is_found(tmp_path):
     (plant.TRAVEL, "KSTNC", "KSTNQ", "KSTNQ: no such"), (plant.PARTS, "motor,", "engine,", "engine: the Matrix knows no such part"), (plant.PARTS, "motor,38000", "motor,free", "motor: price_sek"), (plant.PARTS, "price_sek", "price", "first line must be")])
 def test_6_refused_with_the_file_and_the_row(tmp_path, file, old, new, why):
     root = kalla(tmp_path)
-    swap(root, f"{package.PLANT}/{file}", old, new)
+    swap(root, f"{where.PLANT}/{file}", old, new)
     with pytest.raises(water.NetworkError, match=f"{re.escape(file)}.*{why}"):
         plant.load(root)
 
@@ -167,22 +169,22 @@ def test_6_refused_with_the_file_and_the_row(tmp_path, file, old, new, why):
 @pytest.mark.parametrize("file", plant.FILES)
 def test_6_a_missing_file_stops(tmp_path, file):
     root = kalla(tmp_path)
-    (root / package.PLANT / file).unlink()
+    (root / where.PLANT / file).unlink()
     with pytest.raises(water.NetworkError, match=re.escape(f"{file} is missing")):
         plant.load(root)
 
 
 def test_6_everything_at_once(tmp_path):
     root = kalla(tmp_path)
-    swap(root, f"{package.PLANT}/{plant.MACHINES}", "KRAW1,KIN", "KRAW1,NOWHERE")
-    swap(root, f"{package.PLANT}/{plant.MACHINES}", "KHIGH2,", "KHIGH1,")
-    swap(root, f"{package.PLANT}/{plant.PARTS}", "motor,38000", "motor,free")
+    swap(root, f"{where.PLANT}/{plant.MACHINES}", "KRAW1,KIN", "KRAW1,NOWHERE")
+    swap(root, f"{where.PLANT}/{plant.MACHINES}", "KHIGH2,", "KHIGH1,")
+    swap(root, f"{where.PLANT}/{plant.PARTS}", "motor,38000", "motor,free")
     with pytest.raises(water.NetworkError) as e:
         plant.load(root)
     assert all(x in str(e.value) for x in ("NOWHERE", "duplicate id", "motor: price_sek"))
-    swap(root, assets.FILE, "KRAW1,KIN", "KRAW1,NOWHERE")
+    swap(root, where.ASSETS, "KRAW1,KIN", "KRAW1,NOWHERE")
     with pytest.raises(assets.ListError, match=r"org/assets.csv: row \d+ \(KRAW1\): missing parent"):
-        assets.build(root=root)
+        assets.build(where=root)
 
 
 def test_2_and_7_the_night_goes_on_and_finished_weeks_stay(tmp_path):
@@ -195,10 +197,10 @@ def test_2_and_7_the_night_goes_on_and_finished_weeks_stay(tmp_path):
     (out / "state.json").write_text(json.dumps(st))
     assert go("n2")["ran"]
     files = lambda: {p: p.read_bytes() for p in out.rglob("*") if p.is_file()}
-    swap(root, assets.FILE, "booster pump 1,duty,,", "booster pump 1,duty,C,")   # the class comes from criticality.csv, this column is a copy
+    swap(root, where.ASSETS, "booster pump 1,duty,,", "booster pump 1,duty,C,")   # the class comes from criticality.csv, this column is a copy
     assert go("n3")["ran"]
     before = files()
-    for file in [*(f"{package.PLANT}/{f}" for f in plant.FILES), assets.FILE]:
+    for file in [*(f"{where.PLANT}/{f}" for f in plant.FILES), where.ASSETS]:
         was = (root / file).read_text()
         text = was.replace("Kalla waterworks", "Kalla water") if "Kalla waterworks" in was else was.replace("\n", "changed\n").replace("notechanged", "note", 1)
         (root / file).write_text(text)

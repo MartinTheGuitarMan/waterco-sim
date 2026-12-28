@@ -11,6 +11,8 @@ import pytest
 
 from wpc import changes, core, grapevine, kpi, nightrun, oncall, ontology, package, replay, report, reportspush, standing, water, world, worklog
 
+from . import where
+
 ROOT = Path(__file__).resolve().parent.parent
 O, NET, CAST = ontology.load(), water.load(), worklog.load_cast()
 ALL = changes.Changes({n: 1 for n in changes.load().weeks})
@@ -23,7 +25,7 @@ ON = {s: 0.0 for s in core.STEPS}
 
 def life(seed, dated=ALL, hours=168 * 26, step=30, co=None, **kw):
     oc = oncall.OnCall(seed, dated=dated, co=co)
-    res = world.run(seed=seed, start=nightrun.START, hours=hours, step_min=step, record_every=kw.pop("record_every", 4), cast=CAST, dated=dated, repair_delay=oc, co=co, **kw)
+    res = world.run(seed=seed, hours=hours, step_min=step, record_every=kw.pop("record_every", 4), cast=CAST, dated=dated, repair_delay=oc, co=co, **kw)
     res.oncall = oc
     return res
 
@@ -176,21 +178,22 @@ def test_8_not_in_what_leaves_the_night_host(tmp_path):
     assert "standing" not in json.dumps(reportspush.sim_state(tmp_path, ROOT))
 
 
-@pytest.mark.parametrize("week,was", [(3, "ceea4a9eec0c1c17"), (6, "de92c74479f8cd66"), (7, "90725f8a25fad9c3")])
+@pytest.mark.parametrize("week,was", [(3, "be54950f6dd66386"), (6, "3e34699d35eb9d6f"), (7, "dddeb377e124d5fc")])   # replay.fingerprint, taken before the standbys were built
 def test_9_finished_weeks_stay(week, was):
     assert changes.load().weeks["core-6-standing"] >= 9
-    assert replay.digest(11, week).startswith(was)
+    assert replay.fingerprint(replay.life(11, week)).startswith(was)
 
 
 def test_9_a_changed_file_is_refused_once_a_week_has_run_with_it(tmp_path):
     root = tmp_path / "r"
     for f in ("org", "decisions", "hidden"):
         shutil.copytree(ROOT / f, root / f)
+    shutil.copy(where.HERE.file, root)
     listed = (root / "decisions/dated-changes.csv")
     listed.write_text("\n".join(",".join([l.split(",")[0], "1", l.split(",")[2]]) if n else l for n, l in enumerate(listed.read_text().splitlines())) + "\n")
     go = lambda n: nightrun.run_night(root, tmp_path / "o", n, free=lambda: 0.9, cast=CAST)
     assert go("n1")["ran"]
-    p = root / water.FOLDER / standing.FILE
+    p = root / where.PLANT / standing.FILE
     p.write_text(p.read_text().replace(GEN, GEN[:-1] + "2"))
     with pytest.raises(water.NetworkError, match="standing.csv changed"):
         go("n2")
@@ -199,8 +202,10 @@ def test_9_a_changed_file_is_refused_once_a_week_has_run_with_it(tmp_path):
 @pytest.mark.parametrize("old,new,why", [("booster pump", "rowing boat", "knows no machine 'rowing boat'"), (",note\n", ",why\n", "the first line must be"),
                                          ("WC1-NW-BS2-BP02,booster pump,", "WC1-NW-BS2-BP02,booster pump,x", "must be a number from 0 up"), ("BS2-BP02", "BS3-BP02", "there twice")])
 def test_a_broken_file_is_refused(tmp_path, old, new, why):
-    shutil.copytree(ROOT / package.HIDDEN, tmp_path / package.HIDDEN)
-    p = tmp_path / water.FOLDER / standing.FILE
+    for f in ("org", "decisions", "hidden"):
+        shutil.copytree(ROOT / f, tmp_path / f)
+    shutil.copy(where.HERE.file, tmp_path)
+    p = tmp_path / where.PLANT / standing.FILE
     assert old in p.read_text()
     p.write_text(p.read_text().replace(old, new))
     with pytest.raises(water.NetworkError, match=why):

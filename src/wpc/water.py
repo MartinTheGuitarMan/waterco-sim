@@ -17,7 +17,6 @@ from wntr.epanet.toolkit import ENepanet
 
 from . import package
 
-ROOT, FOLDER = package.ROOT, package.PLANT
 NODES, LINKS = "nodes.csv", "links.csv"
 DOSING, SUBSTANCES = "dosing.csv", "substances.csv"
 DOSING_FIELDS, SUBSTANCE_FIELDS = ["pump", "substance", "share_of_flow", "set_mg_l", "note"], ["substance", "decay_per_day", "note"]
@@ -107,17 +106,17 @@ class Network:
 
 def _rows(path, fields, name):
     if not path.is_file():
-        raise NetworkError(f"{FOLDER}/{name} is missing")
+        raise NetworkError(f"{path.parent.name}/{name} is missing")
     with open(path, newline="") as f:
         r = csv.DictReader(f)
         if r.fieldnames != fields:
-            raise NetworkError(f"{FOLDER}/{name}: the first line must be {','.join(fields)}")
+            raise NetworkError(f"{path.parent.name}/{name}: the first line must be {','.join(fields)}")
         return [{k: (v or "").strip() for k, v in x.items()} for x in r]
 
 
-def load(folder=ROOT / FOLDER, plant=None):
+def load(folder=None, plant=None):
     """The network, checked; every problem is reported at once. plant = pump ids that exist, if they should be compared."""
-    folder, bad, nodes, links = Path(folder), [], {}, {}
+    folder, bad, nodes, links = Path(folder or package.at().plant), [], {}, {}
 
     def num(row, key, where, low=0.0):
         try:
@@ -163,7 +162,7 @@ def load(folder=ROOT / FOLDER, plant=None):
         net = Network(nodes, links)
         bad += [f"{z}: cannot be reached with every pump running" for z in net.zones if z not in net.reached(set(every))]
     if bad:
-        raise NetworkError(f"{FOLDER}/: " + "; ".join(bad))
+        raise NetworkError(f"{folder.name}/: " + "; ".join(bad))
     return net
 
 
@@ -173,9 +172,9 @@ class Dosing:
     pumps: dict       # pump -> (share of the water it treats, set dose in mg/L)
 
 
-def dosing(substance, folder=ROOT / FOLDER, plant=None):
+def dosing(substance, folder=None, plant=None):
     """Who adds a substance and how fast it fades, checked like the network."""
-    folder, bad, pumps, fades = Path(folder), [], {}, None
+    folder, bad, pumps, fades = Path(folder or package.at().plant), [], {}, None
 
     def num(r, key, where):
         try:
@@ -201,7 +200,7 @@ def dosing(substance, folder=ROOT / FOLDER, plant=None):
     if not abs(sum(s for s, _ in pumps.values()) - 1) < 1e-9:
         bad.append(f"the shares of the water that get {substance} add up to {sum(s for s, _ in pumps.values()):g}, not 1")
     if bad:
-        raise NetworkError(f"{FOLDER}/: " + "; ".join(bad))
+        raise NetworkError(f"{folder.name}/: " + "; ".join(bad))
     return Dosing(fades, pumps)
 
 
@@ -209,13 +208,13 @@ def short(data):
     return hashlib.sha256(data).hexdigest()[:16]
 
 
-def fingerprint(root=ROOT, files=(NODES, LINKS), folder=FOLDER):
+def fingerprint(folder, files=(NODES, LINKS)):
     """{file: short name for what is in it now}, for the package files that weeks have run with."""
     out = {}
     for name in files:
-        path = Path(root) / folder / name
+        path = Path(folder) / name
         if not path.is_file():
-            raise NetworkError(f"{path.relative_to(root)} is missing")
+            raise NetworkError(f"{path.parent.name}/{name} is missing")
         out[name] = short(path.read_bytes())
     return out
 

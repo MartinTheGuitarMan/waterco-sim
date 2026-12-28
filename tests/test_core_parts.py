@@ -8,6 +8,8 @@ import pytest
 
 from wpc import company, core, nightrun, ontology, report, reportspush
 
+from . import where
+
 from .test_company import firm as files
 from .test_core import CO, YEAR, failures, run
 
@@ -70,7 +72,7 @@ def test_4c_the_company_sees_the_promise_only(tmp_path):
     late = np.mean([o["arrives"] > o["promised"] for o in c.delivered])
     assert 0 < late < 1
     co_files = files(tmp_path / "r")
-    p = co_files / company.SPARES_FILE
+    p = co_files / where.SPARES
     p.write_text(p.read_text().replace("bearing set,2", "bearing set,0").replace("seal kit,3", "seal kit,0").replace("motor,1", "motor,0"))
     shown = 0
     for n in range(16):
@@ -104,7 +106,7 @@ def test_14_parts_need_their_links(tmp_path):
     o["jobs"]["seal repair"]["part"] = "chewing gum"
     assert ontology.check(o) == ["job 'seal repair': unknown part 'chewing gum'"]
     root = files(tmp_path)
-    p = root / company.SPARES_FILE
+    p = root / where.SPARES
     p.write_text(p.read_text().replace("motor,1,1,the workshop spare\n", ""))
     with pytest.raises(company.CompanyError, match="no level for motor"):
         core.alone(1, 1, co=company.load(root))

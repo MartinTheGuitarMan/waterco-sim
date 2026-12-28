@@ -8,7 +8,10 @@ from types import SimpleNamespace
 
 import pytest
 
-from wpc import changes, nightrun, oncall, ontology, past, reportspush, water, world, worklog
+from wpc import changes, nightrun, oncall, ontology, package, past, reportspush, water, world, worklog
+
+from . import where
+from .frozen import FROZEN, copy_package
 
 ROOT = Path(__file__).resolve().parent.parent
 WEEKS = 7   # the water is in the finished weeks from week 6
@@ -26,8 +29,8 @@ def files(out):
 def lived(tmp_path_factory):
     """An invented copy of the company that has lived some weeks, one night at a time."""
     base = tmp_path_factory.mktemp("life")
-    for f in ("org", "hidden", "decisions", "ontology"):
-        shutil.copytree(ROOT / f, base / "root" / f)
+    copy_package(base / "root")
+    shutil.copytree(ROOT / "ontology", base / "root" / "ontology")
     for n in range(WEEKS):
         assert night(base / "root", base / "out", n)["ran"]
     return base
@@ -92,13 +95,32 @@ def test_a_rule_in_the_code(life, monkeypatch):
     refused(*life)
 
 
+def test_what_a_week_was_made_of_follows_the_companys_file(tmp_path):
+    """Tables under other names, in other folders, are still watched, and so is the file itself. A note it does not name is not."""
+    copy_package(tmp_path)
+    (tmp_path / "people").mkdir()
+    (tmp_path / where.CREW).rename(tmp_path / "people" / "staff.csv")
+    edit(tmp_path / package.DEFAULT, where.CREW, "people/staff.csv")
+    made = lambda: past.ingredients(package.at(tmp_path), ontology.ROOT / ontology.FILE)
+    first = made()
+    assert {package.DEFAULT, "people/staff.csv", where.PEOPLE, where.RULES} <= set(first["package"])
+    assert any(f.startswith(where.PLANT + "/") for f in first["package"])
+    (tmp_path / "org" / "a-new-note.md").write_text("Nothing reads this.\n")
+    assert made() == first
+    for f in ("people/staff.csv", package.DEFAULT, where.RULES):
+        before = made()
+        with open(tmp_path / f, "a") as out:
+            out.write("\n")
+        assert past.changed(before, made()) == [f]
+
+
 # 4
 def test_the_harmless_passes(life):
     root, out = life
     with open(root / "org" / "characters.md", "a") as f:
         f.write("\nA remark that changes nothing.\n")
     (root / "org" / "a-new-note.md").write_text("Nothing reads this.\n")
-    with open(root / changes.FILE, "a") as f:
+    with open(root / where.RULES, "a") as f:
         f.write("test-later,50,decisions/2026-12-22-matrix-core-first.md\n")
     assert night(root, out, "next")["ran"]
 
@@ -142,7 +164,7 @@ def test_a_fault_over_two_weeks():
 
 def test_26_weeks_one_at_a_time(tmp_path):
     for n in range(26):
-        assert night(ROOT, tmp_path, n)["ran"], n
+        assert night(FROZEN, tmp_path, n)["ran"], n
     assert len(nightrun.load_state(tmp_path)["past"]["weeks"]) == 26
 
 
@@ -162,11 +184,11 @@ def test_it_stays_on_the_night_host(life):
 
 # 9
 def test_cheap_at_52_weeks():
-    cast, dated = worklog.load_cast(), changes.load()
-    res = world.run(seed=11, start=nightrun.START, hours=168 * 52, step_min=5, cast=cast, dated=dated, repair_delay=(oc := oncall.OnCall(11, dated=dated)))
+    cast, dated, pkg = worklog.load_cast(), changes.load(), package.at(FROZEN)
+    res = world.run(seed=11, hours=168 * 52, step_min=5, cast=cast, dated=dated, repair_delay=(oc := oncall.OnCall(11, dated=dated)))
     rows, sides = worklog.build_log(res, cast, 11)
     begin = time.process_time()
-    weeks, made = past.look(res, rows, sides, 52, oc.decisions), past.ingredients(ROOT, ontology.ROOT / ontology.FILE)
+    weeks, made = past.look(res, rows, sides, 52, oc.decisions), past.ingredients(pkg, ontology.ROOT / ontology.FILE)
     past.guard(past.remember(None, weeks, made), weeks, made)
     assert time.process_time() - begin <= 2.0
     saved = past.remember(None, weeks, made)

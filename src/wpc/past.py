@@ -18,7 +18,6 @@ from . import package
 LIMIT = 1e-8       # sums: the largest difference that is still rounding, of the larger one (or of 1 when both are under 1)
 LATE = 0.01        # hours: times are written with two decimals, so what lies this close to a week's end counts in the next
 LIBRARIES = ("numpy", "scipy", "wntr")
-FOLDERS = (package.ORG, package.HIDDEN)
 
 
 class PastError(ValueError):
@@ -140,14 +139,20 @@ def _git(*args):
     return r.stdout.strip() if r.returncode == 0 else None
 
 
-def ingredients(root, ontology_file):
-    root = Path(root)
+def _files(pkg):
+    """Every file the company's own file points to, and that file."""
+    named = [pkg.file, pkg.people, *(pkg.company.path(k) for k in pkg.company.tables), *sorted(pkg.plant.rglob("*"))]
+    if pkg.rules:
+        named.append(pkg.root / pkg.rules)
+    return [p for p in named if p.is_file() and not p.name.startswith(".")]
+
+
+def ingredients(pkg, ontology_file):
     head, changed = _git("rev-parse", "HEAD"), _git("status", "--porcelain", "--untracked-files=no")
     libraries = [platform.python_version(), *(metadata.version(n) for n in LIBRARIES)]
-    files = [p for f in FOLDERS for p in sorted((root / f).rglob("*")) if p.is_file() and not p.name.startswith(".")]
     return {"the commit": head[:12] if head else "unknown", "unsaved changes": bool(changed),
             "the libraries": short(" ".join(libraries).encode()), "the ontology": short(Path(ontology_file).read_bytes()),
-            "package": {p.relative_to(root).as_posix(): short(p.read_bytes()) for p in files}}
+            "package": {pkg.label(p): short(p.read_bytes()) for p in _files(pkg)}}
 
 
 def changed(before, now):

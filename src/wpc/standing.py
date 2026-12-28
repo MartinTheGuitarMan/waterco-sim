@@ -4,7 +4,6 @@ Acceptance: decisions/a-standby-can-fail-acceptance.md. Numbers are in ontology/
 Every standstill has its own draw from the machine's own stream, so nothing else in a run moves, and the step length does not matter.
 """
 import random
-from pathlib import Path
 
 from . import package, water
 
@@ -12,11 +11,11 @@ FILE, FIELDS = "standing.csv", ["asset_id", "machine", "standing_days", "without
 STUCK, NO_LOAD = "stuck", "no load"
 
 
-def load(root=package.ROOT, onto=None):
+def load(where=None, onto=None):
     """How long each machine had stood on the first day: {asset id: (kind of machine, days, days without load)}."""
     from . import ontology
-    o, out, bad = onto or ontology.load(), {}, []
-    for r in water._rows(Path(root) / water.FOLDER / FILE, FIELDS, FILE):
+    o, out, bad, pkg = onto or ontology.load(), {}, [], package.at(where)
+    for r in water._rows(pkg.plant / FILE, FIELDS, FILE):
         a, kind, days = r["asset_id"], r["machine"], []
         if a in out:
             bad.append(f"{a}: there twice")
@@ -31,7 +30,7 @@ def load(root=package.ROOT, onto=None):
                 bad.append(f"{a}: {c} must be a number from 0 up, not {r[c]!r}")
         out[a] = (kind, *days)
     if bad:
-        raise water.NetworkError(f"{water.FOLDER}/{FILE}: " + "; ".join(bad))
+        raise water.NetworkError(f"{pkg.label(pkg.plant / FILE)}: " + "; ".join(bad))
     return out
 
 

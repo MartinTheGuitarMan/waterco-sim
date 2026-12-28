@@ -4,6 +4,8 @@ import pytest
 
 from wpc import assets, company, world
 
+from . import where
+
 from .test_company import firm as files
 from .test_core import firm
 
@@ -32,7 +34,7 @@ def test_the_rule_can_change_from_a_week():
 
 def test_p4_an_unknown_rule_is_refused(tmp_path):
     root = files(tmp_path)
-    p = root / company.FACTS_FILE
+    p = root / where.FACTS
     p.write_text(p.read_text().replace("running first; fewest hours", "whoever shouts loudest"))
     with pytest.raises(company.CompanyError, match="which pump runs"):
         company.load(root)

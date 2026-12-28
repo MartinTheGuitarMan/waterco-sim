@@ -505,3 +505,13 @@ TLDR: Everything that is only WaterCo's now stands in its package files, because
 **Decision.** Next is a front door: one file that names a company.
 
 **Correction, same day.** `tests/test_assets.py` asked for a name that had moved and could not be loaded. The suite script listed only the tests it could load, so the whole file was left out and nobody was told. The file is mended and its 14 tests pass; the script now stops when a file cannot be loaded. The earlier branches were checked for the same fault and have none.
+
+
+## 2026-12-26: a company is a file (build session)
+TLDR: `waterco.yaml` now names WaterCo and points to its tables, and the Matrix runs whatever such file it is given, because "new company = new file" is the plainest test that the Matrix stands on its own; nothing at WaterCo changed.
+**Built.** `package.py` reads and checks the file; every path in the code comes from it. The night, the replay and trials take a file, and WaterCo's when nothing is said, so no script on the night host changes. The night remembers whose weeks it has run. A company without a list of start weeks has every rule from its week 1. Checks first, in `decisions/a-company-is-a-file-acceptance.md`.
+**Result.** Eight nights on seed 11 are the same, byte for byte, with and without the rules Copilot; the night's memory has the company's name, and nothing else is new in it. A state saved by the code before, after five nights, goes on with the same night six. Kalla lies in a folder of its own in the same checkout, under other table names and another first day, and runs eight weeks from `kalla.yaml`. Each company refuses the other's state before anything is written.
+**Failed first.** Nine tests in the first full run asked for names that had moved. No behaviour was wrong.
+**Read honestly.** The front door is new, the house is the same: one kind of company, and Kalla's people and ways of working are borrowed from WaterCo. The company is known by its name alone, so a company that changes its name must say so in the night's memory too.
+**Needs the owner.** PyYAML must be put on the night host before this is merged. Without it the host's update notices that the new code cannot start, goes back to the old code and runs the night on that. Nothing breaks, but no later merge or decision reaches the night until it is there.
+**Decision.** The log you can read is next.

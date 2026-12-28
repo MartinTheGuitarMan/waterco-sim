@@ -24,6 +24,7 @@ PAIRS = [("text", "panel"), ("strong", "panel"), ("muted", "panel"), ("quiet", "
 MAIN_TYPE = {"intake": "raw water pump", "line": "dosing pump", "high-lift": "high-lift pump",
              "reservoir": "level transmitter", "water tower": "level transmitter", "booster station": "booster pump"}
 GRAPH_LINK = '<p><a href="graph.html">See the graphs: why did it fail again?</a> A demo life of one pump, not WaterCo\'s own.</p>'
+REGISTER = "org/register.csv"   # the page is WaterCo's, and so are the files it names
 E_ = html.escape
 
 
@@ -117,11 +118,11 @@ def build_model(reports, repo):
             stops[int(w.group(1))] = parse_stops(text)
     m["kpi_weeks"], m["mttr_stops"] = weeks, stops
     ar = list(csv.DictReader(open(repo / "org" / "assets.csv", newline="")))
-    entries, bad = company.entries(repo, ar)
+    entries, bad = company.entries(repo / REGISTER, REGISTER, ar, repo)
     if bad:
         raise ValueError("; ".join(bad))
     if entries:
-        used.append(Path(register.FILE).name)
+        used.append(Path(REGISTER).name)
     m["assets_start"], m["assets"] = ar, list(register.at(ar, entries, m["status"]["week"] if m["status"] else 1).values())
     m["walkdown_reported"] = walkdown.reported(repo)
     mat = repo / "org" / "maturity.json"

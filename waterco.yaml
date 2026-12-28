@@ -1,0 +1,25 @@
+# WaterCo. One file names a company and says where its tables are. Paths are from this folder.
+# It repeats nothing a table says, and the seed is not here: that belongs to the run.
+name: WaterCo
+kind: waterworks
+first day: 2027-01-04
+
+company side:               # what they have, believe and have decided
+  how we work: org/how-we-work.csv
+  crew: org/crew.csv
+  who they are: org/characters.md
+  spares: org/spares.csv
+  assets: org/assets.csv
+  criticality: org/criticality.csv
+  # these exist once the company has decided something
+  register: org/register.csv
+  pairs: org/pairs.csv
+  checks: org/checks.csv
+  approved jobs: org/approved-jobs.csv
+  maturity: org/maturity.json
+
+hidden side:                # how it really is
+  people: hidden/people.csv
+  plant: hidden/plant
+
+rules from week: decisions/dated-changes.csv

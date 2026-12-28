@@ -9,7 +9,7 @@ from . import changes, company, world, worklog
 
 FYI = 0.05
 SAFETY_RULE = "oncall-safety"  # its start week is in decisions/dated-changes.csv
-CAN_WAIT = "a tripped pump at night waits for the morning if a standby runs"  # an on-call habit in org/crew.csv
+CAN_WAIT = "a tripped pump at night waits for the morning if a standby runs"  # an on-call habit in the table `crew`
 
 
 def is_safety(asset_id, hour, co):

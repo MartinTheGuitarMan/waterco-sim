@@ -9,13 +9,12 @@ import os
 import shutil
 import subprocess
 import sys
-from datetime import date, datetime, timedelta
+from datetime import date, datetime
 from pathlib import Path
 
 from . import approved, assets, changes, checks, company, core, incidents, spend, grapevine, historian, kpi, oncall, ontology, package, pipes, plant as real, report, standing, status, water, world, worklog
 
 SEED = 11
-START = datetime(2027, 1, 4)
 MIN_FREE = 0.40
 
 
@@ -105,28 +104,32 @@ def tmp_in(out, tmp, week, oc):
     return merged
 
 
-def run_night(root, out, night_id, free=free_fraction, writer=None, min_free=MIN_FREE, cast=None, chapter=1,
+def run_night(where, out, night_id, free=free_fraction, writer=None, min_free=MIN_FREE, cast=None, chapter=1,
               copilot_factory=None):
-    root, out = Path(root), Path(out)
+    """One sim week of a company. where = its file, or the folder with it."""
+    pkg, out = package.at(where), Path(out)
+    root, side = pkg.root, pkg.company
     with lock(out):
         st = load_state(out)
         if night_id in st["done"]:
             return dict(ran=False, reason="already ran this night", week=st["week"])
-        dated = changes.load(root)
-        co = company.load(root)
+        if st["week"] and (was := st.get("company file", package.FIRST)) != pkg.name:
+            raise package.PackageError(f"{pkg.file.name}: these weeks belong to {was}, not to {pkg.name}")
+        dated = changes.load(pkg)
+        co = company.load(pkg)
         if late := changes.rewrites(st.get("changes"), dated.weeks, st["week"]):
             raise changes.ChangeError("; ".join(late))
         if late := company.rewrites(st.get("company"), co.table(), st["week"]):
             raise company.CompanyError("; ".join(late))
         live = lambda name: name in dated.weeks and dated.weeks[name] <= st["week"] + 1
-        plant = real.fingerprint(root)
-        plant |= water.fingerprint(root, [f for name, files in world.PLANT_FILES.items() if live(name) for f in files])
+        plant = real.fingerprint(pkg)
+        plant |= water.fingerprint(pkg.plant, [f for name, files in world.PLANT_FILES.items() if live(name) for f in files])
         if live("core-3-people"):
-            plant[package.PEOPLE] = water.fingerprint(root, [package.PEOPLE], "")[package.PEOPLE]
+            plant[pkg.label(pkg.people)] = water.short(pkg.people.read_bytes())
         if checks.asks_facts(co.ordered, 168.0 * st["week"]):
-            plant |= water.fingerprint(root, [checks.FACTS])
+            plant |= water.fingerprint(pkg.plant, [checks.FACTS])
         if approved.begun(co.approved, 168.0 * st["week"]):
-            plant |= water.fingerprint(root, [approved.GOODS])
+            plant |= water.fingerprint(pkg.plant, [approved.GOODS])
         if late := [n for n, was in st.get("plant", {}).items() if plant.get(n) != was]:
             raise water.NetworkError(f"{', '.join(late)} changed, but sim week {st['week']} ran with it as it was. A change needs its own start week")
         f = free()
@@ -134,17 +137,17 @@ def run_night(root, out, night_id, free=free_fraction, writer=None, min_free=MIN
             incidents.record(out, "memory_skip", night_id, st["week"])
             return dict(ran=False, reason=f"free memory {f:.0%} is under {min_free:.0%}", week=st["week"])
         w, seed = st["week"], st["seed"]
-        cast = cast or worklog.load_cast(root / "org" / "characters.md")
+        cast = cast or worklog.load_cast(side.path("who they are"))
         strangers = [p for p in co.crew if p not in cast and any(r["role"] in ("tech", "operator") for r in co.crew[p].values())]
         if strangers:
-            raise company.CompanyError(f"{company.CREW_FILE}: no character sheet in org/characters.md for {', '.join(strangers)}")
+            raise company.CompanyError(f"{side.label('crew')}: no character sheet in {side.label('who they are')} for {', '.join(strangers)}")
         oc = oncall.OnCall(seed, dated=dated, co=co)
-        net = water.load(root / water.FOLDER) if live(world.WATER) else None
-        res = world.run(seed=seed, start=START, hours=168 * (w + 1), step_min=5, repair_delay=oc, co=co, dated=dated, cast=cast,
-                        net=net, dose=water.dosing("chlorine", root / water.FOLDER) if live(world.CHLORINE) else None,
-                        mains=pipes.load(net, root / water.FOLDER) if live(world.PIPES) else None,
-                        people=ontology.people(root), stood=standing.load(root) if live(core.STEPS["standing"]) else None, facts=checks.facts(root) if co.ordered else None,
-                        goods=approved.goods(root) if co.approved else None)
+        net = water.load(pkg.plant) if live(world.WATER) else None
+        res = world.run(seed=seed, hours=168 * (w + 1), step_min=5, repair_delay=oc, co=co, dated=dated, cast=cast,
+                        net=net, dose=water.dosing("chlorine", pkg.plant) if live(world.CHLORINE) else None,
+                        mains=pipes.load(net, pkg.plant, year=pkg.first_day.year) if live(world.PIPES) else None,
+                        people=ontology.people(pkg), stood=standing.load(pkg) if live(core.STEPS["standing"]) else None, facts=checks.facts(pkg) if co.ordered else None,
+                        goods=approved.goods(pkg) if co.approved else None)
         rows, sides = worklog.build_log(res, cast, seed)
         tmp = out / f".tmp-{w}"
         shutil.rmtree(tmp, ignore_errors=True)
@@ -171,7 +174,7 @@ def run_night(root, out, night_id, free=free_fraction, writer=None, min_free=MIN
                         + kpi.table(k2) + f"\n\nCopilot counters (whole run so far): {s2['valid']} valid answers, {s2['rejected']} rejected, "
                         f"{s2['fallback']} answered by the rules Copilot instead, {s2['down']} failed calls, {s2['cached']} from the cache.\n")
             kp.write_text(body)
-            (tmp / "status.md").write_text(status.render(root, w + 1) + "\n")
+            (tmp / "status.md").write_text(status.render(root, w + 1, side.tables.get("maturity")) + "\n")
             points = historian.write_week(res, w, writer) if writer else 0
         except BaseException:
             shutil.rmtree(tmp, ignore_errors=True)
@@ -188,6 +191,7 @@ def run_night(root, out, night_id, free=free_fraction, writer=None, min_free=MIN
         st["skipped3"] = st["skipped3"] + 1 if "Tier 3" in text else 0
         st["skipped4"] = st["skipped4"] + 1 if "Tier 4" in text else 0
         st["week"] = w + 1
+        st["company file"] = pkg.name
         st["changes"] = dated.weeks
         st["company"] = co.table()
         st["plant"] = plant
@@ -204,7 +208,8 @@ def local_copilot(out):
 
 def main(argv=None):
     ap = argparse.ArgumentParser()
-    ap.add_argument("--root", default=".")
+    ap.add_argument("--root", default=".", help="the folder with waterco.yaml")
+    ap.add_argument("--company", help="another company's file")
     ap.add_argument("--out", required=True)
     ap.add_argument("--creds")
     ap.add_argument("--night", default=date.today().isoformat())
@@ -220,8 +225,8 @@ def main(argv=None):
         c = dict(l.strip().split("=", 1) for l in open(a.creds) if "=" in l)
         writer = historian.influx_writer(c)
     try:
-        r = run_night(a.root, a.out, a.night, writer=writer, copilot_factory=None if a.no_copilot else local_copilot)
-    except (changes.ChangeError, company.CompanyError, water.NetworkError, ontology.OntologyError, assets.ListError) as e:
+        r = run_night(a.company or a.root, a.out, a.night, writer=writer, copilot_factory=None if a.no_copilot else local_copilot)
+    except (package.PackageError, changes.ChangeError, company.CompanyError, water.NetworkError, ontology.OntologyError, assets.ListError) as e:
         print(json.dumps(dict(ran=False, reason=f"the night is refused: {e}")))
         return 1
     print(json.dumps(r))

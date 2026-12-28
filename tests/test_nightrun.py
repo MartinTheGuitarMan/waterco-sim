@@ -124,7 +124,7 @@ def test_oncall_in_the_night_run(tmp_path, monkeypatch):
     dated = changes.load()
     live = max(core.start_h(dated, s) for s in core.STEPS) / 168   # with every core step on
     oc = oncall.OnCall(nightrun.SEED)
-    world.run(seed=nightrun.SEED, start=nightrun.START, hours=168 * 20, step_min=5, repair_delay=oc, dated=dated)
+    world.run(seed=nightrun.SEED, hours=168 * 20, step_min=5, repair_delay=oc, dated=dated)
     first = next((int(d["hour"] // 168) for d in oc.decisions if d["escalated"] and d["hour"] // 168 >= live), None)
     assert first is not None
     st = nightrun.load_state(tmp_path)

@@ -8,6 +8,9 @@ import pytest
 
 from wpc import company, core, ontology
 
+from . import where
+from .test_company import firm as files
+
 from .test_core import CO, YEAR, failures, firm, run
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -123,7 +126,7 @@ def test_the_jobs_reach_the_log_under_the_right_name():
 
 
 def test_an_impossible_person_is_refused(tmp_path):
-    (tmp_path / ontology.PEOPLE).parent.mkdir()
-    (tmp_path / ontology.PEOPLE).write_text((ROOT / ontology.PEOPLE).read_text().replace("Leif,0.95", "Leif,9.5"))
+    files(tmp_path)
+    (tmp_path / where.PEOPLE).write_text((ROOT / where.PEOPLE).read_text().replace("Leif,0.95", "Leif,9.5"))
     with pytest.raises(ontology.OntologyError, match="Leif"):
         ontology.people(tmp_path)

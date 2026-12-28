@@ -10,7 +10,7 @@ from wpc import changes, nightrun, oncall, world, worklog
 seed, week = int(sys.argv[1]), int(sys.argv[2])
 assert seed != nightrun.SEED, "not the company's own seed"
 dated = changes.load()
-res = world.run(seed=seed, start=nightrun.START, hours=168 * week, dated=dated, repair_delay=oncall.OnCall(seed, dated=dated))
+res = world.run(seed=seed, hours=168 * week, dated=dated, repair_delay=oncall.OnCall(seed, dated=dated))
 names, lo = worklog._names(), 168.0 * (week - 1)
 when = lambda h: (res.start + timedelta(hours=h)).strftime("%a %H:%M" if h >= lo else "%d %b %H:%M")
 print(f"# One traced week (seed {seed}, week {week})\n\nWhat truly happened to every job closed in the week, from another seed than WaterCo's. Mark what would not happen in a real plant.\n")

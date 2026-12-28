@@ -49,22 +49,22 @@ class Core:
         self.age, self.cum, self.free = np.zeros((n, k)), np.zeros((n, k)), np.ones((n, k), bool)
         self.limit = np.array([[r.expovariate(1.0) for _ in range(k)] for r in self.rng])
         for i, (p, r) in enumerate(zip(pumps, self.rng)):
-            old = min(1.0, max(0.0, (2027 - (installed or {}).get(p.asset_id, 2010)) / 33))
+            old = min(1.0, max(0.0, (self.co.package.first_day.year - (installed or {}).get(p.asset_id, 2010)) / 33))
             for j, mode in enumerate(self.modes):
                 self.age[i, j] = self.life[j] * r.uniform(0.1, 0.5) * (0.7 + 0.6 * old)
                 self.free[i, j] = mode in self.o["pump_types"][p.kind]["modes"]
         self.standing = standing.Standing(self.o["standing"], pumps, seed, stood)
         self.machines = list(self.standing.machines)   # the pumps first, then what only stands by, then what somebody is sent to look at
-        self.facts = facts if facts is not None else checks.facts(self.co.root) if self.co.ordered else {}
-        if no := checks.refused(self.co.ordered, [p.asset_id for p in pumps], [m.asset_id for m in self.machines if m.kind in self.o["standing"]["machines"]], self.facts):
+        self.facts = facts if facts is not None else checks.facts(self.co.package) if self.co.ordered else {}
+        if no := checks.refused(self.co.ordered, [p.asset_id for p in pumps], [m.asset_id for m in self.machines if m.kind in self.o["standing"]["machines"]], self.facts, self.co.side.label("checks")):
             raise company.CompanyError("; ".join(no))
         for a in sorted({a for ws in self.co.ordered.values() for r in ws.values() for a in checks.split(r["assets"])} - {m.asset_id for m in self.machines}):
             self.machines.append(standing.Machine(a, self.real.kind(a) or ""))
         self.approved = None
         if self.co.approved:
-            known, rows = goods if goods is not None else approved.goods(self.co.root), self.real.machines
+            known, rows = goods if goods is not None else approved.goods(self.co.package), self.real.machines
             pumps_at = {r["parent_id"] for r in rows if r["asset_id"] in self.order_of(pumps)}
-            if no := approved.refused(self.co.approved, known, {r["asset_id"]: r["asset_id"] in pumps_at and r["area"] == "network" for r in rows if r["level"] != "asset"}):
+            if no := approved.refused(self.co.approved, known, {r["asset_id"]: r["asset_id"] in pumps_at and r["area"] == "network" for r in rows if r["level"] != "asset"}, self.co.side.label("approved jobs")):
                 raise company.CompanyError("; ".join(no))
             self.approved = approved.Approved(self, self.co.approved, known)
         self.ordered, self._order_day = [], int(start // 24) - 1   # what was found, and the last day looked at
@@ -73,7 +73,7 @@ class Core:
         self.last_pm = {}
         self.eye_rng, self.who_rng = random.Random(f"core eyes {seed}"), random.Random(f"core who {seed}")
         self.sights, self.rounds, self.checks, self.down, self._round_h = [], [], [], [], None
-        self.people = people or ontology.people(self.co.root, traits=ontology.known(self.o))
+        self.people = people or ontology.people(self.co.package, traits=ontology.known(self.o))
         if strangers := [p for p, rows in self.co.crew.items() if any(r["role"] == "tech" for r in rows.values()) and p not in self.people]:
             raise ontology.OntologyError(f"no true traits for {', '.join(strangers)}")
         self.skills = skills.Skills(self.o, self.people)
@@ -81,7 +81,7 @@ class Core:
         self.seed, self._busy, self._away = seed, {}, {}
         self.part_rng, self.shelf, self.orders, self.delivered = random.Random(f"core parts {seed}"), None, [], []
         if missing := set(self.o["parts"]) - set(self.co.spares):
-            raise company.CompanyError(f"{company.SPARES_FILE}: no level for {', '.join(sorted(missing))}")
+            raise company.CompanyError(f"{self.co.side.label('spares')}: no level for {', '.join(sorted(missing))}")
         self._pm_day = -1
         # step 5: what each pump carries, {cause: hour it came}; the past tense is in cause_log
         self.cause_rng, self.causes, self.cause_log = random.Random(f"core causes {seed}"), [{} for _ in pumps], []

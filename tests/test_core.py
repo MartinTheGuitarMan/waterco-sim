@@ -88,11 +88,11 @@ def test_8_agrees_with_an_independent_package():
 
 def run(weeks, co=None, seed=11, **kw):
     dated = changes.load()
-    return world.run(seed=seed, start=nightrun.START, hours=168 * weeks, repair_delay=oncall.OnCall(seed, dated=dated, co=co), co=co, dated=dated, **kw)
+    return world.run(seed=seed, hours=168 * weeks, repair_delay=oncall.OnCall(seed, dated=dated, co=co), co=co, dated=dated, **kw)
 
 
 def test_9_the_past_does_not_depend_on_the_core():
-    old = world.run(seed=11, start=nightrun.START, hours=168 * 3, repair_delay=oncall.OnCall(11))
+    old = world.run(seed=11, hours=168 * 3, repair_delay=oncall.OnCall(11))
     new, longer = run(3), run(6)
     assert old.truth == new.truth and all(old.series[k] == new.series[k] for k in old.series)
     assert all(longer.series[k][:len(v)] == v for k, v in old.series.items())

@@ -89,8 +89,22 @@ def appended_only(repo, base: str, tip: str, path: str) -> bool:
     return on_ref(repo, tip, path) and git(repo, "show", f"{tip}:{path}").startswith(git(repo, "show", f"{base}:{path}").rstrip("\n"))
 
 
+def added_lines(patch: str, sides: int) -> list[str]:
+    """The lines that are new against every side. An ordinary commit has one side, a merge one for each parent."""
+    out, inside = [], False
+    for l in patch.splitlines():
+        if l.startswith("diff "):
+            inside = False
+        elif l.startswith("@@"):
+            inside = True
+        elif inside and l.startswith("+" * sides):
+            out.append(l[sides:])
+    return out
+
+
 def guard(repo=".", branch: str | None = None) -> dict:
-    """{"ok", "problems", "checked"}. Every commit is read, so something added and later removed is still found."""
+    """{"ok", "problems", "checked"}. Every commit is read, so something added and later removed is still found.
+    In a merge only what is like none of the sides is the branch's own: the rest is on main already, or in a commit read by itself."""
     branch = branch or git(repo, "branch", "--show-current").strip()
     bad = []
     if not re.fullmatch(r"eng/[a-z0-9][a-z0-9-]*", branch):
@@ -101,15 +115,16 @@ def guard(repo=".", branch: str | None = None) -> dict:
     commits = git(repo, "rev-list", "--reverse", f"{base}..{branch}").split()
     if not commits:
         bad.append("no commits")
-    files = set()
+    files = set(git(repo, "diff", "--name-only", "--no-renames", base, branch).splitlines())   # also finds a merge that dropped main's side
     for c in commits:
+        sides = max(1, len(git(repo, "log", "-1", "--format=%P", c).split()))
         short = c[:7]
         for who in git(repo, "log", "-1", "--format=%ae%n%ce", c).split():
             if not who.endswith(NOREPLY):
                 bad.append(f"{short}: author or committer is not a no-reply address")
-        files |= set(git(repo, "diff-tree", "-m", "--no-commit-id", "--name-only", "--no-renames", "-r", c).splitlines())
-        show = ("show", "-m", "--format=", "--no-ext-diff", c, "--")
-        plus = lambda text: [l[1:] for l in text.splitlines() if l.startswith("+") and not l.startswith("+++")]
+        files |= set(git(repo, "diff-tree", "-c", "--root", "--no-commit-id", "--name-only", "--no-renames", "-r", c).splitlines())
+        show = ("show", "-c", "--format=", "--no-ext-diff", "--no-color", c, "--")
+        plus = lambda text: added_lines(text, sides)
         added = plus(git(repo, *show, ".", ":(exclude,top)uv.lock")) + [LOCKED.sub("", l) for l in plus(git(repo, *show, ":(top)uv.lock"))]
         for line in added + git(repo, "log", "-1", "--format=%B", c).splitlines():
             for x in NOREPLY:

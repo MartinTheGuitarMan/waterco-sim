@@ -6,10 +6,11 @@ is read from the table `who they are`, the same sheet Chat uses in meetings.
 import math
 import random
 import re
+from collections import Counter
 from datetime import timedelta
 from pathlib import Path
 
-from . import checks, company, register
+from . import checks, company, luck, register
 
 CONTENT = ["symptom", "cause", "fix", "spares"]
 
@@ -162,23 +163,31 @@ def running_again(done, logged, q, rng):
 
 
 def make_events(res, seed):
-    """Sim faults that were repaired inside the run, plus the calendar PMs the company has decided on."""
+    """Sim faults that were repaired inside the run, plus the calendar PMs the company has decided on.
+    `event` names each one by its machine and kind, so the entry about it has the same luck whatever happened elsewhere."""
     hours = res.t[-1] if res.t else 0
-    ev = [dict(type=e["type"], asset_id=e["asset_id"], onset_h=e["onset_h"], work_h=e["repair_h"], idx=i, who=e.get("who"), hours=e.get("hours"))
+    nth = Counter()
+
+    def next_of(kind, a):
+        nth[kind, a] += 1
+        return kind, a, nth[kind, a]
+    begun = [next_of(e["type"], e["asset_id"]) for e in res.truth]   # all of them, so that one still open does not move the others
+    ev = [dict(event=begun[i], type=e["type"], asset_id=e["asset_id"], onset_h=e["onset_h"], work_h=e["repair_h"], idx=i, who=e.get("who"), hours=e.get("hours"))
           for i, e in enumerate(res.truth) if e["repair_h"] is not None and e["repair_h"] <= hours]
     ids = sorted({a for a, _ in res.series if a != res.site})
     for n, a in enumerate(ids):
-        ev += [dict(type="pm", asset_id=a, onset_h=h, work_h=h, idx=-1) for h in company.pm_hours(n, min(hours, res.core_from), res.company) if h < res.core_from]
-    ev += [dict(type="pm", asset_id=p["asset_id"], onset_h=p["due_h"], work_h=p["work_h"], idx=-1, who=p.get("who"), hours=p.get("hours")) for p in res.pms if p["work_h"] <= hours]
-    ev += [dict(type="check", asset_id=c["asset_id"], onset_h=c["told_h"], work_h=c["work_h"], idx=-1, who=c["who"], hours=c.get("hours")) for c in res.checks if c["who"]]
+        ev += [dict(event=("pm", a, round(h * 60)), type="pm", asset_id=a, onset_h=h, work_h=h, idx=-1) for h in company.pm_hours(n, min(hours, res.core_from), res.company) if h < res.core_from]
+    ev += [dict(event=("pm", p["asset_id"], round(p["due_h"] * 60)), type="pm", asset_id=p["asset_id"], onset_h=p["due_h"], work_h=p["work_h"], idx=-1, who=p.get("who"), hours=p.get("hours")) for p in res.pms if p["work_h"] <= hours]
+    ev += [dict(event=next_of("check", c["asset_id"]), type="check", asset_id=c["asset_id"], onset_h=c["told_h"], work_h=c["work_h"], idx=-1, who=c["who"], hours=c.get("hours")) for c in res.checks if c["who"]]
     for c in res.core.ordered if res.core is not None else ():
-        ev.append(dict(type=checks.JOB, asset_id=c["asset_id"], onset_h=c["due_h"], work_h=c["t"], idx=-1, who=c["who"][0], hours=c["hours"], what=c["check"], said=c["said"]))
+        ev.append(dict(event=("ordered check", c["check"], c["asset_id"], round(c["due_h"] * 60)), type=checks.JOB, asset_id=c["asset_id"], onset_h=c["due_h"], work_h=c["t"], idx=-1, who=c["who"][0], hours=c["hours"], what=c["check"], said=c["said"]))
     return sorted(ev, key=lambda e: (e["work_h"], e["asset_id"]))
 
 
-def author_for(event, rng, co):
+def author_for(event, choose, co):
+    """choose(names): who of them it was."""
     electrical = {event["type"], co.plant.kind(event["asset_id"])} & set(co.fact("jobs for electrical techs", event["work_h"]))
-    return rng.choice(co.names(event["work_h"], "tech", "electrical" if electrical else "mechanical"))
+    return choose(co.names(event["work_h"], "tech", "electrical" if electrical else "mechanical"))
 
 
 def clock(hour, start):
@@ -242,20 +251,24 @@ def writing_time(res):
 
 
 def build_log(res, cast, seed, copilot=None, accept_all=False):
-    rng = random.Random(seed * 7919 + 1)
+    """Everything written so far. An entry about work done before the start week of `luck-1-own` uses the shared dice, in the old order; later ones have their own."""
+    shared, own = random.Random(seed * 7919 + 1), luck.Luck(seed)
     rows, sides, at_work = [], [], writing_time(res)
     if copilot is not None:
         copilot.spares = list(res.company.plant.prices)
     for n, ev in enumerate(make_events(res, seed), 1):
-        a = ev["asset_id"]
+        a, named = ev["asset_id"], ev["work_h"] >= res.luck_from
+        dice = lambda what, old: own.draw(what, ev["event"]) if named else old()
+        rng = dice("entry", lambda: shared)
+        choose = (lambda names: own.pick(names, "author", ev["event"])) if named else rng.choice
         names = {a: res.company.register(ev["work_h"]).get(a, {}).get("name") or res.company.plant.kind(a)}   # no name on the list: they write what kind it is
-        row, side = write_entry(ev, ev.get("who") or author_for(ev, rng, res.company), cast, rng, names, copilot, accept_all, n, res.start, at_work,
-                                res.company.register, random.Random(f"{seed}|register|{n}"), res.company.plant.things)
+        row, side = write_entry(ev, ev.get("who") or author_for(ev, choose, res.company), cast, rng, names, copilot, accept_all, n, res.start, at_work,
+                                res.company.register, dice("vague", lambda: random.Random(f"{seed}|register|{n}")), res.company.plant.things)
         for k in set(CONTENT) - set(res.company.fact("log fields", ev["work_h"])):
             row[k] = ""  # the company's log has no such column
         row[company.RUNNING] = ""
         if company.RUNNING in res.company.fact("log fields", side["logged_h"]) and side["kind"] == "corrective":
-            back = running_again(ev["work_h"], side["logged_h"], cast[side["author"]]["log_quality"], random.Random(f"{seed}|{company.RUNNING}|{n}"))
+            back = running_again(ev["work_h"], side["logged_h"], cast[side["author"]]["log_quality"], dice("running again", lambda: random.Random(f"{seed}|{company.RUNNING}|{n}")))
             if back is not None:
                 row[company.RUNNING] = clock(back, res.start)
         row["_onset_h"] = ev["onset_h"]

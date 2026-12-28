@@ -24,4 +24,7 @@ What the manager settled:
 - MTTR is never shown per person (`decisions/2026-12-26-mttr.md`). So an entry that shows a name does not show its repair time beside it.
 - The dashboard shows only what the maintenance manager can see (`decisions/2026-12-21-public-dashboard-v0.md`).
 
+## Amendment, 2026-12-28
+Who signs, by their own choice, from sim week 9 (`org/how-we-work.csv`): Leif, Amir, Maria and Viktor. Linda and Pelle leave their names out. Anyone can change their mind from a later week.
+
 Word for word: [`conversations/2026-12-26-readable-log.md`](../conversations/2026-12-26-readable-log.md).

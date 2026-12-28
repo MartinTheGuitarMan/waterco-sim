@@ -505,3 +505,12 @@ TLDR: Everything that is only WaterCo's now stands in its package files, because
 **Decision.** Next is a front door: one file that names a company.
 
 **Correction, same day.** `tests/test_assets.py` asked for a name that had moved and could not be loaded. The suite script listed only the tests it could load, so the whole file was left out and nobody was told. The file is mended and its 14 tests pass; the script now stops when a file cannot be loaded. The earlier branches were checked for the same fault and have none.
+
+## 2026-12-28: the past cannot change unnoticed (engineering pass)
+TLDR: The night now remembers what each finished week was like and stops if a replay comes out differently, because a changed number could rewrite finished weeks without a word; no rule changed.
+**Built.** `wpc.past`: a fingerprint of the events and the sums of each week, what it was made of, and a comparison before anything is written. Checks first, in `decisions/the-past-cannot-change-acceptance.md`.
+**Result.** Twelve nights give the same files as `main`, byte for byte. A changed lifetime, trait, class or line of code is refused; a comment, a new file, a later rule and rounding noise pass. 26 nights one at a time: none refused. About 1 s at 52 weeks.
+**Failed first.** The guard refused an honest life at week 6: a check was listed as reported only once it was done. It now counts when done. The first version took 2.6 s; limit 2 s.
+**Found on the way.** Ordered jobs that are withdrawn vanished from the history, so the core now keeps them.
+**Read honestly.** It cannot say whether the finished weeks are what they were before its first night. Sums are over all pumps, so a change that moves two pumps' values against each other by exactly their weights would pass; events would have to be unchanged too.
+**Decision.** None.

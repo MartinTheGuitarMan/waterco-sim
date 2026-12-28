@@ -11,13 +11,14 @@ from wpc import changes, company, core, nightrun, ontology, replay, reportspush,
 
 from . import where
 
+from .frozen import FROZEN
 from .test_company import firm
 
 ROOT = Path(__file__).resolve().parent.parent
 O, PEOPLE, YEAR = ontology.load(), ontology.people(), 365
 ON = {s: 0.0 for s in core.STEPS}
 OFF = {s: 0.0 for s in core.STEPS if s != "learning"}
-BEFORE = {4: "8dc760078ecaf147", 5: "6fa5c75c0ea0db29", 7: "90725f8a25fad9c3"}
+BEFORE = {4: "cfef02c144404a92", 5: "244663d9266960a2", 7: "720dad049dfca8cb"}   # replay.fingerprint; the same on the commit that built this
 
 
 def alone(seed, days, **kw):
@@ -52,7 +53,7 @@ def test_2_10_learning_off_nothing_changes(week, monkeypatch):
     listed = changes.load()
     assert listed.weeks["skills-1-learning"] >= 6
     monkeypatch.setattr(changes, "load", lambda *a: changes.Changes({n: w for n, w in listed.weeks.items() if n.startswith(("oncall-", "core-", "water-"))}))
-    assert replay.digest(11, week).startswith(BEFORE[week])
+    assert replay.fingerprint(replay.life(11, week)).startswith(BEFORE[week])
 
 
 def test_3_habits_show():
@@ -129,7 +130,7 @@ def test_8_a_pair_works_from_its_week(tmp_path):
     c = alone(3, 7 * 20, co=co)
     together = [t / 168 + 1 for x in c.finished if x["other"] for _, t, _, _ in x["stints"][-1:]]
     assert together and 5 <= min(together) and max(together) < 9
-    assert company.load().pairs(0.0) == [] and not (ROOT / where.PAIRS).exists()
+    assert company.load().pairs(0.0) == [] and not (FROZEN / where.PAIRS).exists()
 
 
 def test_8_a_pair_in_a_finished_week_is_refused(tmp_path):

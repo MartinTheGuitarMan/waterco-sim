@@ -15,7 +15,7 @@ from . import where
 from .test_company import firm
 
 ROOT = Path(__file__).resolve().parent.parent
-BEFORE = {4: "8dc760078ecaf147", 7: "90725f8a25fad9c3"}   # taken on the branch below this one, sim weeks 5 and 8
+BEFORE = {4: "cfef02c144404a92", 7: "720dad049dfca8cb"}   # replay.fingerprint, sim weeks 5 and 8; the same on the commit that built this
 
 
 def test_1_the_path_is_written_once():
@@ -96,7 +96,7 @@ def test_4_the_core_refuses_a_stranger(other):
 def test_5_nothing_moved_but_the_files(week):
     if any(w <= week + 1 for n, w in changes.load().weeks.items() if not n.startswith(("core-", "water-", "oncall-"))):
         pytest.skip("a later dated change starts in these weeks")
-    assert replay.digest(11, week).startswith(BEFORE[week])
+    assert replay.fingerprint(replay.life(11, week)).startswith(BEFORE[week])
 
 
 def test_5_the_walkdown_note_is_the_same():

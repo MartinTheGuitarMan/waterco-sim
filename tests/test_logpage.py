@@ -132,7 +132,7 @@ f.src='log.html{hash_}'</script></body>""")
     srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(type("Q", (http.server.SimpleHTTPRequestHandler,), {"log_message": lambda *a: None}), directory=str(top)))
     threading.Thread(target=srv.serve_forever, daemon=True).start()
     try:
-        out = subprocess.run([CHROME, "--headless", "--disable-gpu", "--no-first-run", f"--user-data-dir={tmp / 'chrome'}", f"--window-size={max(500, width)},900", "--virtual-time-budget=4000", "--dump-dom",
+        out = subprocess.run([CHROME, "--headless", "--hide-scrollbars", "--disable-gpu", "--no-first-run", f"--user-data-dir={tmp / 'chrome'}", f"--window-size={max(500, width)},900", "--virtual-time-budget=4000", "--dump-dom",
                               f"http://127.0.0.1:{srv.server_port}/drive.html"], capture_output=True, text=True, timeout=60).stdout
     finally:
         srv.shutdown()

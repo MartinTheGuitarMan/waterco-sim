@@ -523,3 +523,13 @@ TLDR: The dashboard gets `log.html`, where the whole maintenance log can be sear
 **Result.** The 31 entries of sim weeks 1 to 6 are on the page, once each. Tried in Chrome at 390 and 1280 px: nothing is wider than the screen, and 1,000 entries are searched in well under a tenth of a second. Without JavaScript everything can still be read, and the front page still has no script.
 **Read honestly.** What kind of entry it is comes from the words, and the words are few and fixed today. When people write more freely, a PM described in another way would be counted as a repair. An ordered check counts as planned work, also when it finds something. Entries are counted in the week they were written, not the week the work was done.
 **Decision.** Nobody signs until WaterCo says so. That is the company's fact to write.
+
+
+## 2026-12-26: tests that do not follow WaterCo around
+TLDR: The tests of the machinery now run on a frozen test company and compare histories in a way that holds on any machine, because one new line in WaterCo's log rules turned six tests red, and two more were red on every machine but one.
+**The two.** The replay pins used nine decimals. With other versions of Python, numpy and scipy the same history differs in the tenth decimal, and that moves the ninth. The new fingerprint uses three decimals and adds every fault with its times, which the old one did not look at. The new pins give the same on the commits that made the old ones.
+**The six** were repaired in #39. But with a dozen invented WaterCo decisions from sim week 9, thirteen tests turned red again. With the frozen company none do.
+**Still on WaterCo's own files:** the replay pins, the night runs and the tests that are about WaterCo.
+**Also:** a browser test of the log page counted the scrollbar, which takes room on Linux and none on a Mac. It now hides it.
+**Read honestly.** A change so small that it moves no value across the third decimal passes unseen. The old pins could not be compared with the new ones on the machine that made them; the night host's next test run does that.
+**Decision.** None needed. Never update the test company to follow WaterCo.

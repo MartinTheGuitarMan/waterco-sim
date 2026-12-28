@@ -29,3 +29,11 @@ Approved by the owner ("Yes, exception and push"). TLDR: The guard lets the pack
 
 13. **Only there, only that.** In `uv.lock`, an address under `https://files.pythonhosted.org/packages/` with its hash path, and a `sha256:` sum of 64 hex digits, are taken out of the line before it is read.
     What is left of the line is still checked: a token, an email or a home path in `uv.lock` is refused, and so is a sum or address like that in any other file.
+
+## Amendment, 2026-12-28: a merge from main is not the branch's own work
+Asked for by the owner ("fix the guard"). TLDR: The guard no longer blames a branch for what `main` brought in through a merge, because it refused a clean branch over a company decision the owner had already merged.
+
+14. **What came from `main` passes.** A branch that merges `main`, where `main` has changed a guarded path, edited a decision or holds a line the guard would refuse, is not refused for it.
+15. **What the merge itself does is still the branch's.** In a merge commit, a file that is like none of the sides is checked for its path, and a line that is on none of the sides is read for leaks. Also when a later commit takes it away.
+16. **Undoing `main` is a change too.** The finished branch is also compared with `main` directly: a merge that drops `main`'s change to a guarded path or a decision is refused.
+17. **Other branches count.** Commits that come in from a branch that is not on `main` are checked one by one, as before.

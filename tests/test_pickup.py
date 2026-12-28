@@ -212,6 +212,72 @@ def test_6_wrong_author_and_behind_main(repo):
     assert "behind main" in pickup.guard(repo, "eng/work")["problems"]
 
 
+OLD, SECRET = "decisions/2026-01-01-a.md", "gh" + "p_" + "a" * 30
+
+
+def main_moves(repo, **files):
+    """The branch eng/work has a commit of its own; then main gets these files. Back on the branch, not merged yet."""
+    start(repo)
+    put(repo, "src/new.py", "x = 1\n")
+    save(repo)
+    g(repo, "checkout", "-q", "main")
+    for path, text in files.items():
+        put(repo, path, text)
+    save(repo, "main")
+    g(repo, "checkout", "-q", "eng/work")
+
+
+def merge(repo, *how, ref="origin/main", **files):
+    """Merge, with these files changed by hand on the way."""
+    g(repo, "merge", "-q", "--no-ff", "--no-commit", *how, ref)
+    for path, text in files.items():
+        put(repo, path, text)
+    save(repo, msg="Bring the branch up to main")
+
+
+def test_14_what_main_brings_in_passes(repo):
+    main_moves(repo, **{"org/crew.csv": "main's\n", OLD: "# A\nedited on main\n", "a.txt": SECRET + "\n"})
+    merge(repo)
+    assert pickup.guard(repo)["problems"] == []
+    put(repo, "org/crew.csv", "mine\n")
+    save(repo)
+    assert pickup.guard(repo)["problems"] == ["guarded path: org/crew.csv"]
+
+
+@pytest.mark.parametrize("path,text,why", [
+    ("org/crew.csv", "neither\n", "guarded path"), ("org/new.csv", "x\n", "guarded path"), (OLD, "# A\nnew text\n", "existing decision edited"),
+    ("notes.txt", SECRET + "\n", "token"), ("a.txt", "main's\n" + SECRET + "\n", "token"), ("a.txt", "main's\n++ " + SECRET + "\n", "token")])
+def test_15_what_is_slipped_in_while_merging_is_found(repo, path, text, why):
+    main_moves(repo, **{"org/crew.csv": "main's\n", "a.txt": "main's\n"})
+    merge(repo, **{path: text})
+    assert any(why in p for p in pickup.guard(repo)["problems"])
+    if why == "token":
+        put(repo, path, "main's\n")
+        save(repo)
+        assert any(why in p for p in pickup.guard(repo)["problems"])   # taken away later, still in the history
+
+
+@pytest.mark.parametrize("path", ("org/crew.csv", OLD))
+def test_16_dropping_what_main_did_is_a_change(repo, path):
+    main_moves(repo, **{path: "# A\nold text\nadded on main\n"})
+    merge(repo, "-s", "ours")
+    out = pickup.guard(repo)
+    assert "behind main" not in out["problems"] and any(path in p for p in out["problems"])
+
+
+def test_17_another_branch_is_read_commit_by_commit(repo):
+    start(repo, "eng/other")
+    put(repo, "org/crew.csv", "x\n")
+    put(repo, "a.txt", SECRET + "\n")
+    save(repo)
+    start(repo)
+    put(repo, "src/new.py", "x = 1\n")
+    save(repo)
+    merge(repo, ref="eng/other")
+    said = pickup.guard(repo)["problems"]
+    assert "guarded path: org/crew.csv" in said and any("token" in p for p in said)
+
+
 def test_8_nothing_is_written(repo):
     add(repo, "2026-01-01-a", item())
     start(repo)

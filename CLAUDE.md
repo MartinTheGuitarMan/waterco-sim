@@ -23,7 +23,7 @@ Two sides work on this repo, and they do not see each other's conversations. The
 - **Look before you start:** `git fetch --prune`, then `git branch -r --no-merged origin/main` and the open pull requests. If the other side is on it, or on the same files, leave it and say so to the owner.
 - **A small job that grows** stops and becomes a work order in `inbox/engineering/`. A change to the physics is never small.
 - **Dropped it?** Say so in the pull request, or delete your own branch, so the other side can take it.
-- The owner can give any job to either side. The owner's yes before a push or merge is as under Rules; the mark is a push too.
+- The owner can give any job to either side. The owner's yes before a pull request or merge is as under Rules. Since 2026-12-29 `claude/company-*` and `claude/minor-*` branches may be pushed without asking each time, so that the mark is seen.
 
 ## Rules
 - **Clean-room and generic.** Invented, simulated data only. No real plant, site, client, employer, product or person; no real

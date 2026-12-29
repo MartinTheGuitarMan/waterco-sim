@@ -1,0 +1,73 @@
+asset_id,entry,parent_id,asset_type,name,duty,criticality,rotating,installed,from_week,decision
+WC1-PL-CW,add,WC1-PL,unit,Clear water and contact tanks,,,,,10,decisions/2026-12-29-asset-list.md
+WC1-PL-EL,add,WC1-PL,unit,Electrical room,,,,,10,decisions/2026-12-29-asset-list.md
+WC1-NW-Z1,add,WC1-NW,unit,Distribution zone 1,,,,,10,decisions/2026-12-29-asset-list.md
+WC1-NW-Z2,add,WC1-NW,unit,Distribution zone 2,,,,,10,decisions/2026-12-29-asset-list.md
+WC1-NW-Z3,add,WC1-NW,unit,Distribution zone 3,,,,,10,decisions/2026-12-29-asset-list.md
+WC1-NW-Z4,add,WC1-NW,unit,Distribution zone 4,,,,,10,decisions/2026-12-29-asset-list.md
+WC1-PL-CW-CCT01,add,WC1-PL-CW,chlorine contact tank,Chlorine contact tank,n/a,A,no,2013,10,decisions/2026-12-29-asset-list.md
+WC1-PL-CW-CL01,add,WC1-PL-CW,residual chlorine analyser,Residual chlorine analyser,n/a,A,no,1997,10,decisions/2026-12-29-asset-list.md
+WC1-PL-CW-CWT01,add,WC1-PL-CW,clear water tank,Clear water tank,n/a,A,no,,10,decisions/2026-12-29-asset-list.md
+WC1-PL-CW-FLM01,add,WC1-PL-CW,flow meter,Outlet flow meter,n/a,B,no,2020,10,decisions/2026-12-29-asset-list.md
+WC1-PL-CW-PH01,add,WC1-PL-CW,ph analyser,Outlet pH analyser,n/a,A,no,1998,10,decisions/2026-12-29-asset-list.md
+WC1-PL-EL-CMP01,add,WC1-PL-EL,air compressor,Actuator air compressor 1,duty,B,yes,1999,10,decisions/2026-12-29-asset-list.md
+WC1-PL-EL-CMP02,add,WC1-PL-EL,air compressor,Actuator air compressor 2,standby,B,yes,2015,10,decisions/2026-12-29-asset-list.md
+WC1-PL-EL-FUE01,add,WC1-PL-EL,generator fuel system,Generator fuel tank and system,n/a,A,no,2002,10,decisions/2026-12-29-asset-list.md
+WC1-PL-EL-GEN01,add,WC1-PL-EL,backup generator,Backup generator,n/a,A,yes,2010,10,decisions/2026-12-29-asset-list.md
+WC1-PL-EL-MCC01,add,WC1-PL-EL,motor control centre,Motor control centre,n/a,A,no,2006,10,decisions/2026-12-29-asset-list.md
+WC1-PL-EL-SWG01,add,WC1-PL-EL,switchgear,Main switchgear,n/a,A,no,,10,decisions/2026-12-29-asset-list.md
+WC1-PL-EL-TRF01,add,WC1-PL-EL,transformer,Transformer 1,duty,B,no,2022,10,decisions/2026-12-29-asset-list.md
+WC1-PL-EL-TRF02,add,WC1-PL-EL,transformer,Transformer 2,standby,B,no,,10,decisions/2026-12-29-asset-list.md
+WC1-PL-HL-VSD01,add,WC1-PL-HL,variable-speed drive,High-lift pump 1 drive,n/a,B,no,2010,10,decisions/2026-12-29-asset-list.md
+WC1-PL-HL-VSD02,add,WC1-PL-HL,variable-speed drive,High-lift pump 2 drive,n/a,B,no,2007,10,decisions/2026-12-29-asset-list.md
+WC1-PL-HL-VSD03,add,WC1-PL-HL,variable-speed drive,High-lift pump 3 drive,n/a,B,no,1994,10,decisions/2026-12-29-asset-list.md
+WC1-PL-HL-VSD04,add,WC1-PL-HL,variable-speed drive,High-lift pump 4 drive,n/a,B,no,2014,10,decisions/2026-12-29-asset-list.md
+WC1-PL-IN-FLM01,add,WC1-PL-IN,flow meter,Raw water flow meter,n/a,B,no,1995,10,decisions/2026-12-29-asset-list.md
+WC1-PL-IN-SMP01,add,WC1-PL-IN,sampling pump,Raw water sampling pump,duty,C,yes,2015,10,decisions/2026-12-29-asset-list.md
+WC1-PL-IN-UPS01,add,WC1-PL-IN,ups cabinet,Intake UPS cabinet,n/a,A,no,,10,decisions/2026-12-29-asset-list.md
+WC1-PL-L1-FAC01,add,WC1-PL-L1,valve actuator,Line 1 filter 1 valve actuator,n/a,A,no,2011,10,decisions/2026-12-29-asset-list.md
+WC1-PL-L1-FAC02,add,WC1-PL-L1,valve actuator,Line 1 filter 2 valve actuator,n/a,A,no,2001,10,decisions/2026-12-29-asset-list.md
+WC1-PL-L1-FIL01,add,WC1-PL-L1,filter,Line 1 filter 1,n/a,A,no,2015,10,decisions/2026-12-29-asset-list.md
+WC1-PL-L1-FIL02,add,WC1-PL-L1,filter,Line 1 filter 2,n/a,A,no,,10,decisions/2026-12-29-asset-list.md
+WC1-PL-L1-FVL01,add,WC1-PL-L1,filter valve,Line 1 filter 1 valve,n/a,A,no,2008,10,decisions/2026-12-29-asset-list.md
+WC1-PL-L1-FVL02,add,WC1-PL-L1,filter valve,Line 1 filter 2 valve,n/a,A,no,2001,10,decisions/2026-12-29-asset-list.md
+WC1-PL-L1-MIX01,add,WC1-PL-L1,flocculation mixer,Line 1 flocculation mixer 1,duty,B,yes,1996,10,decisions/2026-12-29-asset-list.md
+WC1-PL-L1-MIX02,add,WC1-PL-L1,flocculation mixer,Line 1 flocculation mixer 2,duty,B,yes,1996,10,decisions/2026-12-29-asset-list.md
+WC1-PL-L1-SLP01,add,WC1-PL-L1,sludge pump,Line 1 sludge pump,duty,C,yes,1998,10,decisions/2026-12-29-asset-list.md
+WC1-PL-L1-TUR01,add,WC1-PL-L1,turbidity analyser,Line 1 turbidity analyser,n/a,A,no,2017,10,decisions/2026-12-29-asset-list.md
+WC1-PL-L2-FAC01,add,WC1-PL-L2,valve actuator,Line 2 filter 1 valve actuator,n/a,A,no,2002,10,decisions/2026-12-29-asset-list.md
+WC1-PL-L2-FAC02,add,WC1-PL-L2,valve actuator,Line 2 filter 2 valve actuator,n/a,A,no,2010,10,decisions/2026-12-29-asset-list.md
+WC1-PL-L2-FIL01,add,WC1-PL-L2,filter,Line 2 filter 1,n/a,A,no,,10,decisions/2026-12-29-asset-list.md
+WC1-PL-L2-FIL02,add,WC1-PL-L2,filter,Line 2 filter 2,n/a,A,no,2015,10,decisions/2026-12-29-asset-list.md
+WC1-PL-L2-FVL01,add,WC1-PL-L2,filter valve,Line 2 filter 1 valve,n/a,A,no,2000,10,decisions/2026-12-29-asset-list.md
+WC1-PL-L2-FVL02,add,WC1-PL-L2,filter valve,Line 2 filter 2 valve,n/a,A,no,2010,10,decisions/2026-12-29-asset-list.md
+WC1-PL-L2-MIX01,add,WC1-PL-L2,flocculation mixer,Line 2 flocculation mixer 1,duty,B,yes,1995,10,decisions/2026-12-29-asset-list.md
+WC1-PL-L2-MIX02,add,WC1-PL-L2,flocculation mixer,Line 2 flocculation mixer 2,duty,B,yes,2014,10,decisions/2026-12-29-asset-list.md
+WC1-PL-L2-SLP01,add,WC1-PL-L2,sludge pump,Line 2 sludge pump,duty,C,yes,2018,10,decisions/2026-12-29-asset-list.md
+WC1-PL-L2-TUR01,add,WC1-PL-L2,turbidity analyser,Line 2 turbidity analyser,n/a,A,no,2000,10,decisions/2026-12-29-asset-list.md
+WC1-NW-BS1-HTR01,add,WC1-NW-BS1,station heating,Station 1 heating,n/a,B,no,1996,10,decisions/2026-12-29-asset-list.md
+WC1-NW-BS1-PT01,add,WC1-NW-BS1,pressure transmitter,Station 1 pressure transmitter,n/a,A,no,2021,10,decisions/2026-12-29-asset-list.md
+WC1-NW-BS2-HTR01,add,WC1-NW-BS2,station heating,Station 2 heating,n/a,B,no,2007,10,decisions/2026-12-29-asset-list.md
+WC1-NW-BS2-PT01,add,WC1-NW-BS2,pressure transmitter,Station 2 pressure transmitter,n/a,A,no,1999,10,decisions/2026-12-29-asset-list.md
+WC1-NW-BS3-HTR01,add,WC1-NW-BS3,station heating,Station 3 heating,n/a,B,no,,10,decisions/2026-12-29-asset-list.md
+WC1-NW-BS3-PT01,add,WC1-NW-BS3,pressure transmitter,Station 3 pressure transmitter,n/a,A,no,1999,10,decisions/2026-12-29-asset-list.md
+WC1-NW-BS4-HTR01,add,WC1-NW-BS4,station heating,Station 4 heating,n/a,B,no,2012,10,decisions/2026-12-29-asset-list.md
+WC1-NW-BS4-PT01,add,WC1-NW-BS4,pressure transmitter,Station 4 pressure transmitter,n/a,A,no,2015,10,decisions/2026-12-29-asset-list.md
+WC1-NW-BS5-HTR01,add,WC1-NW-BS5,station heating,Station 5 heating,n/a,B,no,2010,10,decisions/2026-12-29-asset-list.md
+WC1-NW-BS5-PT01,add,WC1-NW-BS5,pressure transmitter,Station 5 pressure transmitter,n/a,A,no,2007,10,decisions/2026-12-29-asset-list.md
+WC1-NW-BS6-HTR01,add,WC1-NW-BS6,station heating,Station 6 heating,n/a,B,no,1998,10,decisions/2026-12-29-asset-list.md
+WC1-NW-BS6-PT01,add,WC1-NW-BS6,pressure transmitter,Station 6 pressure transmitter,n/a,A,no,2015,10,decisions/2026-12-29-asset-list.md
+WC1-NW-BS7-HTR01,add,WC1-NW-BS7,station heating,Station 7 heating,n/a,B,no,2016,10,decisions/2026-12-29-asset-list.md
+WC1-NW-BS7-PT01,add,WC1-NW-BS7,pressure transmitter,Station 7 pressure transmitter,n/a,A,no,2010,10,decisions/2026-12-29-asset-list.md
+WC1-NW-Z1-VLG01,add,WC1-NW-Z1,network valve group,Zone 1 network valves,n/a,B,no,2012,10,decisions/2026-12-29-asset-list.md
+WC1-NW-Z2-VLG01,add,WC1-NW-Z2,network valve group,Zone 2 network valves,n/a,B,no,2020,10,decisions/2026-12-29-asset-list.md
+WC1-NW-Z3-VLG01,add,WC1-NW-Z3,network valve group,Zone 3 network valves,n/a,B,no,2017,10,decisions/2026-12-29-asset-list.md
+WC1-NW-Z4-VLG01,add,WC1-NW-Z4,network valve group,Zone 4 network valves,n/a,B,no,2001,10,decisions/2026-12-29-asset-list.md
+WC1-NW-BS2-BP01,change,,,,,A,,,10,decisions/2026-12-29-asset-list.md
+WC1-NW-BS2-BP02,change,,,,,A,,,10,decisions/2026-12-29-asset-list.md
+WC1-NW-BS3-BP01,change,,,,,A,,,10,decisions/2026-12-29-asset-list.md
+WC1-NW-BS3-BP02,change,,,,,A,,,10,decisions/2026-12-29-asset-list.md
+WC1-NW-BS5-BP01,change,,,,,A,,,10,decisions/2026-12-29-asset-list.md
+WC1-NW-BS5-BP02,change,,,,,A,,,10,decisions/2026-12-29-asset-list.md
+WC1-NW-BS6-BP01,change,,,,,A,,,10,decisions/2026-12-29-asset-list.md
+WC1-NW-BS6-BP02,change,,,,,A,,,10,decisions/2026-12-29-asset-list.md

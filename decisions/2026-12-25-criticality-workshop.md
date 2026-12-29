@@ -49,4 +49,7 @@ Nothing in `org/` is changed by this file.
 **The next tier 3 is moved** (owner): it is held when Leif and Amir have something to report on the 8 booster pumps (action 3), not in two weeks. The review of the 17 "A until" assets moves
 with it, and they stay A until then. June and December stand.
 
+## Amendment, 2026-12-29
+**The classes are on the list from sim week 10,** not 6: weeks that have run do not change. The entries are in `org/register.csv` (`decisions/2026-12-29-asset-list.md`).
+
 Word for word: [`conversations/2026-12-25-criticality-workshop.md`](../conversations/2026-12-25-criticality-workshop.md).

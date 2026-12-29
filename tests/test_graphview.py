@@ -28,7 +28,7 @@ def test_1_same_graph(views):
     assert len(world["nodes"]) == sum(len(o[p]) for p in ("pump_types", "causes", "modes", "jobs", "parts"))
     assert len(world["links"]) == (sum(len(d["modes"]) for d in o["pump_types"].values()) + len(o["modes"]) + sum(len(d["renews"]) + ("part" in d) for d in o["jobs"].values())
                                    + sum(len(d["wears"]) + len(d["at_start"]) + 2 * len(d.get("jobs", [])) for d in o["causes"].values()))
-    life = core.alone(graphview.SEED, graphview.DAYS, step_h=1.0, starts={s: 0.0 for s in core.STEPS})
+    life = core.alone(graphview.SEED, graphview.DAYS, step_h=1.0, starts=graphview.STARTS)
     whole = graph.build(life)
     assert {k for k in pump["nodes"]} <= set(whole[0]) and all(x in whole[1] for x in pump["links"])
     assert sum(k[0] == "defect" for k in pump["nodes"]) == sum(r["asset_id"] == graphview.ASSET for r in life.truth)

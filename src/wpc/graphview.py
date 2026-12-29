@@ -13,6 +13,7 @@ from . import company, core, graph, nightrun, ontology, worklog
 
 PAGE, PICTURE = "docs/graph/graph.html", "docs/graph/pump.svg"
 SEED, DAYS, ASSET = 101, 365, "WC1-PL-HL-HLP04"   # the demo life
+STARTS = {s: 0.0 for s in core.STEPS if s != "luck"}   # on the shared dice, so that the page people have seen stays the same life
 ASKS = ("What", "Where", "When", "Who", "How", "Why")
 UNKNOWN = "not known"
 C = {"ground": "#081219", "panel": "#0F1E29", "border": "#1E3442", "text": "#E6EEF3", "muted": "#A9BCC8", "line": "#5E7684", "pick": "#7FD6F2"}
@@ -47,7 +48,7 @@ def pump_view(seed=SEED, days=DAYS, asset=ASSET):
     if int(seed) == nightrun.SEED:
         raise ViewError(f"seed {seed} is WaterCo's own run, and its truth is for nobody to see")
     co = company.load()
-    life = core.alone(int(seed), days, co=co, step_h=1.0, starts={s: 0.0 for s in core.STEPS})
+    life = core.alone(int(seed), days, co=co, step_h=1.0, starts=STARTS)
     nodes, links = graph.one_pump(*graph.build(life), asset)
     links = sorted(links, key=lambda x: x[3])
     role, count = {}, Counter()

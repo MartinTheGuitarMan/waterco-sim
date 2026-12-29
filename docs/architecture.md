@@ -213,6 +213,8 @@ Cheap to keep to today, expensive to repair later. None of it means building the
 3. **Versions.** A run says which Matrix, which package and which seed it used, and can be repeated. The night keeps the commit, the ontology, the package files and the libraries for each week it has run.
 4. **One window,** so that nobody's company can see the truth by accident.
 5. **Plain files** a person can read, for everything a package holds.
+6. **Every event has its own luck.** From `luck-1-own` a random draw is named after what it is about (`src/wpc/luck.py`), so two versions of a company differ only by what was decided and what follows from it. A new rule that needs chance asks there, and never
+   puts a number that counts the whole plant, or the hour of a visit, in the name.
 
 ## Where the code is today (read 2026-12-23)
 | Part | State |

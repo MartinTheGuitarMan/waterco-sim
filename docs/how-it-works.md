@@ -78,7 +78,7 @@ measurement instrument (Bokrantz, 2019), not the validated instrument itself.
 ## Method
 
 This is the follow-up to [Skylink Station](https://github.com/MartinTheGuitarMan/skylink-station), and keeps its method and lessons:
-- **Simulate with ground truth.** Every pump, demand pattern, wear ramp and sensor fault is drawn from a seed and logged, so every
+- **Simulate with ground truth.** Every pump, demand pattern, wear ramp and sensor fault is drawn from a seed and logged, and every event has luck of its own, so every
   alarm can be checked.
 - **Pre-register before code.** Criteria, thresholds and guesses are written down first and changed only by dated amendments; locked
   test seeds stay unread until the verdict. Wrong guesses stay in the record.

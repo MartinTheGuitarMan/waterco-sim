@@ -12,7 +12,7 @@ from pathlib import Path
 
 import numpy as np
 
-from . import balance, company, core, pipes, plant, standing, transport, water
+from . import balance, company, core, luck, pipes, plant, standing, transport, water
 
 WATER = "water-1-stations"   # the dated change from which failures reach the water
 CHLORINE = "water-2-chlorine"  # and from which the chlorine follows the dosing pumps
@@ -194,6 +194,7 @@ def run(seed=1, start=None, hours=168, step_min=5, faults=True,
     res = Result(start, step_min, record_every)
     res.company = co
     res.write_from = dated.start_h(AT_WORK) if dated is not None and AT_WORK in dated.weeks else math.inf
+    res.luck_from = dated.start_h(luck.START) if dated is not None and luck.START in dated.weeks else math.inf
     res.core_from, res.pms, res.checks, res.core = core.start_h(dated, 1), [], [], None
     noise = np.random.default_rng(seed)
     real = co.plant

@@ -1,4 +1,4 @@
-status: ready
+status: done
 kind: sim
 needs: docs/architecture.md, docs/design/matrix-core-v2.md, decisions/2026-12-22-dated-changes-acceptance.md, inbox/engineering/2026-12-25-waterco-out-of-the-code.md, inbox/engineering/2026-12-26-the-past-cannot-change.md
 

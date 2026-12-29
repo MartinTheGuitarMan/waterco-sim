@@ -204,7 +204,7 @@ class Approved:
 
     def work(self, k, r, t):
         hours = float(r["hours"]) if r["hours"] else self.goods[r["goods"]]["install_hours" if r["kind"] == INSTALL else "test_hours"]
-        x = self.core.add_job(t, self.core.place(k[2]), JOB, hours, t + self.core.until_day_shift(t), "the company", f"{k[0]}: {k[1]}")
+        x = self.core.add_job(t, self.core.place(k[2]), JOB, hours, t + self.core.until_day_shift(t), "the company", f"{k[0]}: {k[1]}", event=self.core.event("approved job", k))
         x.update(approved=k, sent=split(r["who"]), trade=r["trade"])
 
     def worked(self, x, t):

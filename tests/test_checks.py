@@ -132,7 +132,7 @@ def look(observation, n=200):
         x = c.open[0]
         x["onset"], x["dur"] = 0.0, 100.0
         c.now = 90.0
-        c.visit("Leif", {0}, 90.0, {"mechanical"}, hands_on=True)
+        c.visit("Leif", {0}, 90.0, {"mechanical"}, ("a try", len(c.sights)), hands_on=True)
         found += any(s["what"] == "reported" for s in c.sights)
         assert {s["asset_id"] for s in c.sights} <= {p.asset_id}
     return found

@@ -1,0 +1,6 @@
+check,kind,question,assets,who,trade,every_days,from_week,decision
+booster pump condition check,look,,WC1-NW-BS5-BP01; WC1-NW-BS5-BP02; WC1-NW-BS2-BP01; WC1-NW-BS2-BP02; WC1-NW-BS3-BP01; WC1-NW-BS3-BP02; WC1-NW-BS6-BP01; WC1-NW-BS6-BP02,Leif; Amir,mechanical,,9,decisions/2026-12-29-check-orders.md
+first standby start,start,,WC1-NW-BS5-BP02; WC1-NW-BS2-BP02; WC1-NW-BS3-BP02; WC1-NW-BS6-BP02,Leif; Amir,mechanical,,9,decisions/2026-12-29-check-orders.md
+monthly standby start,start,,WC1-NW-BS1-BP03; WC1-NW-BS4-BP03; WC1-NW-BS7-BP03,,mechanical,28,9,decisions/2026-12-29-check-orders.md
+monthly standby start,start,,WC1-NW-BS1-BP03; WC1-NW-BS2-BP02; WC1-NW-BS3-BP02; WC1-NW-BS4-BP03; WC1-NW-BS5-BP02; WC1-NW-BS6-BP02; WC1-NW-BS7-BP03,,mechanical,28,13,decisions/2026-12-29-check-orders.md
+how the filter valves fail,fact,which way it goes when it fails,WC1-PL-L1-FVL01; WC1-PL-L1-FAC01; WC1-PL-L1-FVL02; WC1-PL-L1-FAC02; WC1-PL-L2-FVL01; WC1-PL-L2-FAC01; WC1-PL-L2-FVL02; WC1-PL-L2-FAC02,Amir; Jocke,mechanical,,9,decisions/2026-12-29-check-orders.md

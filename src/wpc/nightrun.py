@@ -135,6 +135,7 @@ def run_night(where, out, night_id, free=free_fraction, writer=None, min_free=MI
         f = free()
         if f < min_free:
             incidents.record(out, "memory_skip", night_id, st["week"])
+            # scripts/night_run.sh tries again on a reason that begins like this
             return dict(ran=False, reason=f"free memory {f:.0%} is under {min_free:.0%}", week=st["week"])
         w, seed = st["week"], st["seed"]
         cast = cast or worklog.load_cast(side.path("who they are"))

@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 
-from wpc import changes, checks, company, core, kpi, nightrun, oncall, ontology, register, report, standing, world, worklog
+from wpc import changes, checks, company, core, kpi, nightrun, oncall, ontology, register, replay, report, standing, world, worklog
 
 from . import where
 
@@ -186,6 +186,21 @@ def test_7_the_company_sees_it(tmp_path):
     assert kpi.check_inputs(res, rows, sides) == [] and worklog.validate_timing(sides) == []
     with_, without = kpi.compute(res, rows, sides), kpi.compute(res, [r for r in rows if not kpi.ordered(r)], [s for r, s in zip(rows, sides) if not kpi.ordered(r)])
     assert with_["failures"] == without["failures"]
+
+
+def test_8_an_order_for_later_does_not_stop_a_shorter_run(tmp_path):
+    """The generator is only in play from the start week of `core-6-standing`. A run that ends before it must take the order as it stands."""
+    dated = changes.Changes({**DRY.weeks, core.STEPS["standing"]: 9})
+    short = lambda co, weeks: world.run(seed=3, hours=168 * weeks, step_min=60, record_every=24, cast=CAST, dated=dated, co=co)
+    ahead = company.load(order(tmp_path / "a", line("load", "load test", GEN, trade="electrical", week=10), line("monthly", "start", GEN, trade="electrical", every=28, week=14)))
+    none = company.load(order(tmp_path / "b"))
+    for weeks in (1, 5, 9):
+        a, b = short(ahead, weeks), short(none, weeks)
+        assert replay.fingerprint(a) == replay.fingerprint(b) and a.core.ordered == []
+    assert [c["check"] for c in short(ahead, 11).core.ordered] == ["load"]
+    assert core.alone(3, 30, co=ahead).ordered == []   # the page with the graphs runs the core this way
+    with pytest.raises(company.CompanyError, match="cannot answer a load test for " + VALVE):
+        short(company.load(order(tmp_path / "c", line("c", "load test", VALVE, week=10))), 5)
 
 
 @pytest.mark.parametrize("bad,why", [

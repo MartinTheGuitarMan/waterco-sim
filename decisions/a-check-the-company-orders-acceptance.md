@@ -29,3 +29,6 @@ Item: `inbox/engineering/2026-12-25-a-check-the-company-orders.md`.
 10. **No language model** is needed.
 
 No start week of its own: each line brings one. A start test before `core-6-standing` is live always succeeds.
+
+## Amendment 1 (2026-12-29)
+- **Check 8, more exact:** an order that begins later than the run ends is accepted if the sim can answer it then. A load test of the backup generator from sim week 10 made every run that ended before sim week 9 stop, because the generator is only in play from there. An order the sim can never answer is still refused at once, also in a short run.

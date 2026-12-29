@@ -56,6 +56,8 @@ class Core:
             for j, mode in enumerate(self.modes):
                 self.age[i, j] = self.life[j] * r.uniform(0.1, 0.5) * (0.7 + 0.6 * old)
                 self.free[i, j] = mode in self.o["pump_types"][p.kind]["modes"]
+        if stood is None and self.co.ordered:   # this run ends before the rule starts, but an order may already name what only stands by
+            stood = standing.load(self.co.package)
         self.standing = standing.Standing(self.o["standing"], pumps, seed, stood)
         self.machines = list(self.standing.machines)   # the pumps first, then what only stands by, then what somebody is sent to look at
         self.facts = facts if facts is not None else checks.facts(self.co.package) if self.co.ordered else {}

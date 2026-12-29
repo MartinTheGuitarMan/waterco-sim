@@ -17,4 +17,7 @@ Between sim weeks 8 and 9. Decided by: the maintenance team, carrying out `decis
 - **An order is not a promise of a day.** The checks wait their turn like other jobs, and what is not done shows as waiting in the weekly report.
 - **The next tier 3** is held when Leif and Amir can report on the 8 booster pumps (`decisions/2026-12-25-tier3.md`, amendment).
 
+## Amendment, 2026-12-29 (later the same day)
+The two orders for the generator are now in `org/checks.csv` as well, with the weeks in the table.
+
 Word for word: [`conversations/2026-12-29-check-orders.md`](../conversations/2026-12-29-check-orders.md).

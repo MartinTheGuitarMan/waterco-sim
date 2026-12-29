@@ -554,3 +554,11 @@ TLDR: From sim week 10 each random draw is named after the event it is about, be
 **DuPont's puzzle** is still not shown. On the new dice one of its two groups of five lives tipped over on days out of service, so it was tried on 40 lives: inspecting first is better on both dice, by about 30 failures and more than 200 pump days.
 **Read honestly.** This makes a fair comparison possible; it does not make one. A person who learns from the extra hour, or is busy, still reaches other pumps, and should. Several kinds of fault on one pump share that pump's dice. From week 10 WaterCo gets another future than it would have had, with the same odds.
 **Decision.** None. The start week must be one that has not run when this is merged.
+
+
+## 2026-12-29: an order for later does not stop a shorter run
+TLDR: WaterCo can order a check of its backup generator; until now such an order made every run that ended before sim week 9 stop, because the generator was not known to it yet.
+**Seen by** trying two generator orders for WaterCo on a copy: four tests that run early weeks failed. The nights themselves were not hit. The page with the graphs would have been.
+**Changed.** The core reads which machines only stand by as soon as the company has ordered anything. Test first; it failed before the change.
+**Result.** With the two orders in place no test fails. Weeks before an order begins are the same with and without it.
+**Decision.** None. The orders themselves are the company's.

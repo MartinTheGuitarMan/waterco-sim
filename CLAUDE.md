@@ -10,6 +10,21 @@ It runs like Skylink: one autonomous daily pass (scheduled on the day host) that
 outside Skylink's night window, following `docs/daily-loop.md`; **offline** (local simulation and analysis, local models only, no
 cloud, no internet). Never compute on the day host.
 
+## Who does what
+Two sides work on this repo, and they do not see each other's conversations. The repo is the only place both read.
+
+| Work | Who | Branch |
+|---|---|---|
+| **Company:** meetings, the cast, the company's decisions, what WaterCo orders or writes down (`org/`, `decisions/`, `conversations/`) | Chat | `claude/company-<topic>` |
+| **Minor engineering:** test fixes, small bugs, checking pull requests, writing work orders. No result of the sim changes | Chat | `claude/minor-<topic>` |
+| **Major engineering:** everything in `inbox/engineering/`, new physics or rules, anything on the hosts | Claude Code | `eng/<date>-<topic>` |
+
+- **One owner per piece of work.** Whoever takes it marks it first: push the branch before the work, with its first commit (the checks, or a line on what is being done). An `eng/` or `claude/` branch on GitHub that is not merged means taken (`claude/miravo-trial` is only kept notes).
+- **Look before you start:** `git fetch --prune`, then `git branch -r --no-merged origin/main` and the open pull requests. If the other side is on it, or on the same files, leave it and say so to the owner.
+- **A small job that grows** stops and becomes a work order in `inbox/engineering/`. A change to the physics is never small.
+- **Dropped it?** Say so in the pull request, or delete your own branch, so the other side can take it.
+- The owner can give any job to either side. The owner's yes before a pull request or merge is as under Rules. Since 2026-12-29 `claude/company-*` and `claude/minor-*` branches may be pushed without asking each time, so that the mark is seen.
+
 ## Rules
 - **Clean-room and generic.** Invented, simulated data only. No real plant, site, client, employer, product or person; no real
   numbers copied from anywhere. If something sounds like a real installation, leave it out.

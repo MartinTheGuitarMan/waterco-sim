@@ -1,6 +1,7 @@
 """The company's own asset register (decisions/company-register-acceptance.md). Test numbers follow that list. All entries are invented."""
 import ast
 import random
+import json
 import re
 import shutil
 from functools import cache
@@ -209,8 +210,12 @@ def test_7_a_night_that_resumes_gives_the_same(tmp_path):
         assert go(early, a, n)["ran"]
     for n in (1, 2, 3):
         assert go(late, b, n)["ran"]
-    drop = lambda d: {k: v for k, v in d.items() if k != "lock"}
+    drop = lambda d: {k: v for k, v in d.items() if k not in ("lock", "state.json")}
     assert drop(kept(a)) == drop(kept(b)) and len(kept(a)) > 10
+    sa, sb = (json.loads((x / "state.json").read_text()) for x in (a, b))
+    # what each week was made of may differ (week 1 ran before the entry was written); what came out of it may not
+    came = lambda st: [(w["events"], w["sums"]) for w in st.pop("past")["weeks"]]
+    assert came(sa) == came(sb) and sa == sb
 
 
 def test_8_new_assets_are_only_names(tmp_path):

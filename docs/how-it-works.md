@@ -39,6 +39,7 @@ flowchart LR
   consume the simulation through interfaces (historian, log, tools), so their brains can be swapped without touching the plant.
 - **Rules first, models propose.** Deterministic rules and physics answer what they can. Local models take the routine residue. Cloud models
   are an escalation, not a default, and the share of work solved locally (the escalation rate) is tracked as a result in its own right.
+- **The past cannot change unnoticed.** Every night replays the whole life. It saves a fingerprint and the sums of each finished week, on the night host only, and stops before writing anything if one comes out differently.
 - **The night never waits for the manager.** An on-call engineer decides within a written mandate. Safety and water quality are acted on
   first and explained afterwards; anything above the mandate keeps the status quo and lands in `inbox/` for the morning.
 - **Engineering changes the plant; operations runs it.** Changes go through branches and merges, so every initiative has a history,

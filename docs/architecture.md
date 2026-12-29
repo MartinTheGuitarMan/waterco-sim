@@ -141,7 +141,7 @@ so the questions have true answers. The grid says what kinds of things exist; th
 1. **Model and enable. Never interfere.** No help, no punishment, no advice nobody asked for.
 2. **It adds up.** Conservation is checked in every step, also for engines somebody else wrote.
 3. **Rules and chance decide, never a language model.** A run works with every model switched off.
-4. **What has happened stays.** New physics counts from the next week.
+4. **What has happened stays.** New physics counts from the next week. The night checks it: a finished week that comes out differently stops the run (`past.py`).
 5. **A claim needs a check that can fail,** written before the code. A miss is reported, not tuned away.
 6. **Steal before you build.** Open source first, behind a narrow interface, licence checked.
 7. **Physics has priority** in the queue.
@@ -210,7 +210,7 @@ A part can be taken out, tested alone and replaced without opening the others. T
 Cheap to keep to today, expensive to repair later. None of it means building the platform now.
 1. **No company in the Matrix,** not a name, a number or a pump.
 2. **Narrow, written interfaces** between the five parts, so each can be swapped: another package, another engine, another view.
-3. **Versions.** A run says which Matrix, which package and which seed it used, and can be repeated.
+3. **Versions.** A run says which Matrix, which package and which seed it used, and can be repeated. The night keeps the commit, the ontology, the package files and the libraries for each week it has run.
 4. **One window,** so that nobody's company can see the truth by accident.
 5. **Plain files** a person can read, for everything a package holds.
 

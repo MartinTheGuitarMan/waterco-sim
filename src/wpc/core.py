@@ -68,6 +68,7 @@ class Core:
                 raise company.CompanyError("; ".join(no))
             self.approved = approved.Approved(self, self.co.approved, known)
         self.ordered, self._order_day = [], int(start // 24) - 1   # what was found, and the last day looked at
+        self.dropped = []   # ordered jobs withdrawn before anybody began: they were there, so they stay in the history
         self.order = {p.asset_id: n for n, p in enumerate(sorted(pumps, key=lambda p: p.asset_id))}
         self.open, self.pms, self.hours, self.exposed = [], [], [], 0.0
         self.last_pm = {}
@@ -401,6 +402,7 @@ class Core:
             hold = {name for name, _, _ in checks.at(self.co.ordered, 24.0 * d)}
             for x in [x for x in self.jobs if "order" in x and x["order"][0] not in hold and x["person"] is None and x["begun"] is None]:
                 self.jobs.remove(x)
+                self.dropped.append(x)
             for name, r, asset in checks.due(self.co.ordered, d):
                 if any("order" in x and x["order"][0] == name and x["asset_id"] == asset for x in self.jobs):
                     continue

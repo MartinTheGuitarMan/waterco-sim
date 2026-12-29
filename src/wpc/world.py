@@ -75,6 +75,7 @@ class Zones:
         self.net, self.engine, self.books = net, water.Water(net), balance.Books("water", stored)
         self.t, self.demand, self.supply, self.pressure = [], [], [], []   # one row per recorded step, one column per zone
         self.chlorine, self.dose, self.residual, self.in_store, self.pipes = None, None, [], [], None
+        self.lost, self._lost = [], 0.0   # m3 out of leaking pipes, for each recorded step
         self.asked, self.missing = dict.fromkeys(net.zones, 0.0), dict.fromkeys(net.zones, 0.0)   # m3 so far
 
     def add_chlorine(self, dose, V, made):
@@ -103,6 +104,7 @@ class Zones:
         for p, q in f.leak.items():
             name = "leak in " + self.pipes.what[p]["zone"]
             gone[name] = gone.get(name, 0.0) + q * keep_up * dt
+            self._lost += q * keep_up * dt
         if self.pipes is not None:
             self.pipes.flowed(t, dt, {p: q * keep_up for p, q in f.leak.items()})
         self.books.step(t, {"raw water": raw * dt}, {**gone, "process water": raw * self.process * dt, "overflow": over}, V2)
@@ -117,6 +119,8 @@ class Zones:
 
     def record(self, t):
         self.t.append(t)
+        self.lost.append(self._lost)
+        self._lost = 0.0
         for rows, now in zip((self.demand, self.supply, self.pressure), self.now):
             rows.append([now[z] for z in self.net.zones])
         if self.chlorine is not None:

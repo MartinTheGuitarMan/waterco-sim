@@ -533,3 +533,14 @@ TLDR: The tests of the machinery now run on a frozen test company and compare hi
 **Also:** a browser test of the log page counted the scrollbar, which takes room on Linux and none on a Mac. It now hides it.
 **Read honestly.** A change so small that it moves no value across the third decimal passes unseen. The old pins could not be compared with the new ones on the machine that made them; the night host's next test run does that.
 **Decision.** None needed. Never update the test company to follow WaterCo.
+
+
+## 2026-12-28: the past cannot change unnoticed (engineering pass)
+TLDR: The night now remembers what each finished week was like and stops if a replay comes out differently, because a changed number could rewrite finished weeks without a word; no rule changed.
+**Built.** `wpc.past`: a fingerprint of the events and the sums of each week, what it was made of, and a comparison before anything is written. Checks first, in `decisions/the-past-cannot-change-acceptance.md`.
+**Result.** Twelve nights give the same files as `main`, byte for byte. A changed lifetime, trait, class or line of code is refused; a comment, a new file, a later rule and rounding noise pass. 26 nights one at a time: none refused. About 1 s at 52 weeks.
+**Failed first.** The guard refused an honest life at week 6: a check was listed as reported only once it was done. It now counts when done. The first version took 2.6 s; limit 2 s.
+**Found on the way.** Ordered jobs that are withdrawn vanished from the history, so the core now keeps them.
+**Read honestly.** It cannot say whether the finished weeks are what they were before its first night. Sums are over all pumps, so a change that moves two pumps' values against each other by exactly their weights would pass; events would have to be unchanged too.
+**Decision.** None.
+**Brought up to `main`, same day.** #50 had made a company a file, so what a week was made of is now read from that file: the file itself, every table it names, the hidden side and the list of start weeks. Before, it was two fixed folders. A note the company's file does not name is no longer an ingredient. The machinery tests run on the frozen company.

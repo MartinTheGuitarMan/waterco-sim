@@ -12,7 +12,7 @@ import sys
 from datetime import date, datetime
 from pathlib import Path
 
-from . import approved, assets, changes, checks, company, core, incidents, spend, grapevine, historian, kpi, oncall, ontology, package, pipes, plant as real, report, standing, status, water, world, worklog
+from . import approved, assets, changes, checks, company, core, incidents, spend, grapevine, historian, kpi, oncall, ontology, package, past, pipes, plant as real, report, standing, status, water, world, worklog
 
 SEED = 11
 MIN_FREE = 0.40
@@ -150,6 +150,9 @@ def run_night(where, out, night_id, free=free_fraction, writer=None, min_free=MI
                         people=ontology.people(pkg), stood=standing.load(pkg) if live(core.STEPS["standing"]) else None, facts=checks.facts(pkg) if co.ordered else None,
                         goods=approved.goods(pkg) if co.approved else None)
         rows, sides = worklog.build_log(res, cast, seed)
+        weeks, made = past.look(res, rows, sides, w + 1, oc.decisions), past.ingredients(pkg, ontology.ROOT / ontology.FILE)
+        past.guard(st.get("past"), weeks, made)
+        first = w if "past" not in st else 0
         tmp = out / f".tmp-{w}"
         shutil.rmtree(tmp, ignore_errors=True)
         try:
@@ -196,9 +199,13 @@ def run_night(where, out, night_id, free=free_fraction, writer=None, min_free=MI
         st["changes"] = dated.weeks
         st["company"] = co.table()
         st["plant"] = plant
+        st["past"] = past.remember(st.get("past"), weeks, made)
         st["done"] = (st["done"] + [night_id])[-60:]
         save_state(out, st)
-        return dict(ran=True, week=w, report=str(out / "reports" / "weekly" / path.name), points=points)
+        said = dict(ran=True, week=w, report=str(out / "reports" / "weekly" / path.name), points=points)
+        if first:
+            said["past"] = f"sim weeks 1 to {first} were saved as they come out now; all saved weeks are guarded from here on"
+        return said
 
 
 def local_copilot(out):
@@ -227,7 +234,7 @@ def main(argv=None):
         writer = historian.influx_writer(c)
     try:
         r = run_night(a.company or a.root, a.out, a.night, writer=writer, copilot_factory=None if a.no_copilot else local_copilot)
-    except (package.PackageError, changes.ChangeError, company.CompanyError, water.NetworkError, ontology.OntologyError, assets.ListError) as e:
+    except (package.PackageError, changes.ChangeError, company.CompanyError, water.NetworkError, ontology.OntologyError, assets.ListError, past.PastError) as e:
         print(json.dumps(dict(ran=False, reason=f"the night is refused: {e}")))
         return 1
     print(json.dumps(r))

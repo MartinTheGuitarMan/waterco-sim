@@ -1,4 +1,4 @@
-status: ready
+status: done
 kind: sim
 needs: docs/architecture.md, decisions/2026-12-22-dated-changes-acceptance.md, decisions/2026-12-21-ssot-acceptance.md, inbox/engineering/2026-12-25-waterco-out-of-the-code.md
 

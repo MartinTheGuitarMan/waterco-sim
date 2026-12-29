@@ -1,4 +1,4 @@
-status: draft
+status: ready
 kind: sim
 needs: decisions/2026-12-29-asset-list.md, docs/dashboard-design.md, inbox/engineering/2026-12-26-log-reader-on-the-dashboard.md, inbox/engineering/2026-12-27-high-lift-pumps-feel-the-level.md
 
@@ -6,7 +6,7 @@ needs: decisions/2026-12-29-asset-list.md, docs/dashboard-design.md, inbox/engin
 
 TLDR: The dashboard gets a page with everything WaterCo has on its asset list, one tap from the maintenance log, because today you have to read two CSV files to see what the plant consists of and how critical each thing is.
 
-The owner asked for the asset list on the dashboard on 2026-12-29. **What the page holds is a proposal,** to be changed before this says `ready`.
+The owner asked for the asset list on the dashboard on 2026-12-29 and said yes to this order the same day.
 
 ## What is there today, read from the code on 2026-12-29
 - **The list is two files.** `org/assets.csv` is the starting list and `org/register.csv` holds what the company has decided since, each line with its week and its decision. `register.at()` puts them together for any week, and `dashboard.build_model` already does that for the front page.

@@ -14,3 +14,12 @@ TLDR: Moving the nightly start from 22:00 to 23:30 and retrying hourly until 07:
 
 ## Amendment 1 (2026-12-20)
 - **Two changes, same day:** (a) the stop hour is 07:00, not 05:00, because the owner said it is school vacation and the kids may play late; (b) my first script version compared the clock with the stop hour alone, so at 23:30 it would have given up after the first skip. The check is now "evening (from 12:00) or before the stop hour", and the tests set the clock explicitly (`WATERCO_HOUR`) instead of reading it.
+
+## Amendment 2 (2026-12-29): the retry must know the real message
+Asked for by the owner ("Yes, fix the retry and open the PR"). TLDR: The night of 28 December was skipped for low memory and never tried again, because the script waited for a wording the night never uses and the tests used that same made-up wording; the retry now follows the night's own message.
+
+  6. **The real message.** The tests take the memory skip from `nightrun.run_night` itself, not from a text written by hand. With it the script tries again, and stops when a night has run.
+  7. **Only that.** A refused night whose text happens to have the word memory in it is not tried again.
+  8. **One night, one name.** A try after midnight still counts as the night that began the evening before. Otherwise a night that ran at 00:30 would take the next evening's name, and that evening would be skipped as "already ran".
+  9. **Through an update.** The name stays the same when the script starts itself again after an update from `main`.
+- **Real check:** the next memory skip on the night host is followed by another try an hour later in `night.log`.

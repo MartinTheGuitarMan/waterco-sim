@@ -6,7 +6,9 @@ cd "$(dirname "$0")/.." || exit 1
 export PATH=/opt/homebrew/bin:$PATH
 OUT=${WATERCO_OUT:-$HOME/waterco-data/company}
 LOG=${WATERCO_LOG:-$HOME/waterco-data/night.log}
-PY=${WATERCO_PY:-"nice -n 15 .venv/bin/python -m wpc.nightrun --root . --out $OUT --creds $HOME/waterco-data/creds-company"}
+# the night keeps the date it began on, also for a try after midnight; else the next evening would count as "already ran"
+export WATERCO_NIGHT=${WATERCO_NIGHT:-$(date +%Y-%m-%d)}
+PY=${WATERCO_PY:-"nice -n 15 .venv/bin/python -m wpc.nightrun --root . --out $OUT --creds $HOME/waterco-data/creds-company --night $WATERCO_NIGHT"}
 WAIT=${WATERCO_RETRY_SECS:-3600}
 STOP=${WATERCO_STOP_HOUR:-7}
 # GitHub's main is the single source of truth: bring this checkout up to it first (fast-forward only), then re-read this script.
@@ -28,7 +30,7 @@ while :; do
   res=$($PY 2>&1); rc=$?
   printf '%s\n' "$res" >> "$LOG"
   publish "$res"
-  case "$res" in *'"reason": "memory'*) ;; *) exit $rc ;; esac
+  case "$res" in *'"reason": "free memory '*) ;; *) exit $rc ;; esac
   inside || exit 0
   sleep "$WAIT"
   inside || exit 0

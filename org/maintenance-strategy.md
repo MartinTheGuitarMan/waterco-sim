@@ -65,3 +65,6 @@ Format: `YYYY-MM-DD — what changed — why — link to decision`.
 - 2026-12-21 — Chapter 1's gate now includes a strategy and targets workshop that challenges this strategy and sets the first MTBF and
   MTTR targets — targets need a baseline, and a strategy needs challenging to stay alive —
   [decision](../decisions/2026-12-21-strategy-and-targets-workshop.md)
+- 2026-12-30 — The maturity score is also set every quarter (sim time), not only at the end of each chapter; the first time in sim week 13. Each assessment is a file in `decisions/`. Targets for the
+  scores are set at the strategy and targets workshop — the scores should follow what happens between chapters too —
+  [decision](../decisions/2026-12-30-maturity-assessments.md)

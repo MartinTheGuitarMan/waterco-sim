@@ -13,6 +13,8 @@ Until now the four dimensions were scored only at the end of a chapter (`org/mai
 4. **No evidence, no raise.** A higher score needs something to point at: the log, a report or a decision. A score can go down as well.
 5. **The same questions every time,** so that two assessments can be compared.
 6. **The manager and the engineers set the final score,** as today. Each assessment gets its own file in `decisions/`, and `org/maturity.json` is updated from it.
+7. **Targets for the scores are set at the strategy and targets workshop** (`decisions/2026-12-21-strategy-and-targets-workshop.md`), not now. Annika wanted data at 2 by the summer, Sara no target before two
+   assessments. Until the workshop there is none, and Annika gets the scores each time.
 
 The scores stay as they are until the first assessment: data 1, human capital 2, internal integration 1, external integration 1.
 
@@ -21,3 +23,5 @@ The score is still WaterCo's own simplification. The research instrument behind 
 
 ## For engineering
 Nothing to build. The sim shows the scores on the dashboard and in the status text, and nothing in a night depends on them. The page shows only the latest scores, not a trend.
+
+Word for word: [`conversations/2026-12-30-maturity-assessments.md`](../conversations/2026-12-30-maturity-assessments.md).

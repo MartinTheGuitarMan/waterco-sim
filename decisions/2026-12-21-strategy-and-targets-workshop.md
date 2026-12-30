@@ -22,3 +22,6 @@ completeness number and the first maturity scores. The tier 4 reminder flags it 
   - add leading indicators (PM compliance, standby tests done on time).
 
 **Output:** dated amendments to `org/maintenance-strategy.md`, each with a reason and a decision; what is kept on purpose is recorded too.
+
+## Amendment, 2026-12-30
+**The workshop also sets the targets for the Smart Maintenance scores** (owner), beside MTBF and MTTR. The scores come from the assessments in `decisions/2026-12-30-maturity-assessments.md`.

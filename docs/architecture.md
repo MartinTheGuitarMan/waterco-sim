@@ -73,6 +73,13 @@ The grid in the [vision](vision.md) says which kinds of things there are; `ontol
 | Psychology | fixed habits: care, noticing, telling. No learning (queued), no morale or trust |
 
 ## Four levels: from the general to one night
+**Amendment 2026-12-30 (owner), in one line:**
+
+```
+Company                                          Matrix
+< Context ------------- Physics and universal theory >
+```
+
 **Amendment 2026-12-23 (owner):** companies are specialized instances of the Matrix.
 
 > **A company is a specialized, instantiated knowledge graph of the Matrix's ontology.** The Matrix's rules make it live, and a run is what then happens.

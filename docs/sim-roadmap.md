@@ -86,6 +86,30 @@ Beyond that, the line between how the sim evolves and how the company evolves is
   hardware; any pace (real time, one week per night, or faster); clear docs; the clean-room rules apply to every fork.
 - Locked study seeds are never part of a public scenario pack.
 
+### Open runs from many companies
+A note, not a plan (owner, 2026-12-30). Behind the core.
+- **The idea:** other people run their own companies on the Matrix, and the runs are kept as open data. Dozens of them would be a gold mine for AI. **Any kind of company,** not only a waterworks.
+- **What is worth most, probably:** the decisions. Many managers meet the same kind of trouble, and the data shows what each one chose and how it went. Pumps that wear out we can simulate ourselves.
+- **Read honestly:** the runs show what follows from the Matrix's rules, not how real plants behave.
+
+**True today** (read from the code on 2026-12-30)
+- **Licence:** generated data is open under CC BY 4.0 (`decisions/2026-12-20-cost-cap-and-data-licence.md`).
+- **Version, half of it.** For each finished week the night saves the commit, the ontology, the package files and the libraries it ran with (`past.py`). That stays on the night host. In public there is only the commit
+  of the latest night, in `sim-state.json` on the `reports` branch. The reports themselves do not say which Matrix made them, and one life can hold weeks from several.
+- **Decisions are text.** Nothing a program can read links a decision to what happened after it.
+- **One kind of company.** The Matrix knows `waterworks` and refuses anything else (`package.py`).
+
+**What another kind of company needs**
+- **Can probably be used as they are:** ageing, people, skills, jobs, parts, the on-call rules, and a company as a file.
+- **Missing:** its machines and how they fail in `ontology/sim.yaml`, its own way from input to product (the way through a waterworks is in `world.py`), and an engine if something flows that is not water.
+- **The test is already chosen:** a second, tiny company in another industry, without a change in the Matrix's code (step 5 of "The way there" in `docs/architecture.md`).
+
+**Suggested, not decided**
+- People choose to share, and names stay out.
+- Invented companies only. Somebody will be tempted to type in their real plant.
+- A version on every run that is shared, so that runs on an old Matrix are not mixed with new ones. The one to think about early, because it is hard to add afterwards.
+- The hidden truth is kept back until a run is finished, so that nobody can peek.
+
 ## Community timelines
 - **[sim]** **Submit an initiative, see it play out.** No fork needed: anyone opens a pull request with an initiative card, the night run
   plays it on the canon seed as its own timeline (e.g. `community/<handle>-bs4-pdm`), and the dashboard shows it next to canon WaterCo the

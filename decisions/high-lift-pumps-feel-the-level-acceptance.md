@@ -32,3 +32,10 @@ Built head 40 m for each pump; one pipe of 1800 m, 600 mm, roughness 120 (about 
 
 ## Start week
 `water-4-high-lift`, **sim week 11.** Sim week 10 runs the night of 2026-12-30, so 11 holds if this is merged before the night of 2026-12-31. Merged later, the line needs a later week first, or the night refuses to start.
+
+## Result, 2026-12-30
+- **1: met, except for `state.json`.** Every report and every other file of nights 1 to 10 is identical byte for byte, so is the replay digest of week 10 (`300e7c3a…`), and the new code ran night 11 on the old code's state. `state.json` itself differs: it records the commit and files each week was made with, and lists the new line. "State identical" was written too strictly.
+- **2 to 6, 8 to 10:** met. At full speed, level 0 to 100 %: one pump 642 to 553 m3/h, two 1197 to 1029, three 1633 to 1402. Lowest level with two pumps out, steps of 5, 15 and 60 minutes: 54.4, 54.3 and 53.9 %.
+- **11:** met: a week took 0.214 s against 0.203 s on the day host.
+- **12:** met after a fix. The old rule "a remainder under 1 m3/h goes to nobody" left the head 6 mm out; with the lift on, all that is asked is now given.
+- **13:** met.

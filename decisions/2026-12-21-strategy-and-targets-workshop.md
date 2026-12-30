@@ -25,3 +25,10 @@ completeness number and the first maturity scores. The tier 4 reminder flags it 
 
 ## Amendment, 2026-12-30
 **The workshop also sets the targets for the Smart Maintenance scores** (owner), beside MTBF and MTTR. The scores come from the assessments in `decisions/2026-12-30-maturity-assessments.md`.
+
+## Input to the workshop, 2026-12-30: two sets of metrics
+From the Maintenance Manager (owner), in their own words. A starting point for the workshop, not a decision.
+- **Business-facing:** "MTBF, MTTR, Energy, No safety incidents, Cost".
+- **Internal:** the Smart Maintenance scores "will be the targets for internal processes".
+
+**What there is to measure with today:** MTBF, MTTR and cost come from the log. Energy arrives in chapter 2. Nothing counts safety incidents yet.

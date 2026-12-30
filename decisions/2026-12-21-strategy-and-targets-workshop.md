@@ -28,9 +28,9 @@ completeness number and the first maturity scores. The tier 4 reminder flags it 
 
 ## Input to the workshop, 2026-12-30: two sets of metrics
 From the Maintenance Manager (owner). A starting point for the workshop, not a decision.
-- **Business-facing:** MTBF, MTTR, energy, no safety incidents, perfect water quality, cost.
+- **Business-facing:** MTBF, MTTR, energy, no safety incidents, perfect water quality, no stop in water delivery, cost.
   In the manager's words: "Let’s call it perfect water quality" and "We keep safety as in “ouch”", so safety is about people getting hurt at work, and bad water is its own metric.
 - **Internal:** the Smart Maintenance scores "will be the targets for internal processes".
 
-**What there is to measure with today:** MTBF, MTTR and cost come from the log. Energy arrives in chapter 2. The weekly report has no figure for water quality or for people
-getting hurt.
+**What there is to measure with today:** MTBF, MTTR and cost come from the log, and the weekly report has the delivered share of demand. The report has
+no figure for water quality or for people getting hurt. Energy arrives in chapter 2.

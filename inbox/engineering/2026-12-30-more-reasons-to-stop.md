@@ -1,4 +1,4 @@
-status: draft
+status: ready
 kind: sim
 needs: docs/architecture.md, docs/design/matrix-core-v2.md, inbox/engineering/2026-12-26-every-event-its-own-luck.md, inbox/engineering/2026-12-27-high-lift-pumps-feel-the-level.md
 

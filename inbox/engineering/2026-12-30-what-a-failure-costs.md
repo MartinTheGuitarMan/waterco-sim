@@ -10,7 +10,7 @@ The owner asked for this on 2026-12-30, after asking what the point of Smart Mai
 
 ## What is there today, read from the code and tried on 2026-12-30
 - **The water already suffers.** The sim knows how much water, what pressure and how much chlorine each zone gets (`world.Zones`). All of it is hidden truth.
-- **It happens often enough.** I ran 20 invented companies for a little over a year. In 15 of them at least one zone got less than half its water for an hour or more. In 9 of them the chlorine in a zone fell to under half for days.
+- **It happens often enough.** I ran 20 invented companies for a little over a year. In 15 of them at least one zone got less than half its water for an hour or more. In 7 of them the chlorine in a zone was under half its usual level for more than two days in all.
 - **Almost nothing of it reaches the company.** The weekly report has the total delivered, the storage level and the stopped pumps. The low-pressure alarms tell more once they are in place. Nobody calls, nobody takes a sample, no notice goes out and no authority exists.
 - **It costs nothing.** The KPIs count labour and spares only.
 

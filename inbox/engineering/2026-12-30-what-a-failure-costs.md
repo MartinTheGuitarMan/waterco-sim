@@ -1,4 +1,4 @@
-status: draft
+status: ready
 kind: sim
 needs: docs/architecture.md, decisions/failures-reach-the-water-acceptance.md, decisions/failures-reach-the-water-b-acceptance.md, inbox/engineering/2026-12-30-more-reasons-to-stop.md
 

@@ -74,4 +74,6 @@ a pump that sounds off, a repair not yet logged, a rumour from the night shift.
 - The weekly report links the week's minutes.
 
 ## Amendments
-None yet. Format: `YYYY-MM-DD — what changed — why — link to decision`.
+Format: `YYYY-MM-DD — what changed — why — link to decision`.
+- 2026-12-30 — A Smart Maintenance assessment every quarter (sim time), just before a tier 4, first in sim week 13 — the scores were only set at the end of a chapter —
+  [decision](../decisions/2026-12-30-maturity-assessments.md)

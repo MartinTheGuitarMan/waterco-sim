@@ -29,6 +29,7 @@ completeness number and the first maturity scores. The tier 4 reminder flags it 
 ## Input to the workshop, 2026-12-30: two sets of metrics
 From the Maintenance Manager (owner), in their own words. A starting point for the workshop, not a decision.
 - **Business-facing:** "MTBF, MTTR, Energy, No safety incidents, Cost".
+  By incidents the manager means "No health (as in bad water) incidents". Whether injuries at work are counted as well is not said.
 - **Internal:** the Smart Maintenance scores "will be the targets for internal processes".
 
-**What there is to measure with today:** MTBF, MTTR and cost come from the log. Energy arrives in chapter 2. Nothing counts safety incidents yet.
+**What there is to measure with today:** MTBF, MTTR and cost come from the log. Energy arrives in chapter 2. The weekly report has no figure for bad water yet.

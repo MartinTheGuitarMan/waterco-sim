@@ -7,3 +7,5 @@ how the filter valves fail,fact,which way it goes when it fails,WC1-PL-L1-FVL01;
 generator load test,load test,,WC1-PL-EL-GEN01,Jocke,electrical,,10,decisions/2026-12-29-check-orders.md
 monthly generator start,start,,WC1-PL-EL-GEN01,,electrical,28,14,decisions/2026-12-29-check-orders.md
 high-lift pump look,look,,WC1-PL-HL-HLP01; WC1-PL-HL-HLP02; WC1-PL-HL-HLP03; WC1-PL-HL-HLP04,Leif; Amir,mechanical,,10,decisions/2026-12-30-tier3.md
+generator load test after repair,load test,,WC1-PL-EL-GEN01,Jocke,electrical,,11,decisions/2026-12-31-retests.md
+station 6 standby start after repair,start,,WC1-NW-BS6-BP02,Leif; Amir,mechanical,,11,decisions/2026-12-31-retests.md

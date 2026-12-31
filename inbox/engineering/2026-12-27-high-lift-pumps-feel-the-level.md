@@ -1,4 +1,4 @@
-status: ready
+status: done
 kind: sim
 needs: docs/architecture.md, decisions/failures-reach-the-water-acceptance.md, inbox/engineering/2026-12-26-every-event-its-own-luck.md
 

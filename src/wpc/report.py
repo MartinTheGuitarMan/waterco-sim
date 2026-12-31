@@ -38,7 +38,7 @@ def facts(res, rows, sides, week):
     silent = {(e["asset_id"], e["fail_h"]) for e in res.truth if e.get("refused")}
     trips = [dict(asset_id=a, hour=h, what="did not start when asked" if (a, h) in silent else "tripped") for a, h in alarms(res) if lo <= h < hi]
     still = [dict(asset_id=e["asset_id"], since=e["fail_h"]) for e in res.truth
-             if e["fail_h"] is not None and e["fail_h"] < lo and (e["repair_h"] is None or e["repair_h"] >= lo)]
+             if e["fail_h"] is not None and e["fail_h"] < lo and (e["repair_h"] is None or e["repair_h"] >= lo) and e.get("gone_h", hi) > lo]
     logged = [(r, s) for r, s in zip(rows, sides) if lo <= s["logged_h"] < hi]
     return dict(week=week, lo=lo, hi=hi, steps=int(m.sum()), short_steps=int((short > 1).sum()),
                 delivered=float(1 - short.sum() / max(dem.sum(), 1e-9)), min_storage=float(stor.min()) if m.any() else 0.0,

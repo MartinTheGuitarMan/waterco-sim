@@ -178,7 +178,7 @@ def test_7_the_company_sees_it(tmp_path):
     rows, sides = worklog.build_log(res, CAST, 3)
     text = "\n".join(report.write_weekly(res, rows, sides, w, tmp_path / "o", ROOT, decisions=res.oncall.decisions)[0].read_text() for w in range(4))
     assert len(done(res, "valves")) == 8 and set(rows[0]) == set(worklog.build_log(life(company.load(order(tmp_path / "n"))), CAST, 3)[0][0])
-    for (a, q), answer in checks.facts().items():
+    for (a, q), answer in ((k, v) for k, v in checks.facts().items() if k[1] == QUESTION):
         assert re.search(rf"- valves, {a}: .*: {q}: {answer}\n", text + "\n")
     mine = [r for r in rows if kpi.ordered(r)]
     assert len(mine) == len(res.core.ordered)

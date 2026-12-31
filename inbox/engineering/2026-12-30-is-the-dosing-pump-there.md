@@ -1,4 +1,4 @@
-status: ready
+status: done
 kind: sim
 needs: decisions/2026-12-29-check-orders.md, decisions/2026-12-29-asset-list.md, inbox/engineering/2026-12-25-a-check-the-company-orders.md
 

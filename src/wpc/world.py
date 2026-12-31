@@ -12,7 +12,7 @@ from pathlib import Path
 
 import numpy as np
 
-from . import balance, company, core, highlift, luck, pipes, plant, standing, transport, water
+from . import balance, checks, company, core, highlift, luck, pipes, plant, standing, transport, water
 
 WATER = "water-1-stations"   # the dated change from which failures reach the water
 CHLORINE = "water-2-chlorine"  # and from which the chlorine follows the dosing pumps
@@ -144,6 +144,7 @@ class Result:
         self.short_steps = 0
         self.steps = 0
         self.zones = None   # Zones, hidden truth, from its start week
+        self.gone = {}   # {asset id: from which hour it is not there}, hidden truth
 
     def put(self, key, value):
         self.series.setdefault(key, []).append(float(value))
@@ -200,6 +201,8 @@ def run(seed=1, start=None, hours=168, step_min=5, faults=True,
     res.core_from, res.pms, res.checks, res.core = core.start_h(dated, 1), [], [], None
     noise = np.random.default_rng(seed)
     real = co.plant
+    facts = facts if facts is not None else checks.facts(co.package)
+    res.gone = gone = checks.gone(facts)
     site, works, types = real.site, real.works, real.types
     res.site = site
     pumps = _pumps(seed, real.machines)
@@ -233,9 +236,12 @@ def run(seed=1, start=None, hours=168, step_min=5, faults=True,
     mc = None
     zones_from, chlorine_from, pipes_from = (dated.start_h(n) if dated is not None and n in dated.weeks else math.inf for n in (WATER, CHLORINE, PIPES))
 
+    def there(p, t):
+        return t < gone.get(p.asset_id, math.inf)
+
     def out(p, t):
         a, b = forced.get(p.asset_id, (None, None))
-        return (a is not None and a <= t < b) or p.refused or p.tripped(t) or (mc is not None and mc.at_work(p, t))
+        return not there(p, t) or (a is not None and a <= t < b) or p.refused or p.tripped(t) or (mc is not None and mc.at_work(p, t))
 
     def refuses(p, t):
         """The control system asks a pump that stands to start."""
@@ -259,7 +265,7 @@ def run(seed=1, start=None, hours=168, step_min=5, faults=True,
                         mc.adopt(i, p.fault, next(e for e in reversed(res.truth) if e["asset_id"] == p.asset_id))
                         p.fault = None
             mc.step(t, dt)
-        for p in pumps if mc is None else ():
+        for p in [p for p in pumps if there(p, t)] if mc is None else ():
             if p.fault and t >= p.fault["repair"]:
                 p.fault = None
                 p.next_onset = t + p.rng.expovariate(total_rate) if p.next_onset != math.inf else math.inf
@@ -421,6 +427,8 @@ def run(seed=1, start=None, hours=168, step_min=5, faults=True,
                     tmp = 20 + (t0 - 20) * (0.4 + 0.6 * load) + 30 * p.sev(t, "seal") + 2 * noise.standard_normal()
                 else:
                     cur, vib, tmp = 0.0, 0.1 * abs(n), 22 + 2 * noise.standard_normal()
+                if not there(p, t):   # drawn all the same, so that no other machine's readings move
+                    cur, vib, tmp = 0.0, 0.0, 0.0
                 res.put((p.asset_id, "current_a"), cur)
                 res.put((p.asset_id, "vib_rms_mm_s"), vib)
                 res.put((p.asset_id, "temp_c"), tmp)

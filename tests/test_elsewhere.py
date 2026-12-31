@@ -62,6 +62,7 @@ def kalla(tmp):
     table(h / "pipes.csv", ["pipe", "zone", "material", "installed", "note"], [(n, f"town {n[-1]}" if n != "main" else "main", next(iter(json.loads((ROOT / "ontology/sim.yaml").read_text())["pipe_materials"])), 1960, "") for n, *_ in PIPES])
     table(h / "standing.csv", ["asset_id", "machine", "standing_days", "without_load_days", "note"], [("KRAW2", "raw water pump", 90, "", "")])
     table(h / "facts.csv", ["asset_id", "question", "answer", "note"], [("KVALVE1", "which way it goes when it fails", "open", "")])
+    (h / "facts-dated.csv").unlink(missing_ok=True)   # WaterCo's, about its own machine
     listed = (root / where.RULES).read_text().splitlines()
     (root / where.RULES).write_text("\n".join([listed[0], *(",".join([n, "1", d]) for n, _, d in (l.split(",") for l in listed[1:]))]) + "\n")
     return root

@@ -20,9 +20,9 @@ def weight(r):
     return int(r["count"]) if r.get("count") else 1
 
 
-def compare(listed=None, true=None, where=None):
+def compare(listed=None, true=None, where=None, week=None):
     listed = listed if listed is not None else assets.build(where=where)
-    true = true if true is not None else plant.true_plant(where)
+    true = true if true is not None else plant.true_plant(where, week)
     la = {r["asset_id"]: r for r in listed if r["level"] == "asset"}
     ta = {r["asset_id"]: r for r in true if r["level"] == "asset"}
     present = [i for i in la if i in ta]

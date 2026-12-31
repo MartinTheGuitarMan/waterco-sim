@@ -128,6 +128,12 @@ def run_night(where, out, night_id, free=free_fraction, writer=None, min_free=MI
             plant[pkg.label(pkg.people)] = water.short(pkg.people.read_bytes())
         if checks.asks_facts(co.ordered, 168.0 * st["week"]):
             plant |= water.fingerprint(pkg.plant, [checks.FACTS])
+        for (asset, question), r in checks.dated(pkg).items():   # each row is remembered from the week it first holds
+            key, since = f"{pkg.label(pkg.plant / checks.DATED)}: {asset}: {question}", int(r["from_week"])
+            if since <= st["week"] and "plant" in st and key not in st["plant"]:
+                raise water.NetworkError(f"{key}: begins in sim week {since}, but sim week {st['week']} has run without it")
+            if since <= st["week"] + 1:
+                plant[key] = water.short("|".join(r.values()).encode())
         if approved.begun(co.approved, 168.0 * st["week"]):
             plant |= water.fingerprint(pkg.plant, [approved.GOODS])
         if late := [n for n, was in st.get("plant", {}).items() if plant.get(n) != was]:
@@ -149,7 +155,7 @@ def run_night(where, out, night_id, free=free_fraction, writer=None, min_free=MI
                         mains=pipes.load(net, pkg.plant, year=pkg.first_day.year) if live(world.PIPES) else None,
                         lift=highlift.load(pkg.plant, [r["asset_id"] for r in co.plant.rotating if r["asset_type"] == "high-lift pump"],
                                            co.plant.types["high-lift pump"]["nominal_m3h"]) if live(world.LIFT) else None,
-                        people=ontology.people(pkg), stood=standing.load(pkg) if live(core.STEPS["standing"]) else None, facts=checks.facts(pkg) if co.ordered else None,
+                        people=ontology.people(pkg), stood=standing.load(pkg) if live(core.STEPS["standing"]) else None, facts=checks.facts(pkg),
                         goods=approved.goods(pkg) if co.approved else None)
         rows, sides = worklog.build_log(res, cast, seed)
         weeks, made = past.look(res, rows, sides, w + 1, oc.decisions), past.ingredients(pkg, ontology.ROOT / ontology.FILE)

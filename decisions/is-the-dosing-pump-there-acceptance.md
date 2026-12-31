@@ -27,3 +27,8 @@ Item: `inbox/engineering/2026-12-30-is-the-dosing-pump-there.md`.
 
 ## Not part of this
 The company's order in `org/`, its asset list, and what anybody in the sim makes of WO-00045 or the walkdown report.
+
+## Amendment 1 (2026-12-31): the check itself is in the log
+TLDR: Check 3 said a machine that is not there has no job and no log entry, but sending somebody to ask is a job with an entry, so the check now excepts that.
+
+3. **Read as:** no defect, PM, check after a false report, other job or log entry for work on it. A check the company orders on it is carried out and logged: `is it there` answers `no`, and any other such check says there is nothing there.

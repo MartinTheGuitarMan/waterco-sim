@@ -562,3 +562,12 @@ TLDR: WaterCo can order a check of its backup generator; until now such an order
 **Changed.** The core reads which machines only stand by as soon as the company has ordered anything. Test first; it failed before the change.
 **Result.** With the two orders in place no test fails. Weeks before an order begins are the same with and without it.
 **Decision.** None. The orders themselves are the company's.
+
+
+## 2026-12-31: is the line 2 pH dosing pump there (engineering pass)
+TLDR: WaterCo can now order a check of whether the line 2 pH dosing pump exists, because the walkdown and the log disagree; from sim week 13 the answer holds for the whole sim, and it is not told here.
+**Built.** Facts that hold from a week on (`hidden/plant/facts-dated.csv`), the question `is it there`, and what follows when a machine is not there: no running, wear, faults or work, and its number in the plant stays. Checks and the rule for the answer first, in `decisions/is-the-dosing-pump-there-acceptance.md`, both answers tried on invented facts.
+**Result.** Sim weeks 10 and 12 give the same digest as on `main`. The night accepts the new row after weeks have run and refuses it once changed or removed.
+**Failed first.** Check 3 said the pump may have no job or log entry at all, but asking about it is one; amended.
+**Read honestly.** The answer is a row in a public repo, so it is hidden from the company in the sim, not from a reader. No order is entered.
+**Decision.** None. The order is the company's, for sim week 13 or later.

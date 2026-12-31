@@ -564,6 +564,14 @@ TLDR: WaterCo can order a check of its backup generator; until now such an order
 **Decision.** None. The orders themselves are the company's.
 
 
+## 2026-12-30: the high-lift pumps feel the tank level
+TLDR: From sim week 11 the high-lift pumps work against the water in the reservoirs, because they gave the same flow into a full reservoir as into an empty one; low reservoirs now help the pumps that are left.
+**Built.** `highlift.py`: flow and head solved together, for pumps beside each other into one pipe; `hidden/plant/high-lift.csv`; line `water-4-high-lift`. Checks first, in `decisions/high-lift-pumps-feel-the-level-acceptance.md`.
+**Result.** Flow falls with the level and agrees with EPANET within 0.5 %. Invented lives, two weeks of July without wear: with two of four pumps out the reservoirs ran dry before (19,141 m3 missing) and now stay above 54 %; with three out 139,928 m3 is missing against 186,923. On a normal day only the pump hours change (796 against 847).
+**Failed first.** The head was 6 mm out, over the 1 mm set: up to 1 m3/h of what was asked went to nobody. Fixed in the code.
+**Read honestly.** The size of the effect follows from invented numbers, chosen by one rule before the checks: nominal flow each with three duty pumps at 60 %. Pumps reach higher flows than the item's quick prototype. `state.json` is not byte for byte as check 1 said: it records what made each week. Wear still does not follow load.
+**Decision.** None. The start week must be one that has not run when this is merged.
+
 ## 2026-12-31: is the line 2 pH dosing pump there (engineering pass)
 TLDR: WaterCo can now order a check of whether the line 2 pH dosing pump exists, because the walkdown and the log disagree; from sim week 13 the answer holds for the whole sim, and it is not told here.
 **Built.** Facts that hold from a week on (`hidden/plant/facts-dated.csv`), the question `is it there`, and what follows when a machine is not there: no running, wear, faults or work, and its number in the plant stays. Checks and the rule for the answer first, in `decisions/is-the-dosing-pump-there-acceptance.md`, both answers tried on invented facts.

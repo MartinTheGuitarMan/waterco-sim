@@ -31,6 +31,7 @@ From the Maintenance Manager (owner). A starting point for the workshop, not a d
 - **Business-facing:** MTBF, MTTR, energy, no safety incidents, perfect water quality, no stop in water delivery, cost.
   In the manager's words: "Let’s call it perfect water quality" and "We keep safety as in “ouch”", so safety is about people getting hurt at work, and bad water is its own metric.
 - **Internal:** the Smart Maintenance scores "will be the targets for internal processes".
+- **How they hang together:** "Then we tie in all our SM goals to these 7." Every Smart Maintenance goal the workshop sets points at one or more of the seven business-facing metrics.
 
 **What there is to measure with today:** MTBF, MTTR and cost come from the log, and the weekly report has the delivered share of demand. The report has
 no figure for water quality or for people getting hurt. Energy arrives in chapter 2.

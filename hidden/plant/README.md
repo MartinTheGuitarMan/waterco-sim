@@ -10,6 +10,7 @@ Everything here is invented and copied from no real network or published example
 - `parts.csv`: what a part costs, what the supplier promises and when it really comes.
 - `nodes.csv`: the store, the places where pipes meet, and the zones with their share of the demand and their height above the sea.
 - `links.csv`: the pipes, and the stations with their pumps. `pump_m3h` at `pump_head_m` is the working point of one new pump.
+- `high-lift.csv`: what the high-lift pumps work against: the head each is built for, the height they start from, and the shared pipe up to the reservoirs.
 - `dosing.csv`: which pump adds what, to which share of the water, and the dose it is set to. The set dose is really WaterCo's own decision and moves to `org/` when the company takes it up.
 - `substances.csv`: how fast each one fades in this water.
 - `pipes.csv`: what each pipe is made of, when it was laid, and which zone a leak in it is counted to.

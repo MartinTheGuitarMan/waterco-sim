@@ -12,14 +12,15 @@ from pathlib import Path
 
 import numpy as np
 
-from . import balance, checks, company, core, luck, pipes, plant, standing, transport, water
+from . import balance, checks, company, core, highlift, luck, pipes, plant, standing, transport, water
 
 WATER = "water-1-stations"   # the dated change from which failures reach the water
 CHLORINE = "water-2-chlorine"  # and from which the chlorine follows the dosing pumps
 PIPES = "water-3-pipes"        # and from which pipes leak
+LIFT = "water-4-high-lift"     # and from which the high-lift pumps work against the level in the store
 
 AT_WORK = "log-1-at-work"   # from here log entries are written while their author is at work
-PLANT_FILES = {WATER: (water.NODES, water.LINKS), CHLORINE: (water.DOSING, water.SUBSTANCES), PIPES: (pipes.PIPES, pipes.SETTINGS), core.STEPS["standing"]: (standing.FILE,)}   # what a week has run with once the change is live
+PLANT_FILES = {WATER: (water.NODES, water.LINKS), CHLORINE: (water.DOSING, water.SUBSTANCES), PIPES: (pipes.PIPES, pipes.SETTINGS), LIFT: (highlift.FILE,), core.STEPS["standing"]: (standing.FILE,)}   # what a week has run with once the change is live
 
 # per pump and year; trips = pump unavailable when the fault has fully developed
 FAULTS = {
@@ -177,7 +178,7 @@ def _pumps(seed, machines):
 
 
 def run(seed=1, start=None, hours=168, step_min=5, faults=True,
-        reactive_repair=True, forced=None, record_every=1, fault_assets=None, repair_delay=None, co=None, dated=None, cast=None, net=None, dose=None, mains=None, people=None, stood=None, facts=None, goods=None):
+        reactive_repair=True, forced=None, record_every=1, fault_assets=None, repair_delay=None, co=None, dated=None, cast=None, net=None, dose=None, mains=None, people=None, stood=None, facts=None, goods=None, lift=None):
     """Simulate, from the company's first day unless `start` says another. forced = {asset_id: (from_hour, to_hour)} holds a pump tripped (for tests and drills).
     fault_assets = a set of asset ids: only these can get faults (a clean experiment on one pump).
     repair_delay = optional function(asset_id, fault_type, fail_hour, base_delay_h) -> delay in hours (an on-call decision).
@@ -188,7 +189,8 @@ def run(seed=1, start=None, hours=168, step_min=5, faults=True,
     people = what the techs are really like (default: the package's).
     stood = how long the standbys had stood on the first day (default: the package's), used from `core-6-standing`.
     facts = what nobody at the company has written down about the plant (default: the package's), for the checks it orders.
-    goods = what suppliers can deliver and when they really do (default: the package's), for the jobs it has approved."""
+    goods = what suppliers can deliver and when they really do (default: the package's), for the jobs it has approved.
+    lift = what the high-lift pumps work against (default: the package's), from `water-4-high-lift`."""
     forced, co = forced or {}, co or company.load()
     start = start or co.package.first_day
     dt, folder = step_min / 60.0, co.package.plant
@@ -207,6 +209,9 @@ def run(seed=1, start=None, hours=168, step_min=5, faults=True,
     by_type = {t: [p for p in pumps if p.kind == t] for t in (*plant.BY_NEED, *plant.BY_LOAD)}
     net = net or water.load(folder, plant={p.asset_id for p in pumps})
     volume = net.volume
+    lift_from = dated.start_h(LIFT) if dated is not None and LIFT in dated.weeks else math.inf
+    if lift is None and lift_from < hours:
+        lift = highlift.load(folder, [p.asset_id for p in pumps if p.kind == "high-lift pump"], types["high-lift pump"]["nominal_m3h"])
     total_rate = sum(f["rate"] for f in FAULTS.values()) / 8760.0
     for p in pumps:
         can = faults and (fault_assets is None or p.asset_id in fault_assets)
@@ -302,7 +307,30 @@ def run(seed=1, start=None, hours=168, step_min=5, faults=True,
                 left -= q
             return flows
 
-        hl = dispatch(by_type["high-lift pump"], target, types["high-lift pump"]["nominal_m3h"])
+        def lifted(group, want, surface):
+            """As dispatch, but each pump's largest flow follows the head, and the head the flow."""
+            up = sorted((p for p in group if not out(p, t)), key=rank)
+            asked = set()
+            while True:
+                head = lift.solve(surface, want, {p.asset_id: p.capmult(t) for p in up})
+                flows, left = {}, want
+                for p in up:
+                    q = min(lift.most(p.asset_id, p.capmult(t), head), left) if left > 1e-9 else 0.0   # all that is asked, or the head would be wrong
+                    if p.asset_id not in asked and q > 0.02 * lift.nominal:
+                        asked.add(p.asset_id)
+                        if refuses(p, t):
+                            up.remove(p)   # the others then have the pipe to themselves: solve again
+                            break
+                    flows[p.asset_id] = q
+                    left -= q
+                else:
+                    return flows
+
+        surface = net.nodes[net.store]["ground_m"] + net.depth * V / volume if t >= lift_from else None
+        if surface is None:
+            hl = dispatch(by_type["high-lift pump"], target, types["high-lift pump"]["nominal_m3h"])
+        else:
+            hl = lifted(by_type["high-lift pump"], target, surface)
         # there is no tank between the two pump halls: the intake takes what can be passed on, and nothing vanishes in between
         raw = dispatch(by_type["raw water pump"], (sum(hl.values()) if zoned else target) / (1 - works.process), types["raw water pump"]["nominal_m3h"])
         raw_total = sum(raw.values())
@@ -353,8 +381,16 @@ def run(seed=1, start=None, hours=168, step_min=5, faults=True,
         loads = {}
         for p in by_type["raw water pump"]:
             loads[p.asset_id] = raw.get(p.asset_id, 0) / types["raw water pump"]["nominal_m3h"]
+        head = lift.head(surface, delivered) if surface is not None else None   # the friction of the water that flows
+        harder, turning = set(), {}   # pumps whose load is not flow alone, and whether they run
         for p in by_type["high-lift pump"]:
-            loads[p.asset_id] = hl.get(p.asset_id, 0) * scale / types["high-lift pump"]["nominal_m3h"]
+            q = hl.get(p.asset_id, 0) * scale
+            if head is None:
+                loads[p.asset_id] = q / types["high-lift pump"]["nominal_m3h"]
+            else:
+                loads[p.asset_id] = lift.load(p.asset_id, q, head)
+                harder.add(p.asset_id)
+                turning[p.asset_id] = q > 0.02 * lift.nominal
         for sid, avail in turn.items():
             for j, p in enumerate(avail):
                 if zoned:
@@ -370,9 +406,10 @@ def run(seed=1, start=None, hours=168, step_min=5, faults=True,
                 loads[p.asset_id] = types[p.kind]["load"] if backwash and not out(p, t) else 0.0
 
         for p in pumps:
-            load = min(1.0, max(0.0, loads.get(p.asset_id, 0.0)))
-            p.starts += load > 0.02 and not p.running
-            p.running = load > 0.02
+            load = min(math.inf if p.asset_id in harder else 1.0, max(0.0, loads.get(p.asset_id, 0.0)))
+            on = turning.get(p.asset_id, load > 0.02)
+            p.starts += on and not p.running
+            p.running = on
             p.stood = 0.0 if p.running else p.stood + dt / 24
             if p.running:
                 p.hours += dt
@@ -381,7 +418,7 @@ def run(seed=1, start=None, hours=168, step_min=5, faults=True,
                 res.zones.record(t)
             res.t.append(t)
             for p in pumps:
-                load = min(1.0, max(0.0, loads.get(p.asset_id, 0.0)))
+                load = min(math.inf if p.asset_id in harder else 1.0, max(0.0, loads.get(p.asset_id, 0.0)))
                 i0, v0, t0 = normal[p.kind]
                 n = 1 + 0.03 * noise.standard_normal()
                 if p.running:

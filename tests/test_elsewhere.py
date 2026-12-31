@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pytest
 
-from wpc import assets, changes, company, kpi, nightrun, oncall, package, plant, reportspush, water, world, worklog
+from wpc import assets, changes, company, highlift, kpi, nightrun, oncall, package, plant, reportspush, water, world, worklog
 
 from . import where
 
@@ -57,6 +57,7 @@ def kalla(tmp):
           *((f"{w} {s}", "junction", 20, "", "", "", "") for s in "ABC" for w in ("in", "out")), *((f"town {s}", "zone", 40, d, "", "", "") for s, d in zip("ABC", (0.5, 0.3, 0.2)))])
     table(h / water.LINKS, water.LINK_FIELDS, [*((n, "pipe", a, b, m, mm, 120, "", "", "", "") for n, a, b, m, mm in PIPES),
           *((f"lift {s}", "station", f"in {s}", f"out {s}", "", "", "", ";".join(f"K{s}{i}" for i in range(1, n + 1)), q, 40, "") for s, n, q in (("A", 2, 150), ("B", 3, 60), ("C", 2, 80)))])
+    table(h / highlift.FILE, highlift.FIELDS, [("pipe", "", 33, 900, 400, 130, ""), *((f"KHIGH{i}", 34, "", "", "", "", "") for i in (1, 2, 3))])
     table(h / water.DOSING, water.DOSING_FIELDS, [[{"substance": "chlorine", "pump": "KDOSE1", "share_of_flow": 1, "set_mg_l": 0.5}.get(c, "") for c in water.DOSING_FIELDS]])
     table(h / "pipes.csv", ["pipe", "zone", "material", "installed", "note"], [(n, f"town {n[-1]}" if n != "main" else "main", next(iter(json.loads((ROOT / "ontology/sim.yaml").read_text())["pipe_materials"])), 1960, "") for n, *_ in PIPES])
     table(h / "standing.csv", ["asset_id", "machine", "standing_days", "without_load_days", "note"], [("KRAW2", "raw water pump", 90, "", "")])
@@ -123,7 +124,7 @@ def swap(root, file, old, new):
 
 CHANGES = [(plant.MACHINES, "KHIGH3,KHALL,asset,KALLA,plant,pump hall,high-lift pump,pump hall high-lift pump 3,standby,yes,2011", "KHIGH3,KHALL,asset,KALLA,plant,pump hall,high-lift pump,pump hall high-lift pump 3,duty,yes,1950"),
            (plant.TYPES, "raw water pump,500", "raw water pump,120"), (plant.WORKS, "mean demand (m3/h),300", "mean demand (m3/h),350"), (plant.WORKS, "setpoint,6", "setpoint,30"),
-           (plant.TRAVEL, "KALLA,0.2", "KALLA,5"), (water.NODES, "town A,zone,40,0.5", "town A,zone,90,0.5")]
+           (plant.TRAVEL, "KALLA,0.2", "KALLA,5"), (water.NODES, "town A,zone,40,0.5", "town A,zone,90,0.5"), (highlift.FILE, "KHIGH1,34", "KHIGH1,27")]
 
 
 def shape(res):

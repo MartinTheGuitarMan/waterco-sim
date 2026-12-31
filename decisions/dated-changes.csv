@@ -14,3 +14,4 @@ log-1-at-work,6,decisions/no-sofa-writing-acceptance.md
 core-6-standing,9,decisions/a-standby-can-fail-acceptance.md
 log-2-signed,9,decisions/log-reader-acceptance.md
 luck-1-own,10,decisions/every-event-its-own-luck-acceptance.md
+water-4-high-lift,11,decisions/high-lift-pumps-feel-the-level-acceptance.md

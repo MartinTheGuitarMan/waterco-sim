@@ -12,7 +12,7 @@ import sys
 from datetime import date, datetime
 from pathlib import Path
 
-from . import approved, assets, changes, checks, company, core, incidents, spend, grapevine, historian, kpi, oncall, ontology, package, past, pipes, plant as real, report, standing, status, water, world, worklog
+from . import approved, assets, changes, checks, company, core, incidents, spend, grapevine, highlift, historian, kpi, oncall, ontology, package, past, pipes, plant as real, report, standing, status, water, world, worklog
 
 SEED = 11
 MIN_FREE = 0.40
@@ -153,6 +153,8 @@ def run_night(where, out, night_id, free=free_fraction, writer=None, min_free=MI
         res = world.run(seed=seed, hours=168 * (w + 1), step_min=5, repair_delay=oc, co=co, dated=dated, cast=cast,
                         net=net, dose=water.dosing("chlorine", pkg.plant) if live(world.CHLORINE) else None,
                         mains=pipes.load(net, pkg.plant, year=pkg.first_day.year) if live(world.PIPES) else None,
+                        lift=highlift.load(pkg.plant, [r["asset_id"] for r in co.plant.rotating if r["asset_type"] == "high-lift pump"],
+                                           co.plant.types["high-lift pump"]["nominal_m3h"]) if live(world.LIFT) else None,
                         people=ontology.people(pkg), stood=standing.load(pkg) if live(core.STEPS["standing"]) else None, facts=checks.facts(pkg),
                         goods=approved.goods(pkg) if co.approved else None)
         rows, sides = worklog.build_log(res, cast, seed)

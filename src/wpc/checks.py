@@ -14,6 +14,9 @@ START, LOAD, LOOK, FACT, STOP = "start", "load test", "look", "fact", "stop"
 KINDS = (START, LOAD, LOOK, FACT, STOP)
 JOB = "ordered check"   # what such a job is called in the core and the log
 FACTS, FACT_FIELDS = "facts.csv", ["asset_id", "question", "answer", "note"]
+# facts that hold from a week on (decisions/is-the-dosing-pump-there-acceptance.md): added later, so that no finished week moves
+DATED, DATED_FIELDS = "facts-dated.csv", [*FACT_FIELDS, "from_week"]
+IT, THERE = "is it there", ("yes", "no")
 
 
 def split(text):
@@ -74,15 +77,57 @@ def begun(entries, hour):
     return any(168.0 * (w - 1) <= hour for ws in entries.values() for w in ws)
 
 
+class Facts(dict):
+    """{(asset id, question): answer}. since = {the same key: the first sim week it holds}, 1 for what always did."""
+
+    def __init__(self, *a, since=None):
+        super().__init__(*a)
+        self.since = {**dict.fromkeys(self, 1), **(since or {})}
+
+
+def dated(where=None):
+    """The facts that hold from a week on, as written: {(asset id, question): row}. Without the file there are none."""
+    out, bad, pkg = {}, [], package.at(where)
+    path = pkg.plant / DATED
+    if not path.is_file():
+        return out
+    for r in water._rows(path, DATED_FIELDS, DATED):
+        k, say = (r["asset_id"], r["question"]), lambda text: bad.append(f"{r['asset_id']}: {text}")
+        if k in out or not all(k) or not r["answer"]:
+            say("needs a question and an answer, each question once")
+        if not re.fullmatch(r"[1-9][0-9]*", r["from_week"]):
+            say(f"from_week {r['from_week']!r} is not a whole number from 1 up")
+        if r["question"] == IT and r["answer"] not in THERE:
+            say(f"{IT!r} is answered {' or '.join(THERE)}")
+        out[k] = r
+    if out:
+        from . import plant   # not at the top: the plant reads these facts
+        known = plant.load(pkg).things
+        bad += [f"{a}: no such machine in the plant" for a, _ in out if a not in known]
+    if bad:
+        raise water.NetworkError(f"{pkg.label(path)}: " + "; ".join(bad))
+    return out
+
+
 def facts(where=None):
-    """What is true about the plant and nobody has written down: {(asset id, question): answer}."""
+    """What is true about the plant and nobody has written down, from the first day or from a week on."""
     out, pkg = {}, package.at(where)
     for r in water._rows(pkg.plant / FACTS, FACT_FIELDS, FACTS):
         k = r["asset_id"], r["question"]
         if k in out or not all(k) or not r["answer"]:
             raise water.NetworkError(f"{pkg.label(pkg.plant / FACTS)}: {k[0]}: needs a question and an answer, each question once")
         out[k] = r["answer"]
-    return out
+    later = dated(pkg)
+    if both := [a for a, q in later if (a, q) in out]:
+        raise water.NetworkError(f"{pkg.label(pkg.plant / DATED)}: {', '.join(both)}: the question is in {FACTS} already")
+    out.update({k: r["answer"] for k, r in later.items()})
+    return Facts(out, since={k: int(r["from_week"]) for k, r in later.items()})
+
+
+def gone(known):
+    """{asset id: the sim hour from which it is not there}, by what is known about the plant."""
+    since = getattr(known, "since", {})
+    return {a: 168.0 * (since.get((a, q), 1) - 1) for (a, q), answer in known.items() if q == IT and answer == "no"}
 
 
 def asks_facts(entries, hour):
@@ -92,11 +137,11 @@ def asks_facts(entries, hour):
 
 def refused(entries, pumps, starters, known, file="checks"):
     """Checks the sim cannot carry out, by name: it never answers "all fine" for a machine it does not know.
-    pumps = asset ids that wear, starters = those that can carry load, known = the facts."""
-    bad = []
+    pumps = asset ids that wear, starters = those that can carry load, known = the facts, each from its week."""
+    bad, since = [], getattr(known, "since", {})
     for name, weeks in entries.items():
         for w, r in weeks.items():
-            can = {START: {*pumps, *starters}, LOAD: set(starters), LOOK: set(pumps), FACT: {a for a, q in known if q == r["question"]}}.get(r["kind"], set())
+            can = {START: {*pumps, *starters}, LOAD: set(starters), LOOK: set(pumps), FACT: {a for a, q in known if q == r["question"] and since.get((a, q), 1) <= w}}.get(r["kind"], set())
             for a in split(r["assets"]):
                 if a not in can:
                     what = f"the question {r['question']!r}" if r["kind"] == FACT else f"a {r['kind']}"

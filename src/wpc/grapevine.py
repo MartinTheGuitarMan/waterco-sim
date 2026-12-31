@@ -19,7 +19,7 @@ def attentiveness(p):
 
 def active(res, week):
     lo, hi = 168.0 * week, 168.0 * (week + 1)
-    return [e for e in res.truth if e["onset_h"] < hi and (e["repair_h"] is None or e["repair_h"] > lo)], lo, hi
+    return [e for e in res.truth if e["onset_h"] < hi and (e["repair_h"] is None or e["repair_h"] > lo) and e.get("gone_h", hi) > lo], lo, hi
 
 
 def severity(e, hi):
@@ -35,7 +35,7 @@ def week_lines(res, sides, cast, week, seed, false_rate=0.2, rumour_rate=0.5):
     rng = random.Random(seed * 104729 + week)
     names = res.company.plant.names
     faults, lo, hi = active(res, week)
-    assets = sorted({a for a, tag in res.series if a != res.site and tag == "running"})
+    assets = sorted({a for a, tag in res.series if a != res.site and tag == "running" and res.gone.get(a, hi) > lo})
     quiet = [a for a in assets if not any(e["asset_id"] == a for e in faults)]
     out = []
     for person in sorted(set(cast) & set(res.company.names(lo))):

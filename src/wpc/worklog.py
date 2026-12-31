@@ -176,7 +176,7 @@ def make_events(res, seed):
           for i, e in enumerate(res.truth) if e["repair_h"] is not None and e["repair_h"] <= hours]
     ids = sorted({a for a, _ in res.series if a != res.site})
     for n, a in enumerate(ids):
-        ev += [dict(event=("pm", a, round(h * 60)), type="pm", asset_id=a, onset_h=h, work_h=h, idx=-1) for h in company.pm_hours(n, min(hours, res.core_from), res.company) if h < res.core_from]
+        ev += [dict(event=("pm", a, round(h * 60)), type="pm", asset_id=a, onset_h=h, work_h=h, idx=-1) for h in company.pm_hours(n, min(hours, res.core_from), res.company) if h < min(res.core_from, res.gone.get(a, res.core_from))]
     ev += [dict(event=("pm", p["asset_id"], round(p["due_h"] * 60)), type="pm", asset_id=p["asset_id"], onset_h=p["due_h"], work_h=p["work_h"], idx=-1, who=p.get("who"), hours=p.get("hours")) for p in res.pms if p["work_h"] <= hours]
     ev += [dict(event=next_of("check", c["asset_id"]), type="check", asset_id=c["asset_id"], onset_h=c["told_h"], work_h=c["work_h"], idx=-1, who=c["who"], hours=c.get("hours")) for c in res.checks if c["who"]]
     for c in res.core.ordered if res.core is not None else ():

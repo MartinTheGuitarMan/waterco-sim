@@ -61,6 +61,7 @@ class Core:
         self.standing = standing.Standing(self.o["standing"], pumps, seed, stood)
         self.machines = list(self.standing.machines)   # the pumps first, then what only stands by, then what somebody is sent to look at
         self.facts = facts if facts is not None else checks.facts(self.co.package) if self.co.ordered else {}
+        self.gone, self._taken = checks.gone(self.facts), set()   # {asset id: from which hour it is not there}
         if no := checks.refused(self.co.ordered, [p.asset_id for p in pumps], [m.asset_id for m in self.machines if m.kind in self.o["standing"]["machines"]], self.facts, self.co.side.label("checks")):
             raise company.CompanyError("; ".join(no))
         for a in sorted({a for ws in self.co.ordered.values() for r in ws.values() for a in checks.split(r["assets"])} - {m.asset_id for m in self.machines}):
@@ -99,6 +100,32 @@ class Core:
 
     def on(self, step, t):
         return t >= self.starts.get(step, math.inf)
+
+    # what is no longer there (decisions/is-the-dosing-pump-there-acceptance.md)
+    def there(self, i, t):
+        return t < self.gone.get(self.machines[i].asset_id, math.inf)
+
+    def take_away(self, t):
+        """From its hour a machine that is not there has no wear, no defect and no work. It keeps its number, so no other machine moves."""
+        for asset, hour in self.gone.items():
+            i = next((i for i, m in enumerate(self.machines) if m.asset_id == asset), None)
+            if i is None or asset in self._taken or t < hour:
+                continue
+            self._taken.add(asset)
+            if i < len(self.pumps):
+                self.free[i] = False
+                for d in [d for d in self.open if d["i"] == i]:
+                    self.open.remove(d)
+                    d["rec"]["gone_h"] = hour
+                self.pumps[i].defects.clear()
+            self.checks[:] = [c for c in self.checks if c["who"] or c["i"] != i]
+            for x in [x for x in self.jobs if x["i"] == i and "order" not in x and x["kind"] != approved.JOB]:
+                self.jobs.remove(x)
+                self.dropped.append(x)
+                if x["person"]:
+                    x["stints"][-1][2] = t
+                if x.get("part") and x.get("got_part") is not None:
+                    self.shelf[x["part"]] += 1
 
     # chance
     def named(self):
@@ -286,7 +313,7 @@ class Core:
                 dice = self.dice(self.eye_rng, "false report", event)
                 if dice.random() < self.o["noticing"]["false_report_per_round"]:
                     i = dice.choice(where)
-                    if not self.pumps[i].defects:
+                    if not self.pumps[i].defects and self.there(i, t):   # the choice is made among all of them, so no other machine's luck moves
                         base = 24 * dice.uniform(0.2, 1.0)
                         self.sights.append(dict(t=t, person=person, asset_id=self.pumps[i].asset_id, type=None, what="false", severity=0.0, defect=None))
                         if self.on(3, t):
@@ -452,7 +479,9 @@ class Core:
     def carry_out(self, x, t):
         """They are done. What they say goes to the company; what is true stays here."""
         (name, r), i, who = x["order"], x["i"], [p for p in (x["person"], x["other"]) if p]
-        if r["kind"] in (checks.START, checks.LOAD):
+        if not self.there(i, t) and r["question"] != checks.IT:
+            said = "there is nothing there"
+        elif r["kind"] in (checks.START, checks.LOAD):
             said = {"runs already": "it was running", "refused before": "still out of service", "refuses": "it did not start", "starts": "it started",
                     "carries its load": "it started and carried its load", "does not carry its load": "it started but could not carry its load",
                     }[self.try_start(x["asset_id"], t, who[0], r["kind"] == checks.LOAD)]
@@ -688,6 +717,8 @@ class Core:
         self.now = t
         if t > self.start:
             self.standing.tick(dt / 24)
+        if self.gone:
+            self.take_away(t)
         if self.on(5, t) and not self._causes_on:
             self._causes_on = True
             for i in range(len(self.pumps)):
@@ -752,7 +783,7 @@ class Core:
             self._pm_day += 1
             d = self._pm_day
             for i, p in enumerate(self.pumps):
-                if company.pm_due(self.last_pm, self.order[p.asset_id], d, self.co) and d * 24 + 10 >= self.start:
+                if company.pm_due(self.last_pm, self.order[p.asset_id], d, self.co) and d * 24 + 10 >= self.start and self.there(i, d * 24 + 10):
                     event = ("calendar PM", p.asset_id, d)
                     if self.on(3, t):
                         if not any(x["kind"] == "PM" and x["i"] == i for x in self.jobs):
@@ -776,6 +807,7 @@ def alone(seed, days, co=None, onto=None, step_h=24.0, n=None, fresh=False, star
     rows = (co or company.load()).plant.rotating[:n]
     pumps, truth = [_Pump(r["asset_id"], r["asset_type"], r["duty"]) for r in rows], []
     c = Core(pumps, seed, truth, co=co, onto=onto, installed={r["asset_id"]: int(r["installed"]) for r in rows}, **kw)
+    c.gone = {}   # a laboratory: every machine of the list is in it for the whole run
     if fresh:
         c.age[:] = 0.0
     for k in range(int(days * 24 / step_h)):

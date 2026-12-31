@@ -6,7 +6,7 @@ import math
 from dataclasses import dataclass
 from functools import cached_property
 
-from . import assets, ontology, package, water
+from . import assets, checks, ontology, package, water
 
 MACHINES, FOUND, NOTES = "machines.csv", "as-found.csv", "asset-notes.csv"
 MACHINE_FIELDS = [f for f in assets.FIELDS if f != "criticality"]
@@ -193,10 +193,18 @@ def load(where=None):
     return _cache[key]
 
 
-def true_plant(where=None):
-    """What a walkdown finds, as an asset list with the classes the company has given."""
+def true_plant(where=None, week=None):
+    """What a walkdown finds, as an asset list with the classes the company has given. week = the sim week it walks in,
+    from 1: from the week a fact says whether a machine is there, the walkdown agrees. Without it, the plant as it was first described."""
     pkg = package.at(where)
-    rows = [dict(r, criticality="") for r in load(pkg).found]
+    real = load(pkg)
+    rows = [dict(r, criticality="") for r in real.found]
+    for (asset, question), r in checks.dated(pkg).items() if week else ():
+        if question != checks.IT or int(r["from_week"]) > week:
+            continue
+        rows = [x for x in rows if x["asset_id"] != asset] if r["answer"] == "no" else rows
+        if r["answer"] == "yes" and all(x["asset_id"] != asset for x in rows):
+            rows.append(dict(real.things[asset], count="", status="", note="", criticality=""))
     assets.classify(rows, pkg.company.path("criticality"))
     return rows
 

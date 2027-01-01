@@ -579,3 +579,11 @@ TLDR: WaterCo can now order a check of whether the line 2 pH dosing pump exists,
 **Failed first.** Check 3 said the pump may have no job or log entry at all, but asking about it is one; amended.
 **Read honestly.** The answer is a row in a public repo, so it is hidden from the company in the sim, not from a reader. No order is entered.
 **Decision.** None. The order is the company's, for sim week 13 or later.
+
+## 2027-01-01: the asset list on the dashboard (engineering pass)
+TLDR: The dashboard gets `assets.html` with everything on WaterCo's asset list, because you had to read two CSV files to see what the plant consists of; no sim week changes.
+**Built.** `assetpage.py`, from what the dashboard already reads; a link from the front page and from each asset's history on the log page. Checks first, in `decisions/asset-list-page-acceptance.md`.
+**Result.** On the published weeks 1 to 11: 102 assets, A 54, B 41, C 7, and the 87 log entries add up. Apart from the new links the front page and the log page are the same.
+**Failed first.** A search for "pump 9" also found every year with a 9; a bare number is now a whole word. The filter for a place left out what had been taken off there.
+**Read honestly.** The page shows the list with its mistakes. It does not say whether anything on it is there.
+**Decision.** None.

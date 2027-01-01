@@ -11,7 +11,7 @@ Item: `inbox/engineering/2026-12-29-asset-list-on-the-dashboard.md`.
 - **Taken off** means an asset that was on the list in an earlier week and is not in this one. It stands with its last cells, outside the counts per class.
 - **Entries per asset** counts every entry on `log.html`, corrections too. An entry about an id that was never an asset on the list is counted in one line at the foot of the page, so that the numbers still add up.
 - **The way back from the log:** the entry that carries the asset's address on `log.html` links to `assets.html#` and the id.
-- **Search** takes words; all must be found. A single letter a, b or c means the class.
+- **Search** takes words; all must be found. A single letter a, b or c means the class, and a bare number must be a whole word (so that pump 9 is not every year with a 9).
 
 ## Checks (`tests/test_assetpage.py`)
 1. **All of it, once.** For the published week, every asset `register.at()` gives is on the page exactly once, with name, id, class, type, place, duty, rotating and year as on the list. No other asset is on it, except in the group of those taken off.

@@ -83,17 +83,18 @@ def counts(m):
     return by_week, sorted(((a, n) for a, n in back.items() if n > 1), key=lambda x: (-x[1], x[0]))
 
 
-def _entry(e, first, under=()):
+def _entry(e, first, under=(), listed=()):
     marks = (f' · corrects {e["corrects"]}' if e["corrects"] else "") + (" · written by Copilot" if e["copilot"] else "") + (f' · signed {E_(e["who"])}' if e["who"] else "")
     name = f' <span>{E_(e["name"])}</span>' if e["name"] else ""
     more = f'<ul class="under">{"".join(_entry(u, False) for u in under)}</ul>' if under else ""
     anchor = f' id="{E_(e["asset"])}"' if first else ""
+    back = f' <a href="assets.html#{E_(e["asset"])}">on the asset list</a>' if first and e["asset"] in listed else ""
     return (f'<li class="e" data-a="{E_(e["asset"])}" data-s="{E_(e["station"])}" data-d="{e["when"][:10]}"{anchor}>'
-            f'<p class="top"><a class="mono" href="#{E_(e["asset"])}">{E_(e["asset"])}</a>{name}</p>'
+            f'<p class="top"><a class="mono" href="#{E_(e["asset"])}">{E_(e["asset"])}</a>{name}{back}</p>'
             f'<p class="said">{E_(e["text"])}</p><p class="meta mono">{e["no"]} · <time datetime="{e["when"]}">{e["when"].replace("T", " ")}</time>{marks}</p>{more}</li>')
 
 
-def _list(m):
+def _list(m, listed):
     under = {}
     for e in reversed(m["entries"]):
         if e["corrects"]:
@@ -104,7 +105,7 @@ def _list(m):
         return [x for u in under.get(e["no"], ()) for x in (u, *tree(u))]
     for e in m["entries"]:
         if not e["corrects"]:
-            out.append(_entry(e, e["asset"] not in seen, tree(e)))
+            out.append(_entry(e, e["asset"] not in seen, tree(e), listed))
             seen.add(e["asset"])
     return "\n".join(out)
 
@@ -179,7 +180,7 @@ $('find').hidden=false;show();address()})();
 """
 
 
-def render(m, T, repo_url):
+def render(m, T, repo_url, listed=()):
     by_week, back = counts(m)
     names = {e["asset"]: e["name"] for e in m["entries"]}
     pumps = sorted(names, key=lambda a: ((names[a] or a).lower(), a))
@@ -216,7 +217,7 @@ summary{{cursor:pointer;color:{T['water']};font-size:14px;margin:12px 0}}table{{
 <div><label for="from">From</label><input id="from" type="date"></div><div><label for="to">To</label><input id="to" type="date"></div>
 <div><label for="clear">Filters</label><button id="clear" type="button">Clear</button></div></div><p id="hits" class="note" role="status"></p></div>
 <ul id="log">
-{_list(m)}
+{_list(m, listed)}
 </ul></section>
 <footer><p>Built from the published reports in <a href="{repo_url}">the repository</a>. A name is shown only when the writer chose to sign.</p></footer></div>
 <script>{SCRIPT}</script></body></html>

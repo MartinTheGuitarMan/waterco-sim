@@ -12,9 +12,9 @@ from collections import Counter
 
 import numpy as np
 
-from . import ageing, approved, checks, company, luck, ontology, skills, standing, worklog
+from . import ageing, approved, checks, company, luck, ontology, skills, standing, stops, worklog
 
-STEPS = {1: "core-1-ageing", 2: "core-2-noticing", 3: "core-3-people", 4: "core-4-parts", 5: "core-5-causes", "starts": "core-1-starts", "learning": "skills-1-learning", "standing": "core-6-standing", "luck": luck.START}
+STEPS = {1: "core-1-ageing", 2: "core-2-noticing", 3: "core-3-people", 4: "core-4-parts", 5: "core-5-causes", "starts": "core-1-starts", "learning": "skills-1-learning", "standing": "core-6-standing", "stops": "core-7-stops", "luck": luck.START}
 NOT_COMPARABLE = "Key figures from this week on are not comparable with earlier weeks."
 
 
@@ -34,7 +34,7 @@ class Core:
     """pumps: objects with asset_id, kind, duty, defects (a dict this class fills: mode -> onset and duration)."""
 
     def __init__(self, pumps, seed, truth, co=None, repair_delay=None, onto=None, installed=None, start=0.0,
-                 starts=None, cast=None, people=None, stood=None, facts=None, goods=None):
+                 starts=None, cast=None, people=None, stood=None, facts=None, goods=None, power=None, stop_list=None):
         self.starts, self.cast = starts or {}, cast if cast is not None else worklog.load_cast()
         self.o, self.co = onto or ontology.load(), co or company.load()
         self.real = self.co.plant
@@ -97,6 +97,10 @@ class Core:
             for c, d in self.o.get("causes", {}).items():
                 if self.dice(self.cause_rng, "carries", p.asset_id, c).random() < d["at_start"].get(p.kind, 0):
                     self.causes[i][c] = None
+        self.stops = None
+        if self.starts.get("stops", math.inf) < math.inf:
+            feeds = power if power is not None else stops.load(self.co.package.plant, {r["asset_id"] for r in self.real.machines})
+            self.stops = stops.Stops(self, feeds, max(self.starts["stops"], start), stop_list if stop_list is not None else [])
 
     def on(self, step, t):
         return t >= self.starts.get(step, math.inf)
@@ -122,6 +126,8 @@ class Core:
             for x in [x for x in self.jobs if x["i"] == i and "order" not in x and x["kind"] != approved.JOB]:
                 self.jobs.remove(x)
                 self.dropped.append(x)
+                if x["kind"] == stops.KIND:
+                    x["defect"]["rec"]["gone_h"] = hour
                 if x["person"]:
                     x["stints"][-1][2] = t
                 if x.get("part") and x.get("got_part") is not None:
@@ -430,6 +436,23 @@ class Core:
         event = self.event(fault, m.asset_id)
         rec["job"] = self.add_job(t, i, fault, spec["hours"], ready, who, spec["shows"], urgent, dict(i=i, rec=rec, event=event), assessed, event)
 
+    # stopped for another reason than a worn part, and somebody has to go there
+    def tripped(self, i, cause, t):
+        p = self.pumps[i]
+        rec = dict(asset_id=p.asset_id, type=stops.KIND, onset_h=round(t, 2), fail_h=round(t, 2), dur_h=0.01, repair_h=None, planted=False, cause=cause)
+        self.truth.append(rec)
+        ask, shift = self.repair_delay, t + company.wait_for_day_shift(t, self.co)
+        urgent, ready, assessed = True, t, ("the engineer on call", "the pump has stopped")
+        if ask is not None:
+            delay = ask(p.asset_id, stops.KIND, t, 24.0)
+            if getattr(ask, "decisions", None):
+                last = ask.decisions[-1]
+                urgent, ready = last["urgent"], t if last["urgent"] else t + delay if last["escalated"] else shift
+                assessed = (last["engineer"], last["reason"])
+        event = self.event(stops.KIND, p.asset_id)
+        rec["job"] = self.add_job(t, i, stops.KIND, self.o["stops"]["visit_hours"], ready, "the control system", "the pump has stopped and does not reset", urgent,
+                                  dict(i=i, rec=rec, event=event), assessed, event)
+
     # approved jobs
     @staticmethod
     def order_of(pumps):
@@ -681,6 +704,12 @@ class Core:
             self.carry_out(x, t)
         elif x["kind"] == approved.JOB:
             self.approved.worked(x, t)
+        elif x["kind"] == stops.KIND:
+            rec = d["rec"]
+            self.pumps[i].held = False
+            self.hours.append((t, x["spent"], stops.KIND))
+            rec.update(repair_h=round(t, 2), early=False, who=p, hours=x["spent"], quality=self.quality(x["event"], t, (p, x["skill"])))
+            self.down.append(dict(asset_id=x["asset_id"], start=x["told"], end=t, defect=rec))
         elif x["kind"] in self.o["standing"]["faults"]:
             rec, q = d["rec"], self.quality(x["event"], t, (p, x["skill"]))
             self.machines[i].refused = False
@@ -731,6 +760,8 @@ class Core:
             self.people_work(t, dt)
             if t // 24 != (t - dt) // 24:
                 self.backlog.append((t, len(self.jobs)))
+        if self.on("stops", t):
+            self.stops.step(t, dt)
         if self.on(2, t):
             self.operators(t)
         for d in list(self.open):
@@ -799,7 +830,7 @@ class Core:
 class _Pump:
     def __init__(self, asset_id, kind, duty):
         self.asset_id, self.kind, self.duty, self.running, self.defects = asset_id, kind, duty, duty != "standby", {}
-        self.starts, self.refused = 0, False
+        self.starts, self.refused, self.held = 0, False, False
 
 
 def alone(seed, days, co=None, onto=None, step_h=24.0, n=None, fresh=False, starts_per_day=0, **kw):

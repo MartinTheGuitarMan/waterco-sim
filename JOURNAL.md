@@ -579,3 +579,12 @@ TLDR: WaterCo can now order a check of whether the line 2 pH dosing pump exists,
 **Failed first.** Check 3 said the pump may have no job or log entry at all, but asking about it is one; amended.
 **Read honestly.** The answer is a row in a public repo, so it is hidden from the company in the sim, not from a reader. No order is entered.
 **Decision.** None. The order is the company's, for sim week 13 or later.
+
+## 2027-01-02: a pump can stop for more reasons
+TLDR: From sim week 18 a pump can also stop on a dip in the power, its own protection or a drive, because pumps in the sim stopped too seldom; most such stops end by themselves or by a reset and are only a line on the list.
+**Built.** `stops.py`; `hidden/plant/power.csv`; numbers under `stops` in `ontology/sim.yaml`; line `core-7-stops`. Checks first, in `decisions/more-reasons-to-stop-acceptance.md`.
+**Result.** Over 40 invented companies and three years, bearing, winding, seal and blockage faults stay within 5 % of the run without stops, and dips per place and year lie from 2 to 9. Weeks 1 to 17 of WaterCo's own run come out with the same events and sums as on `main`.
+**Failed first.** A trip's limit was drawn again at every step (same value, but one name used twice). Fixed in the code.
+**Read honestly.** No figure for short trips at waterworks was found, so the protection and drive rates are guesses, and the power figure is from an industrial site and was not read. On WaterCo's seed the rule adds about two stops a week, fewer than the dips alone might suggest, because one dip stops only the pumps running at that place. In check 9 the dip stops the running high-lift pumps; the standby takes over.
+**Not finished: the suite is not green.** Two checks of `luck-1-own` in `tests/test_luck.py` fail by a hair once the new stops are part of the core they run: test 2 (`check`, day 200) has a spread of 2.01 extra faults against at most 2 (1.79 without stops), and test 4 has one measure (parts lead time) at 2.005 standard errors against at most 2 (1.14 without). One try at a fix, making held pumps stand in `core.alone`, did not reach these tests and was undone. Nothing was tuned and no threshold was moved. No pull request.
+**Decision.** Open, the owner's: leave the new stops out of the `luck-1-own` checks (as `graphview.py` now does for its demo page), keep them in and accept the two figures, or change how the stops work. Whether a short stop counts as a failure is the company's to decide.

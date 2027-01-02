@@ -51,6 +51,7 @@ class Pump:
     next_onset: float = 0.0
     stood: float = 0.0       # days since it last ran, until the matrix core keeps the clock
     refused: bool = False    # asked to start and did not
+    held: bool = False       # stopped by a dip, its protection or a drive, and not back yet
     defects: dict = field(default_factory=dict)  # filled by the matrix core from its start week
 
     def sev(self, t, name):
@@ -145,6 +146,7 @@ class Result:
         self.steps = 0
         self.zones = None   # Zones, hidden truth, from its start week
         self.gone = {}   # {asset id: from which hour it is not there}, hidden truth
+        self.stops = []   # stops that ended without a job: asset_id, hour, cause (hidden), how, back_h
 
     def put(self, key, value):
         self.series.setdefault(key, []).append(float(value))
@@ -178,7 +180,7 @@ def _pumps(seed, machines):
 
 
 def run(seed=1, start=None, hours=168, step_min=5, faults=True,
-        reactive_repair=True, forced=None, record_every=1, fault_assets=None, repair_delay=None, co=None, dated=None, cast=None, net=None, dose=None, mains=None, people=None, stood=None, facts=None, goods=None, lift=None):
+        reactive_repair=True, forced=None, record_every=1, fault_assets=None, repair_delay=None, co=None, dated=None, cast=None, net=None, dose=None, mains=None, people=None, stood=None, facts=None, goods=None, lift=None, power=None):
     """Simulate, from the company's first day unless `start` says another. forced = {asset_id: (from_hour, to_hour)} holds a pump tripped (for tests and drills).
     fault_assets = a set of asset ids: only these can get faults (a clean experiment on one pump).
     repair_delay = optional function(asset_id, fault_type, fail_hour, base_delay_h) -> delay in hours (an on-call decision).
@@ -190,7 +192,8 @@ def run(seed=1, start=None, hours=168, step_min=5, faults=True,
     stood = how long the standbys had stood on the first day (default: the package's), used from `core-6-standing`.
     facts = what nobody at the company has written down about the plant (default: the package's), for the checks it orders.
     goods = what suppliers can deliver and when they really do (default: the package's), for the jobs it has approved.
-    lift = what the high-lift pumps work against (default: the package's), from `water-4-high-lift`."""
+    lift = what the high-lift pumps work against (default: the package's), from `water-4-high-lift`.
+    power = dips a year at each place (default: the package's), from `core-7-stops`."""
     forced, co = forced or {}, co or company.load()
     start = start or co.package.first_day
     dt, folder = step_min / 60.0, co.package.plant
@@ -241,7 +244,7 @@ def run(seed=1, start=None, hours=168, step_min=5, faults=True,
 
     def out(p, t):
         a, b = forced.get(p.asset_id, (None, None))
-        return not there(p, t) or (a is not None and a <= t < b) or p.refused or p.tripped(t) or (mc is not None and mc.at_work(p, t))
+        return not there(p, t) or (a is not None and a <= t < b) or p.refused or p.held or p.tripped(t) or (mc is not None and mc.at_work(p, t))
 
     def refuses(p, t):
         """The control system asks a pump that stands to start."""
@@ -256,7 +259,7 @@ def run(seed=1, start=None, hours=168, step_min=5, faults=True,
             rule, swap_days, wash_starts, wash_h = control(t)
         if t >= res.core_from and faults:
             if mc is None:
-                mc = core.Core(pumps, seed, res.truth, co=co, repair_delay=repair_delay, start=t, cast=cast, people=people, stood=stood, facts=facts, goods=goods,
+                mc = core.Core(pumps, seed, res.truth, co=co, repair_delay=repair_delay, start=t, cast=cast, people=people, stood=stood, facts=facts, goods=goods, power=power, stop_list=res.stops,
                                starts={s: core.start_h(dated, s) for s in core.STEPS},
                                installed=real.installed)
                 res.pms, res.checks, res.core = mc.pms, mc.checks, mc

@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pytest
 
-from wpc import assets, changes, company, highlift, kpi, nightrun, oncall, package, plant, reportspush, water, world, worklog
+from wpc import assets, changes, company, highlift, kpi, nightrun, oncall, package, plant, reportspush, stops, water, world, worklog
 
 from . import where
 
@@ -42,6 +42,7 @@ def kalla(tmp):
         for stem, kind, n in PUMPS.get(u, ()):
             rows += [(f"{stem}{i}", u, "asset", "KALLA", area, name, kind, f"{name} {kind} {i}", "standby" if i == n > 1 else "duty", "yes", 1990 + 7 * i) for i in range(1, n + 1)]
     h = root / where.PLANT
+    (h / stops.FILE).unlink()   # Kalla's power is perfect: the file may be missing
     table(h / plant.MACHINES, plant.MACHINE_FIELDS, rows)
     table(h / plant.FOUND, plant.FOUND_FIELDS, [(*r, "", "", "") for r in rows] + [("KVALVE1", "KTREAT", "asset", "KALLA", "plant", "treatment", "filter valve", "A valve nobody listed", "n/a", "no", "", "", "found", "")])
     table(h / plant.NOTES, ["asset_id", "note"], [])

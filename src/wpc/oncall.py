@@ -6,7 +6,7 @@ fault waits for repair; above the mandate the job waits for the owner and an inb
 import random
 from collections import Counter
 
-from . import changes, company, luck, world, worklog
+from . import changes, company, luck, stops, world, worklog
 
 FYI = 0.05
 SAFETY_RULE = "oncall-safety"  # its start week is in decisions/dated-changes.csv
@@ -63,13 +63,13 @@ class OnCall:
             action = "status quo; inbox item for the owner"
             reason = f"the spare costs {spares:,.0f} SEK, above the {mandate:,.0f} SEK mandate"
             delay = base + 24 + dice.uniform(0, 24)
-        elif trips and ftype in world.FAULTS and patient and night and has_standby(asset_id, t_fail, co):
+        elif trips and ftype in (*world.FAULTS, stops.KIND) and patient and night and has_standby(asset_id, t_fail, co):
             action = "run on the standby pump, call in a tech in the morning"
             reason = "a tripped pump at night with a standby behind it can wait for the day shift"
             delay = company.wait_for_day_shift(t_fail, co) + dice.uniform(2, 6)
         elif trips:
             action = "call in a tech now"
-            reason = "a pump that does not start when it is needed is handled at once" if ftype not in world.FAULTS else "a tripped pump is handled at once" if not patient else "no standby to lean on, or it is daytime"
+            reason = "a pump that does not start when it is needed is handled at once" if ftype not in (*world.FAULTS, stops.KIND) else "a tripped pump is handled at once" if not patient else "no standby to lean on, or it is daytime"
             delay = dice.uniform(2, 8)
         else:
             action = "book it for the next day shift"

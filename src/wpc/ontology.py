@@ -61,6 +61,11 @@ def check(o):
         bad += [f"standing fault {f!r}: {k} is missing" for k in ("effect", "shape", "life_days", "hours", "age_left", "shows") if k not in d]
         if f in modes or f in jobs:
             bad.append(f"standing fault {f!r}: the name is taken")
+    s = o.get("stops", {})
+    if any(k not in s for k in ("dip_stops_a_pump", "protection", "drive_per_running_year", "comes_back", "wait_h", "visit_hours")):
+        bad.append("stops: something is missing")
+    bad += [f"stops: protection against an unknown failure mode {m!r}" for m in s.get("protection", {}) if m not in modes]
+    bad += [f"stops: {c!r}: the shares of how it comes back must add up to 1" for c, d in s.get("comes_back", {}).items() if not abs(sum(d.values()) - 1) < 1e-9]
     leak = o.get("leak")
     if leak is None or not o.get("pipe_materials"):
         bad.append("pipes: leak or pipe_materials is missing")

@@ -32,6 +32,7 @@ KNOW["stuck"] = dict(sym="did not start when asked, the shaft was hard to turn",
                      tcause="seized", fix="freed the shaft, lubricated it and ran it up", spares="none")
 KNOW["no load"] = dict(sym="started but could not carry its load", tsym="losing power", cause="old fuel and fouled injectors",
                        tcause="fuel", fix="changed the fuel and filters and ran it under load", spares="none")
+KNOW["trip"] = dict(sym="stopped on a trip and would not reset", tsym="tripped", cause="", tcause="", fix="checked on site, reset it and ran it up", spares="none")
 KNOW[checks.JOB] = dict(sym="", tsym="", cause="", tcause="", fix="", spares="none")
 TYPES = ["bearing", "seal", "winding", "blockage"]
 WRONG = {  # plausible but wrong causes an over-creative helper might propose
@@ -83,7 +84,7 @@ def human_entry(event, author, cast, rng, names):
     k = KNOW[kind]
     detailed = q >= 0.6
     cause_type = kind
-    if kind not in ("pm", checks.JOB) and rng.random() > 0.6 + 0.4 * q:  # a wrong call in the log, less often for careful people
+    if kind not in ("pm", checks.JOB, "trip") and rng.random() > 0.6 + 0.4 * q:  # a wrong call in the log, less often for careful people
         cause_type = rng.choice([t for t in TYPES if t != kind])
     ck = KNOW[cause_type]
     e = {"asset_id": event["asset_id"], "symptom": "", "cause": "", "fix": "", "spares": ""}
@@ -92,6 +93,9 @@ def human_entry(event, author, cast, rng, names):
         return e, cause_type
     if kind == "check":
         e["symptom"], e["fix"] = k["sym"] if detailed else k["tsym"], k["fix"] if detailed else "nothing found"
+        return e, cause_type
+    if kind == "trip":
+        e["symptom"], e["fix"] = k["sym"] if detailed else k["tsym"], k["fix"] if detailed else "reset"
         return e, cause_type
     if kind == "pm":
         e["fix"] = k["fix"] if detailed else "PM done"
@@ -214,7 +218,7 @@ def write_entry(event, author, cast, rng, names, copilot=None, accept_all=False,
             e["asset_id"] = register.nearest(things[event["asset_id"]], now, pick)
         if copilot is not None:
             copilot.listed = now
-    if copilot is not None and event["type"] not in ("check", checks.JOB):
+    if copilot is not None and event["type"] not in ("check", checks.JOB, "trip"):
         sug, invented = copilot.propose(e, event["type"])
         if invented is None:  # a model's proposal: wrongness is judged here, on the truth side, never by the helper
             invented = "cause" in sug and cause_type_of_text(sug["cause"]) != event["type"]

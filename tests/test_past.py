@@ -157,7 +157,7 @@ def test_a_state_from_before(life):
 # 6: a fault that began in one week and is repaired in a later one belongs to both
 def test_a_fault_over_two_weeks():
     fault = dict(asset_id="X", type="seal", onset_h=100.0, repair_h=200.0, who="somebody")
-    res = SimpleNamespace(step_min=5, core=None, zones=None, series={}, t=[], truth=[fault])
+    res = SimpleNamespace(step_min=5, core=None, zones=None, series={}, t=[], truth=[fault], stops=[])
     before, after = past.look(res, [], [], 2), past.look(SimpleNamespace(**{**vars(res), "truth": [{**fault, "repair_h": None}]}), [], [], 2)
     assert before[0] == after[0] and before[1] != after[1]
 

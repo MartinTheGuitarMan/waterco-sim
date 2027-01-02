@@ -12,7 +12,7 @@ import sys
 from datetime import date, datetime
 from pathlib import Path
 
-from . import approved, assets, changes, checks, company, core, incidents, spend, grapevine, highlift, historian, kpi, oncall, ontology, package, past, pipes, plant as real, report, standing, status, water, world, worklog
+from . import approved, assets, changes, checks, company, core, incidents, spend, grapevine, highlift, historian, kpi, oncall, ontology, package, past, pipes, plant as real, report, standing, status, stops, water, world, worklog
 
 SEED = 11
 MIN_FREE = 0.40
@@ -124,6 +124,9 @@ def run_night(where, out, night_id, free=free_fraction, writer=None, min_free=MI
         live = lambda name: name in dated.weeks and dated.weeks[name] <= st["week"] + 1
         plant = real.fingerprint(pkg)
         plant |= water.fingerprint(pkg.plant, [f for name, files in world.PLANT_FILES.items() if live(name) for f in files])
+        if live("core-7-stops"):   # the file may be missing: that is remembered too
+            power = pkg.plant / stops.FILE
+            plant[pkg.label(power)] = water.short(power.read_bytes() if power.is_file() else b"")
         if live("core-3-people"):
             plant[pkg.label(pkg.people)] = water.short(pkg.people.read_bytes())
         if checks.asks_facts(co.ordered, 168.0 * st["week"]):

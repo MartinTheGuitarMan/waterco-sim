@@ -13,7 +13,7 @@ from . import company, core, graph, nightrun, ontology, worklog
 
 PAGE, PICTURE = "docs/graph/graph.html", "docs/graph/pump.svg"
 SEED, DAYS, ASSET = 101, 365, "WC1-PL-HL-HLP04"   # the demo life
-STARTS = {s: 0.0 for s in core.STEPS if s != "luck"}   # on the shared dice, so that the page people have seen stays the same life
+STARTS = {s: 0.0 for s in core.STEPS if s not in ("luck", "stops")}   # on the shared dice and without the later stops, so that the page people have seen stays the same life
 ASKS = ("What", "Where", "When", "Who", "How", "Why")
 UNKNOWN = "not known"
 C = {"ground": "#081219", "panel": "#0F1E29", "border": "#1E3442", "text": "#E6EEF3", "muted": "#A9BCC8", "line": "#5E7684", "pick": "#7FD6F2"}

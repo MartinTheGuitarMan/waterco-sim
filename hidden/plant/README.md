@@ -7,6 +7,7 @@ Everything here is invented and copied from no real network or published example
 - `machine-types.csv`: normal size, load, current, vibration and temperature of each type.
 - `works.csv`: how much water people want and when, what the plant uses itself, and how fast the storage is refilled.
 - `travel.csv`: hours to a place, one way. A place without a row takes the nearest one above it.
+- `power.csv`: how often the power dips at each place. A machine is on the nearest row above it; without a row, or without the file, the power there is perfect. Invented.
 - `parts.csv`: what a part costs, what the supplier promises and when it really comes.
 - `nodes.csv`: the store, the places where pipes meet, and the zones with their share of the demand and their height above the sea.
 - `links.csv`: the pipes, and the stations with their pumps. `pump_m3h` at `pump_head_m` is the working point of one new pump.

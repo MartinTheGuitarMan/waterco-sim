@@ -39,6 +39,12 @@ def facts(res, rows, sides, week):
     trips = [dict(asset_id=a, hour=h, what="did not start when asked" if (a, h) in silent else "tripped") for a, h in alarms(res) if lo <= h < hi]
     still = [dict(asset_id=e["asset_id"], since=e["fail_h"]) for e in res.truth
              if e["fail_h"] is not None and e["fail_h"] < lo and (e["repair_h"] is None or e["repair_h"] >= lo) and e.get("gone_h", hi) > lo]
+    for x in res.stops:   # back without a job: the alarm says when, and how
+        back = None if x["back_h"] is None or x["back_h"] >= hi else x["back_h"]
+        if lo <= x["hour"] < hi:
+            trips.append(dict(asset_id=x["asset_id"], hour=x["hour"], what="tripped", back=back, how=x["how"]))
+        elif x["hour"] < lo and (x["back_h"] is None or x["back_h"] >= lo):
+            still.append(dict(asset_id=x["asset_id"], since=x["hour"]))
     logged = [(r, s) for r, s in zip(rows, sides) if lo <= s["logged_h"] < hi]
     return dict(week=week, lo=lo, hi=hi, steps=int(m.sum()), short_steps=int((short > 1).sum()),
                 delivered=float(1 - short.sum() / max(dem.sum(), 1e-9)), min_storage=float(stor.min()) if m.any() else 0.0,
@@ -116,7 +122,8 @@ def render(f, start, rem, lint, decisions=None, spend_line=None, note=None, sign
           f"- Delivered share of demand: {100 * f['delivered']:.2f} %",
           f"- Lowest storage level: {f['min_storage']:.1f} %",
           f"- Steps short of demand: {f['short_steps']} of {f['steps']}", "", "## Pumps out of service"]
-    L += [f"- {x['asset_id']}: {x['what']} {iso(x['hour'])}" for x in f["trips"]]
+    L += [f"- {x['asset_id']}: {x['what']} {iso(x['hour'])}" + (
+        f", running again {iso(x['back'])[11:]} ({'started by itself' if x['how'] == 'by itself' else 'reset from the control room'})" if x.get("back") is not None else "") for x in f["trips"]]
     L += [f"- {x['asset_id']}: still out of service since {iso(x['since'])}" for x in f["still"]]
     if not f["trips"] and not f["still"]:
         L.append("- none")

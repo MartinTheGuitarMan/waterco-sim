@@ -6,7 +6,7 @@ from datetime import datetime
 
 from . import checks, company, ontology, report, worklog
 
-LABOUR_H = {"bearing": 6.0, "seal": 4.0, "winding": 10.0, "blockage": 2.0, "pm": 1.5, "check": 1.0, "stuck": 3.0, "no load": 5.0, checks.JOB: 1.0}
+LABOUR_H = {"bearing": 6.0, "seal": 4.0, "winding": 10.0, "blockage": 2.0, "pm": 1.5, "check": 1.0, "stuck": 3.0, "no load": 5.0, "trip": 0.5, checks.JOB: 1.0}
 
 
 def _span(res, lo, hi):

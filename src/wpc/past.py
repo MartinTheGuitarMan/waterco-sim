@@ -48,6 +48,9 @@ def events(res, rows, sides, decisions=()):
         add(e.get("fail_h"), "fault failed", a, kind)
         add(e.get("found_h"), "fault found", a, kind, e.get("found_by"))
         add(e.get("repair_h"), "fault repaired", a, kind, e.get("early"), e.get("who"), e.get("quality"))
+    for s in res.stops:
+        add(s["hour"], "stop", s["asset_id"], s["cause"], s["how"])
+        add(s["back_h"], "back", s["asset_id"])
     for d in decisions:
         add(d["hour"], "on call", d["engineer"], d["asset_id"], d["action"], d["escalated"], d["fyi"])
     for row, side in zip(rows, sides):

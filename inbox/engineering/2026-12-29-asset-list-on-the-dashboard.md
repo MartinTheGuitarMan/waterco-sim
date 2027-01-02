@@ -1,4 +1,4 @@
-status: ready
+status: done
 kind: sim
 needs: decisions/2026-12-29-asset-list.md, docs/dashboard-design.md, inbox/engineering/2026-12-26-log-reader-on-the-dashboard.md, inbox/engineering/2026-12-27-high-lift-pumps-feel-the-level.md
 

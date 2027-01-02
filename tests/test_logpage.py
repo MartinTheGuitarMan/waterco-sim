@@ -176,7 +176,7 @@ def test_8_without_javascript(tmp_path):
 def test_9_read_only(tmp_path):
     page = site(tmp_path)
     assert not re.search(r"<form|fetch\(|XMLHttp|import\(|sendBeacon|WebSocket|<link|@import|url\((?!#)|\ssrc=|innerHTML|Storage", page)
-    assert set(re.findall(r'href="(?!#)([^"]+)"', page)) == {"index.html", dashboard.REPO_URL}
+    assert set(re.findall(r'href="(?!#|assets\.html#)([^"]+)"', page)) == {"index.html", dashboard.REPO_URL}
     assert not any(rx.search(page) for _, rx in reportspush.LEAKS)
 
 

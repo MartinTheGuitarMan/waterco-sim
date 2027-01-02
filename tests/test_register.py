@@ -310,7 +310,7 @@ def test_the_copilot_is_told_what_the_list_says(tmp_path):
     assert "(blower)" in copilot_local.build_prompt(entry, co.register(0))
 
 
-READS_THE_REGISTER = {"company.py", "oncall.py", "kpi.py", "worklog.py", "copilot_local.py", "dashboard.py", "register.py"}
+READS_THE_REGISTER = {"company.py", "oncall.py", "kpi.py", "worklog.py", "copilot_local.py", "dashboard.py", "register.py", "assetpage.py"}
 
 
 def test_11_only_the_company_side_reads_it():

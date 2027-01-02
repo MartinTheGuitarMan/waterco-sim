@@ -62,6 +62,15 @@ Asked for by the team (`decisions/2026-12-26-readable-log.md`). The front page l
 - **The only script on the site** is the search. Without it everything can still be read.
 - *Source: the published weekly reports and the asset register.* A line that cannot be read stops the build, so the site keeps its last version until somebody looks.
 
+## The asset list, a page of its own (`assets.html`, 2026-12-29)
+Asked for by the owner (`inbox/engineering/2026-12-29-asset-list-on-the-dashboard.md`, checks in `decisions/asset-list-page-acceptance.md`). The front page links to it under the plant map.
+- **The list as it was in the last published sim week,** grouped by place, the plant before the network. Groups are closed, with the number of assets and how many are in A, B and C. Each asset shows name, id, class, type, place, duty or standby, year, rotating and its history.
+- **History in two parts:** what the company decided (added, changed, taken off, with the week and a link to the decision), and a link to its entries in the log. Without entries: "Nothing in the log yet".
+- **Taken off** stands in a group of its own at the end.
+- **An address for each asset:** `assets.html#` and the asset id. On `log.html` each asset's history links back to it.
+- **Search** and filters for place, class and type. The script is for these only; without it the groups still open.
+- **Says what is not known** (year, class) and nothing about what the plant really has.
+
 ## Rules
 - **No sample values** on the real page, and remove the mock-up's "MOCK-UP" banner.
 - **No spoilers:** never morale, true wear, floor credibility or any ground truth; nothing from locked study seeds.

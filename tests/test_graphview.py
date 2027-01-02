@@ -131,7 +131,7 @@ def test_8_linked_and_published(env, tmp_path):  # noqa: F811
     shutil.copy(ROOT / graphview.PAGE, Path(env["repo"]) / graphview.PAGE)
     push_reports(env)
     assert sitepush.publish(env["repo"], env["remote"])["result"] == "pushed"
-    assert tree(env["remote"], "gh-pages") == [".nojekyll", "graph.html", "index.html"]
+    assert tree(env["remote"], "gh-pages") == [".nojekyll", "assets.html", "graph.html", "index.html"]
     assert g(env["remote"], "show", "gh-pages:graph.html") == PAGE.strip()
     front = g(env["remote"], "show", "gh-pages:index.html")
     story, machinery = front.split("Behind the matrix")

@@ -53,7 +53,7 @@ def page(remote):
 def test_publishes_exactly_the_page(env):  # 1
     push_reports(env)
     r = sitepush.publish(env["repo"], env["remote"])
-    assert r["result"] == "pushed" and tree(env["remote"], "gh-pages") == [".nojekyll", "index.html"]
+    assert r["result"] == "pushed" and tree(env["remote"], "gh-pages") == [".nojekyll", "assets.html", "index.html"]
     assert g(env["remote"], "rev-list", "--count", "gh-pages") == "1" and "1,234" in page(env["remote"])
 
 
